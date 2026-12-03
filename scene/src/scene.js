@@ -11,6 +11,7 @@ const C = {
   alien: 0xee5c9f,
   croc: 0x4a6c34, crocBelly: 0xe6d3a6, crocBack: 0x34521f, crocGold: 0xe3a33d, bow: 0x8f5a33,
   black: 0x080706, white: 0xf8f6f1, mug: 0xefece6, coffee: 0x1a0f08, tooth: 0xf3c21a,
+  pig: 0xf1c2ca, pigSnout: 0xe99aa8, pigEar: 0xde8797, pigShirt: 0x141213,   // Puedco: pale dusty pink plush, rosier snout and inner ears, black tee
 
 };
 
@@ -737,6 +738,73 @@ nomStretch.meshes.forEach(m => (m.visible = false));
 const nomWave = makeNomWave(), bearWave = makeBearWave();   // waving hello (sculpted last)
 nomWave.meshes.forEach(m => (m.visible = false)); bearWave.meshes.forEach(m => (m.visible = false));
 const nomStrum = makeNomStrum(), bearTap = makeBearTap();   // playing in the band (sculpted last)
+
+// =====================================================================
+// Puedco: a small pale-pink plush pig in a black crew-neck T-shirt, the third buddy (a surprise visitor).
+// Hungry, clumsy, kind. Built from photos of the real one: a big round head that runs straight into a pear-shaped body
+// (no neck), a big plain snout, tiny black stitched eyes set wide, pointed ears that flop forward, stubby arms sticking out
+// of the sleeves, two stubby feet forward and a straight pointed tail. Sculpted after everything else, so the stored
+// meshes stay in order. Test on his own: ?puedco (&turn=degrees).
+// =====================================================================
+const puedco = new THREE.Group(); scene.add(puedco);
+const puedcoBody = new THREE.Group(); puedco.add(puedcoBody);
+const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
+{
+  const body = S.lathe([[0, 0], [0.4, 0.0], [0.5, 0.05], [0.55, 0.18], [0.55, 0.36], [0.5, 0.55], [0.46, 0.7],
+                        [0.48, 0.84], [0.51, 0.98], [0.5, 1.12], [0.43, 1.27], [0.29, 1.38], [0, 1.43]], 1, 0.82);
+  var pigFrontZ = (x, y) => { for (let z = 1.2; z > 0; z -= 0.003) if (body(x, y, z) < 0) return z; return 0; };
+  const SNOUT = [0, 0.93, pigFrontZ(0, 0.93) + 0.02];
+  const snout = S.ellipsoid(SNOUT, [0.21, 0.165, 0.17]);
+  // pointed ears that flop forward: a flattened cone from the top of the head, tipping forward and out
+  // (each is a flat triangle-ish flap: a cone squashed across its own face, rising from the head and folding forward)
+  const ears = [-1, 1].map(s => {
+    const up = S.roundCone([s * 0.29, 1.2, -0.02], [s * 0.44, 1.47, 0.08], 0.2, 0.07), fold = S.roundCone([s * 0.44, 1.47, 0.08], [s * 0.52, 1.43, 0.3], 0.07, 0.025);
+    const flap = (x, y, z) => S.smin(up(x, y, z), fold(x, y, z), 0.05);
+    return (x, y, z) => flap(x, y, (z - 0.06) * 1.8 + 0.06) / 1.8;   // (thin front to back)
+  });
+  const feet = [-1, 1].map(s => {
+    const leg = S.roundCone([s * 0.25, 0.2, 0.1], [s * 0.28, 0.16, 0.4], 0.19, 0.18);
+    const paw = S.ellipsoid([s * 0.28, 0.17, 0.46], [0.19, 0.17, 0.15]);
+    return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
+  });
+  // stubby arms sticking out of the sleeves, a little forward and down
+  const arms = [-1, 1].map(s => S.roundCone([s * 0.38, 0.74, 0.04], [s * 0.66, 0.62, 0.16], 0.12, 0.11));
+  const tail = S.roundCone([0, 0.27, -0.36], [0, 0.15, -0.8], 0.09, 0.02);   // straight and pointed
+  const min2 = (f, x, y, z) => Math.min(f[0](x, y, z), f[1](x, y, z));
+  // the T-shirt: a little proud of the body (so its hem, collar and cuffs have an edge), on the body from just under the chin
+  // to above the legs, and on the arms as short sleeves
+  const sleeve = (x, y, z) => { const ax = Math.abs(x); return smooth01((0.62 - ax) / 0.015) * smooth01((ax - 0.3) / 0.02); };
+  const shirtBody = (x, y, z) => smooth01((y - 0.4) / 0.015) * smooth01((0.9 - 0.16 * smooth01(z / 0.3) * smooth01(1 - Math.abs(x) / 0.4) - y) / 0.015);   // (over the shoulders, with a crew neck dipping under the snout)
+  const sdf = (x, y, z) => {
+    const b = body(x, y, z), a = min2(arms, x, y, z);
+    let d = S.smin(S.smin(S.smin(b, min2(ears, x, y, z), 0.05), snout(x, y, z), 0.05), tail(x, y, z), 0.04);
+    d = S.smin(d, min2(feet, x, y, z), 0.07);
+    const onArm = a < b;
+    const shirt = onArm ? sleeve(x, y, z) : shirtBody(x, y, z);
+    return S.smin(d, a, 0.06) - 0.022 * shirt;
+  };
+  const cPig = new THREE.Color(C.pig), cSnout = new THREE.Color(C.pigSnout), cEar = new THREE.Color(C.pigEar), cShirt = new THREE.Color(C.pigShirt);
+  const paint = (x, y, z) => {
+    const b = body(x, y, z), a = min2(arms, x, y, z);
+    let c = cPig.clone();
+    if (snout(x, y, z) < 0.03) c.lerp(cSnout, smooth01((0.03 - snout(x, y, z)) / 0.02));
+    else if (min2(ears, x, y, z) < 0.02 && z > 0.05 && y > 1.28) c.lerp(cEar, smooth01((z - 0.05) / 0.05));   // (the inside of the ear, which faces forward)
+    const tee = (a < b ? sleeve(x, y, z) : shirtBody(x, y, z)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
+    c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
+    return [c.r, c.g, c.b];
+  };
+  const pigMesh = new THREE.Mesh(S.sculpt(sdf, [[-0.85, -0.1, -0.9], [0.85, 1.6, 0.8]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, C.pig));
+  pigMesh.castShadow = pigMesh.receiveShadow = true; puedcoBody.add(pigMesh);
+  // tiny black stitched eyes, wide apart above the snout
+  for (const s of [-1, 1]) solid(M.black, [s * 0.19, 1.07, pigFrontZ(0.19, 1.07) - 0.004], [0.028, 0.034, 0.02], puedcoBody);
+}
+puedco.scale.setScalar(0.85);
+puedco.visible = false;
+if (params.has('pigsize')) { puedco.visible = true; puedco.position.set(1.45, 0, 1.25); puedco.rotation.y = -0.45; }   // (test: next to them, for size)
+if (params.has('puedco')) {   // (test: Puedco on his own, in the middle, bigger)
+  bear.visible = alien.visible = false; puedco.visible = true;
+  puedco.position.set(-0.45, 0, 0.3); puedco.scale.setScalar(1.75); window.__puedco = puedco;   // (turn him with __puedco.rotation.y)
+}
 
 // ---------- Nom's legs: a little skeleton, so he can get up on his feet ----------
 // All of Nom's sculpts (sipping, stretch, wave, strum) share one skeleton: a root bone for everything, and a bone for each leg
