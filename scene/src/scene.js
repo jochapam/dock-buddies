@@ -750,32 +750,33 @@ const puedco = new THREE.Group(); scene.add(puedco);
 const puedcoBody = new THREE.Group(); puedco.add(puedcoBody);
 const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
 {
-  // a round ball of a head, melted into the pear of his body (the head is nearly as wide as the body)
-  const lower = S.lathe([[0, 0], [0.37, 0.0], [0.45, 0.05], [0.48, 0.2], [0.48, 0.46], [0.45, 0.66], [0.37, 0.82], [0.24, 0.92], [0, 0.96]], 1, 0.82);
-  const head = S.ellipsoid([0, 1.21, 0.01], [0.34, 0.31, 0.32]);   // (measured against the photo: the head is 2/3 the width of his body, and he's tall and slim)
-  const body = (x, y, z) => S.smin(lower(x, y, z), head(x, y, z), 0.07);   // (only a little, so the head stays a ball on sloping shoulders)
+  // Proportions measured from the reference sheet's flat drawing (front view, 1.6 high from feet to crown): the head is 36% of
+  // his height and 4/5 the width of his body; the tee 35%; below it 27%. The body is a soft column, a touch wider at the shoulders.
+  const torso = S.lathe([[0, 0], [0.36, 0.0], [0.42, 0.04], [0.44, 0.15], [0.45, 0.43], [0.47, 0.7], [0.47, 0.88], [0.43, 0.98], [0.3, 1.04], [0, 1.06]], 1, 0.8);
+  const head = S.ellipsoid([0, 1.27, 0.02], [0.38, 0.3, 0.34]);
+  const body = (x, y, z) => S.smin(torso(x, y, z), head(x, y, z), 0.05);
   var pigFrontZ = (x, y) => { for (let z = 1.2; z > 0; z -= 0.003) if (body(x, y, z) < 0) return z; return 0; };
-  const SNOUT = [0, 1.13, pigFrontZ(0, 1.13) + 0.01];
-  const snout = S.ellipsoid(SNOUT, [0.18, 0.135, 0.13]);   // (big: most of the lower face)
+  const SNOUT = [0, 1.15, pigFrontZ(0, 1.15) + 0.01];
+  const snout = S.ellipsoid(SNOUT, [0.16, 0.12, 0.085]);   // (a flat-fronted disc)
   // pointed ears that flop forward: a flattened cone from the top of the head, tipping forward and out
   // (each is a flat triangle-ish flap: a cone squashed across its own face, rising from the head and folding forward)
   const ears = [-1, 1].map(s => {
-    const flap = S.roundCone([s * 0.2, 1.42, -0.01], [s * 0.35, 1.56, 0.05], 0.16, 0.135);   // (big rounded ears at the top corners, tilting outwards)
-    return (x, y, z) => flap(x, y, (z - 0.06) * 1.8 + 0.06) / 1.8;   // (thin front to back)
+    const cup = S.ellipsoid([s * 0.31, 1.47, 0.02], [0.14, 0.14, 0.14]);   // (round cups on the top corners of the head, a third its width)
+    return (x, y, z) => cup(x, y, (z - 0.02) * 2 + 0.02) / 2;   // (thin front to back)
   });
   const feet = [-1, 1].map(s => {
-    const leg = S.roundCone([s * 0.23, 0.19, 0.1], [s * 0.25, 0.15, 0.38], 0.17, 0.16);
-    const paw = S.ellipsoid([s * 0.25, 0.16, 0.43], [0.17, 0.155, 0.14]);
+    const leg = S.roundCone([s * 0.22, 0.17, 0.08], [s * 0.23, 0.14, 0.32], 0.16, 0.15);
+    const paw = S.ellipsoid([s * 0.23, 0.15, 0.37], [0.16, 0.15, 0.13]);
     return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
   });
   // stubby arms sticking out of the sleeves, a little forward and down
-  const arms = [-1, 1].map(s => S.roundCone([s * 0.32, 0.8, 0.04], [s * 0.66, 0.74, 0.12], 0.11, 0.1));
-  const tail = S.roundCone([0, 0.27, -0.33], [0, 0.15, -0.74], 0.08, 0.02);   // straight and pointed
+  const arms = [-1, 1].map(s => S.roundCone([s * 0.36, 0.76, 0.02], [s * 0.58, 0.68, 0.06], 0.12, 0.11));   // (round paws poking out level with the middle of the tee)
+  const tail = S.roundCone([0, 0.3, -0.32], [0, 0.18, -0.7], 0.075, 0.02);   // straight and pointed
   const min2 = (f, x, y, z) => Math.min(f[0](x, y, z), f[1](x, y, z));
   // the T-shirt: a little proud of the body (so its hem, collar and cuffs have an edge), on the body from just under the chin
   // to above the legs, and on the arms as short sleeves
-  const sleeve = (x, y, z) => { const ax = Math.abs(x); return smooth01((0.6 - ax) / 0.015) * smooth01((ax - 0.3) / 0.02); };
-  const shirtBody = (x, y, z) => smooth01((y - 0.4) / 0.015) * smooth01((0.94 - 0.05 * smooth01(z / 0.3) * smooth01(1 - Math.abs(x) / 0.4) - y) / 0.015);   // (up to where the head sits, with a crew neck dipping at the front)
+  const sleeve = (x, y, z) => { const ax = Math.abs(x); return smooth01((0.54 - ax) / 0.015) * smooth01((ax - 0.3) / 0.02); };
+  const shirtBody = (x, y, z) => smooth01((y - 0.43) / 0.015) * smooth01((1.0 - 0.05 * smooth01(z / 0.3) * smooth01(1 - Math.abs(x) / 0.4) - y) / 0.015);   // (up to where the head sits, with a crew neck dipping at the front)
   const sdf = (x, y, z) => {
     const b = body(x, y, z), a = min2(arms, x, y, z);
     let d = S.smin(S.smin(S.smin(b, min2(ears, x, y, z), 0.05), snout(x, y, z), 0.05), tail(x, y, z), 0.04);
@@ -789,7 +790,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     const b = body(x, y, z), a = min2(arms, x, y, z);
     let c = cPig.clone();
     if (snout(x, y, z) < 0.03) c.lerp(cSnout, smooth01((0.03 - snout(x, y, z)) / 0.02));
-    else if (min2(ears, x, y, z) < 0.02 && y > 1.4) c.lerp(cEar, smooth01((z - 0.03) / 0.03));   // (the inside of the ear, which faces forward)
+    else if (min2(ears, x, y, z) < 0.02 && y > 1.38) c.lerp(cEar, smooth01((z - 0.02) / 0.03));   // (the inside of the ear, which faces forward)
     const tee = (a < b ? sleeve(x, y, z) : shirtBody(x, y, z)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
     return [c.r, c.g, c.b];
@@ -797,7 +798,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   const pigMesh = new THREE.Mesh(S.sculpt(sdf, [[-0.85, -0.1, -0.9], [0.85, 1.85, 0.8]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, C.pig));
   pigMesh.castShadow = pigMesh.receiveShadow = true; puedcoBody.add(pigMesh);
   // tiny black stitched eyes, wide apart above the snout
-  for (const s of [-1, 1]) solid(M.black, [s * 0.15, 1.29, pigFrontZ(0.15, 1.29) - 0.004], [0.024, 0.03, 0.02], puedcoBody);
+  for (const s of [-1, 1]) solid(M.black, [s * 0.17, 1.29, pigFrontZ(0.17, 1.29) - 0.004], [0.026, 0.032, 0.02], puedcoBody);
 }
 puedco.scale.setScalar(0.85);
 puedco.visible = false;
