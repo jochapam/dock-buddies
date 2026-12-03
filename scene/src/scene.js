@@ -760,7 +760,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   // pointed ears that flop forward: a flattened cone from the top of the head, tipping forward and out
   // (each is a flat triangle-ish flap: a cone squashed across its own face, rising from the head and folding forward)
   const ears = [-1, 1].map(s => {
-    const flap = S.roundCone([s * 0.18, 1.43, -0.01], [s * 0.3, 1.53, 0.05], 0.13, 0.1);   // (big rounded ears at the top corners, tilting outwards)
+    const flap = S.roundCone([s * 0.2, 1.42, -0.01], [s * 0.35, 1.56, 0.05], 0.16, 0.135);   // (big rounded ears at the top corners, tilting outwards)
     return (x, y, z) => flap(x, y, (z - 0.06) * 1.8 + 0.06) / 1.8;   // (thin front to back)
   });
   const feet = [-1, 1].map(s => {
@@ -789,7 +789,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     const b = body(x, y, z), a = min2(arms, x, y, z);
     let c = cPig.clone();
     if (snout(x, y, z) < 0.03) c.lerp(cSnout, smooth01((0.03 - snout(x, y, z)) / 0.02));
-    else if (min2(ears, x, y, z) < 0.02 && y > 1.44) c.lerp(cEar, smooth01((z - 0.03) / 0.03));   // (the inside of the ear, which faces forward)
+    else if (min2(ears, x, y, z) < 0.02 && y > 1.4) c.lerp(cEar, smooth01((z - 0.03) / 0.03));   // (the inside of the ear, which faces forward)
     const tee = (a < b ? sleeve(x, y, z) : shirtBody(x, y, z)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
     return [c.r, c.g, c.b];
