@@ -2152,7 +2152,15 @@ function pickChat() {
   D.heard.push(pick); return pick;
 }    // seconds to bend down and put a mug on the floor (or pick it up)
 const ACT_TIMES = sipSchedule(13579, 150, 240, 480);
-const VISIT_TIMES = sipSchedule(24680, 25 * 60, 100 * 60, 220 * 60);   // Puedco drops in every couple of hours or so
+// Puedco drops in once a week, on Tuesdays: at a time between 10 am and 6 pm that's different each week, or as soon as
+// they're awake after it (until 9 pm). Remembered on this device, so restarting the app doesn't bring him back twice.
+function visitDueNow(n) {
+  if (n.getDay() !== 2 || n.getHours() >= 21) return false;
+  const key = n.toDateString(), dueMin = 600 + ((n.getFullYear() * 53 + n.getMonth() * 31 + n.getDate() * 17) % 480);
+  if (n.getHours() * 60 + n.getMinutes() < dueMin) return false;
+  try { return localStorage.getItem('dbPuedco') !== key; } catch { return !D.visitedToday; }
+}
+function markVisited(n) { D.visitedToday = true; try { localStorage.setItem('dbPuedco', n.toDateString()); } catch {} }
 const VISIT_LEN = 20 * 60, PIG_IN = 2.6, PIG_OUT = 2.6;               // he stays about 20 minutes; hopping in and out takes a moment
 // Music: the app listens (only if you allow it in Settings) and tells us roughly how loud it is and when the beats land
 const MUSIC = { on: false, level: 0, lastBeat: -1e9, bpm: 110, bass: false };
@@ -2376,7 +2384,7 @@ function direct(t) {
   }
   if (params.has('chat')) D.chat = { conv: CHATS[+params.get('chat')], start: t - +(params.get('ct') || 0) };
   // Puedco drops in now and then (or when asked): hops in from the right, says hello, stays a while, says goodbye, hops off
-  if (!params.has('preview') && !params.has('rest') && lastStart(t, VISIT_TIMES).since < 0.1 && D.sleep < 0.05 && D.visitStart == null) D.pendingVisit = true;
+  if (!params.has('preview') && !params.has('rest') && D.sleep < 0.05 && D.visitStart == null && !act && visitDueNow(today())) { D.pendingVisit = true; markVisited(today()); }
   if (D.pendingVisit) { D.visitStart = t; D.pendingVisit = false; D.saidHello = D.saidBye = false; }
   let visitT = params.has('visit') ? +params.get('visit') : D.visitStart == null ? Infinity : t - D.visitStart;
   if (visitT > VISIT_LEN) { visitT = Infinity; D.visitStart = null; }

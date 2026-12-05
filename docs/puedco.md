@@ -2,7 +2,7 @@
 
 *Who Puedco is, for anything he says (scripted chats in `scene/src/chats.js`, and the phone app's conversations, whose prompt is in `scene/src/personas.js`).*
 
-Puedco is a small, pale pink plush pig in a black T-shirt. He doesn't live with Barry and Nom: he's a friend who turns up by surprise every so often, stays a little while and wanders off again. Everyone is always pleased to see him.
+Puedco is a small, pale pink plush pig in a black T-shirt. He doesn't live with Barry and Nom: he's a friend who turns up once a week, on a Tuesday, stays a little while and wanders off again. Everyone is always pleased to see him.
 
 ## Personality
 
