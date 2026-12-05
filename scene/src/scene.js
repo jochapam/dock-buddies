@@ -814,6 +814,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
 }
 puedco.scale.setScalar(0.85);
 puedco.visible = false;
+window.__puedco = puedco;
 if (params.has('pigsize')) { puedco.visible = true; puedco.position.set(1.45, 0, 1.25); puedco.rotation.y = -0.45; }   // (test: next to them, for size)
 if (params.has('puedco')) {   // (test: Puedco on his own, in the middle, bigger)
   bear.visible = alien.visible = false; puedco.visible = true;
