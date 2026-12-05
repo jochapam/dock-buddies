@@ -856,7 +856,7 @@ const pigTea = (() => {
   for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(pearl, pearlMat); p.position.set((k - 1) * pr * 1.6, bottom + pr * 1.2, 0); g.add(p); }
   const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 10, 0, Math.PI * 2, 0, 0.6), M.glass); lid.position.y = h / 2 - r * 0.82; lid.renderOrder = 2; g.add(lid);
   const straw = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, h * 1.25, 14), new THREE.MeshToonMaterial({ color: 0xe8607a, gradientMap: TOON_BANDS.cel }));
-  straw.position.set(r * 0.12, h * 0.42, 0); straw.rotation.z = -0.12; g.add(straw);
+  straw.position.set(r * 0.05, h * 0.48, -r * 0.3); straw.rotation.set(-0.3, 0, -0.08); g.add(straw);   // (leaning back towards his snout)
   puedcoBody.add(g); return g;
 })();
 const pigTeaPivot = new THREE.Group(); pigTeaPivot.position.set(0, PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pigTeaPivot);   // (turns with his holding arms)
@@ -2948,7 +2948,7 @@ function pose(t) {
       const hold = smooth(D.pigHold), sip = hold > 0.99 ? sipAt(t, PIG_SIPS) : 0;
       // held: the curled arms grip it in front of his tummy, lifting together to his snout for a sip; otherwise it sits on the
       // floor beside him (it moves between the two while his paws reach for it or put it down)
-      const holding = hold > 0.5, lift = -0.5 * sip;
+      const holding = hold > 0.5, lift = -0.2 * sip;   // (just enough to put the straw to his snout)
       pigHoldArms.forEach(a => { a.visible = holding; a.rotation.set(lift, 0, 0); });
       pigTeaPivot.rotation.set(lift, 0, 0);
       if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, 0); }   // (kept upright)
