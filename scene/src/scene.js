@@ -860,7 +860,7 @@ const PIG_TEA_HOLD = [0, 0.66 - 0.86, 0.57 - 0.02], PIG_TEA_FLOOR = [0.62, 0.15,
 const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5], MOVIE_SPOT = [-0.12, 0, 2.3];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
-window.__puedco = puedco; window.__pigArms = pigArms; window.__pigTea = () => pigTea;
+window.__puedco = puedco; window.__pigArms = pigArms; window.__pigTea = () => pigTea; window.__pigHold = () => ({ arms: pigHoldArms, pivot: pigTeaPivot, tea: pigTea, held: PIG_TEA_HOLD });
 if (params.has('pigsize')) { puedco.visible = true; puedco.position.set(1.45, 0, 1.25); puedco.rotation.y = -0.45; }   // (test: next to them, for size)
 if (params.has('puedco')) {   // (test: Puedco on his own, in the middle, bigger)
   bear.visible = alien.visible = false; puedco.visible = true;
