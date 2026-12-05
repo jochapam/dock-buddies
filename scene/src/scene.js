@@ -820,6 +820,18 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     m.castShadow = m.receiveShadow = true; m.position.set(-s * PIG_SHOULDER[0], -PIG_SHOULDER[1], -PIG_SHOULDER[2]); pivot.add(m);
     return pivot;
   });
+  // a second pair of arms for holding his bubble tea: curving forward out of the sleeves round to the front, paws gripping
+  // the cup's sides (shown instead of the stubby ones while he holds it; the cup rides with them, see pigTea)
+  var pigHoldArms = [-1, 1].map((s, i) => {
+    const pivot = new THREE.Group(); pivot.position.set(s * PIG_SHOULDER[0], PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pivot);
+    const curl = S.softTube([[s * 0.38, 0.8, 0.04], [s * 0.47, 0.72, 0.24], [s * 0.38, 0.65, 0.44], [s * 0.24, 0.63, 0.56]], [0.12, 0.12, 0.125, 0.13], 12);
+    const asdf = (x, y, z) => Math.min(S.smin(curl(x, y, z), sleeves[i](x, y, z), 0.02), sleeves[i](x, y, z));
+    const apaint = (x, y, z) => { const c = cPig.clone().lerp(cShirt, smooth01((curl(x, y, z) - sleeves[i](x, y, z) + 0.005) / 0.01)); return [c.r, c.g, c.b]; };
+    const lo = [s < 0 ? -0.75 : 0.02, 0.4, -0.3], hi = [s < 0 ? -0.02 : 0.75, 1.1, 0.8];
+    const m = new THREE.Mesh(S.sculpt(asdf, [lo, hi], 0.012, () => 0, apaint), pigMesh.material);
+    m.castShadow = m.receiveShadow = true; m.position.set(-s * PIG_SHOULDER[0], -PIG_SHOULDER[1], -PIG_SHOULDER[2]); pivot.add(m);
+    pivot.visible = false; return pivot;
+  });
   // tiny black stitched eyes, wide apart above the snout
   for (const s of [-1, 1]) {   // (little stitched ovals, wide apart just above the snout, tilting in)
     const m = solid(M.black, [s * 0.23, 1.49, pigFrontZ(0.23, 1.49) - 0.008], [0.055, 0.034, 0.022], puedcoBody);
@@ -842,13 +854,13 @@ const pigTea = (() => {
   straw.position.set(r * 0.12, h * 0.42, 0); straw.rotation.z = -0.12; g.add(straw);
   puedcoBody.add(g); return g;
 })();
+const pigTeaPivot = new THREE.Group(); pigTeaPivot.position.set(0, PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pigTeaPivot);   // (turns with his holding arms)
 const PIG_SIPS = sipSchedule(97531, 6, 30, 70);
-const PIG_TEA_HOLD = [0, 0.66, 0.56], PIG_TEA_SIP = [0, 0.9, 0.7], PIG_TEA_FLOOR = [0.62, 0.15, 0.45];   // (where the cup is: held, sipping, set down)
-const PIG_HOLD_ARM = [0, -1.05, -0.55], PIG_SIP_ARM = [-0.4, 0, 0.25];   // (arm turns: paws in round the cup, and up a little for a sip)
+const PIG_TEA_HOLD = [0, 0.66 - 0.86, 0.57 - 0.02], PIG_TEA_FLOOR = [0.62, 0.15, 0.45];   // (the cup held, relative to the shoulders; set down)
 const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5], MOVIE_SPOT = [-0.12, 0, 2.3];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
-window.__puedco = puedco; window.__pigArms = pigArms;
+window.__puedco = puedco; window.__pigArms = pigArms; window.__pigTea = () => pigTea;
 if (params.has('pigsize')) { puedco.visible = true; puedco.position.set(1.45, 0, 1.25); puedco.rotation.y = -0.45; }   // (test: next to them, for size)
 if (params.has('puedco')) {   // (test: Puedco on his own, in the middle, bigger)
   bear.visible = alien.visible = false; puedco.visible = true;
@@ -2929,14 +2941,18 @@ function pose(t) {
       const busy = Math.max(stretch, cheer > 0.3 ? 1 : 0, wave, W.jamIn, W.sleep, moving, mvMove);
       D.pigHold = Math.max(0, Math.min(1, (D.pigHold ?? 1) + (busy > 0.05 ? -1 : 1) * W.dt / 0.6));
       const hold = smooth(D.pigHold), sip = hold > 0.99 ? sipAt(t, PIG_SIPS) : 0;
+      // held: the curled arms grip it in front of his tummy, lifting together to his snout for a sip; otherwise it sits on the
+      // floor beside him (it moves between the two while his paws reach for it or put it down)
+      const holding = hold > 0.5, lift = -0.5 * sip;
+      pigHoldArms.forEach(a => { a.visible = holding; a.rotation.set(lift, 0, 0); });
+      pigTeaPivot.rotation.set(lift, 0, 0);
+      if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, 0); }   // (kept upright)
+      else { puedcoBody.add(pigTea); pigTea.position.set(...PIG_TEA_FLOOR); pigTea.position.y -= puedco.position.y / puedco.scale.y; pigTea.rotation.set(0, 0, 0); }
       pigTea.visible = true;
-      pigTea.position.set(...lerp3(PIG_TEA_FLOOR, lerp3(PIG_TEA_HOLD, PIG_TEA_SIP, sip), hold));
-      pigTea.rotation.set(-0.35 * sip, 0, 0);
-      pigTea.position.y -= (1 - hold) * puedco.position.y / puedco.scale.y;   // (on the floor while he's up)
       pigArms.forEach((a, i) => {
         const s = i ? 1 : -1, waving = s > 0 ? wave : 0;
-        a.rotation.set(-0.6 * cheer + hold * (PIG_HOLD_ARM[0] + PIG_SIP_ARM[0] * sip), hold * s * (PIG_HOLD_ARM[1] + PIG_SIP_ARM[1] * sip),
-                       s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep) + hold * s * (PIG_HOLD_ARM[2] + PIG_SIP_ARM[2] * sip));
+        a.visible = !holding;
+        a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep));
       });
       puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat, 0, 0.03 * Math.sin(t * 5) * W.jamIn);
       puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;
