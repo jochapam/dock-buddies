@@ -824,7 +824,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   // the cup's sides (shown instead of the stubby ones while he holds it; the cup rides with them, see pigTea)
   var pigHoldArms = [-1, 1].map((s, i) => {
     const pivot = new THREE.Group(); pivot.position.set(s * PIG_SHOULDER[0], PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pivot);
-    const curl = S.softTube([[s * 0.38, 0.8, 0.04], [s * 0.47, 0.72, 0.24], [s * 0.38, 0.65, 0.44], [s * 0.24, 0.63, 0.56]], [0.12, 0.12, 0.125, 0.13], 12);
+    const curl = S.softTube([[s * 0.38, 0.8, 0.04], [s * 0.42, 0.72, 0.23], [s * 0.31, 0.66, 0.44]], [0.12, 0.125, 0.13], 12);   // (short: just round to the cup's sides)
     const asdf = (x, y, z) => Math.min(S.smin(curl(x, y, z), sleeves[i](x, y, z), 0.02), sleeves[i](x, y, z));
     const apaint = (x, y, z) => { const c = cPig.clone().lerp(cShirt, smooth01((curl(x, y, z) - sleeves[i](x, y, z) + 0.005) / 0.01)); return [c.r, c.g, c.b]; };
     const lo = [s < 0 ? -0.75 : 0.02, 0.4, -0.3], hi = [s < 0 ? -0.02 : 0.75, 1.1, 0.8];
@@ -841,14 +841,19 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
 // Puedco's bubble tea: a clear cup of milk tea with tapioca pearls, a domed lid and a fat straw, held in both paws in front of
 // his tummy (between sips he holds it; for a sip he lifts it up to his snout)
 const pigTea = (() => {
-  const g = new THREE.Group(), r = 0.17, h = 0.36;
+  const g = new THREE.Group(), r = 0.21, h = 0.42;
   const cupPts = [[0, -h / 2], [r * 0.82, -h / 2], [r * 0.86, -h / 2 + 0.015], [r, h / 2], [r * 0.95, h / 2], [r * 0.82, -h / 2 + 0.03], [0, -h / 2 + 0.03]];
   const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts.map(([x, y]) => new THREE.Vector2(x, y)), 40), M.glass); cup.renderOrder = 2; g.add(cup);
-  const teaGeo = new THREE.CylinderGeometry(r * 0.93, r * 0.8, h * 0.78, 32); teaGeo.translate(0, -h * 0.09, 0);
+  // the tapioca pearls fill the bottom of the cup (big, dark and glossy, pressed against the glass so they show), milk tea above
+  const pr = r * 0.2, bottom = -h / 2 + 0.03, pearlTop = bottom + pr * 3.4;
+  const teaGeo = new THREE.CylinderGeometry(r * 0.93, r * 0.84, h / 2 - 0.02 - pearlTop, 32); teaGeo.translate(0, (h / 2 - 0.02 + pearlTop) / 2, 0);
   g.add(new THREE.Mesh(teaGeo, new THREE.MeshToonMaterial({ color: 0xc9a27a, gradientMap: TOON_BANDS.cel })));   // milk tea
-  const pearlMat = new THREE.MeshToonMaterial({ color: 0x2a1610, gradientMap: TOON_BANDS.cel }), pearl = new THREE.SphereGeometry(r * 0.14, 10, 8);
-  for (let k = 0; k < 11; k++) { const a = k * 2.4, rr = r * (k < 6 ? 0.62 : 0.3); const p = new THREE.Mesh(pearl, pearlMat);
-    p.position.set(Math.cos(a) * rr, -h / 2 + 0.04 + (k % 3) * r * 0.12, Math.sin(a) * rr); g.add(p); }
+  const pearlMat = gloss(0x24130c, 0.15), pearl = new THREE.SphereGeometry(pr, 12, 10);
+  for (let layer = 0; layer < 2; layer++) for (let k = 0; k < 9; k++) {
+    const a = (k + layer * 0.5) / 9 * Math.PI * 2, rr = r * 0.82 - pr * 0.9 - layer * 0.01, p = new THREE.Mesh(pearl, pearlMat);
+    p.position.set(Math.cos(a) * rr, bottom + pr * (1 + layer * 1.6), Math.sin(a) * rr); g.add(p);
+  }
+  for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(pearl, pearlMat); p.position.set((k - 1) * pr * 1.6, bottom + pr * 1.2, 0); g.add(p); }
   const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 10, 0, Math.PI * 2, 0, 0.6), M.glass); lid.position.y = h / 2 - r * 0.82; lid.renderOrder = 2; g.add(lid);
   const straw = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, h * 1.25, 14), new THREE.MeshToonMaterial({ color: 0xe8607a, gradientMap: TOON_BANDS.cel }));
   straw.position.set(r * 0.12, h * 0.42, 0); straw.rotation.z = -0.12; g.add(straw);
@@ -856,7 +861,7 @@ const pigTea = (() => {
 })();
 const pigTeaPivot = new THREE.Group(); pigTeaPivot.position.set(0, PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pigTeaPivot);   // (turns with his holding arms)
 const PIG_SIPS = sipSchedule(97531, 6, 30, 70);
-const PIG_TEA_HOLD = [0, 0.66 - 0.86, 0.57 - 0.02], PIG_TEA_FLOOR = [0.62, 0.15, 0.45];   // (the cup held, relative to the shoulders; set down)
+const PIG_TEA_HOLD = [0, 0.68 - 0.86, 0.6 - 0.02], PIG_TEA_FLOOR = [0.66, 0.2, 0.45];   // (the cup held, relative to the shoulders; set down)
 const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5], MOVIE_SPOT = [-0.12, 0, 2.3];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
