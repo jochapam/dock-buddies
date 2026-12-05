@@ -801,7 +801,7 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
     let c = cPig.clone();
     const sole = Math.min(Math.hypot((x - 0.3) / 0.11, (y - 0.16) / 0.1), Math.hypot((x + 0.3) / 0.11, (y - 0.16) / 0.1));
     if (z > 0.5) c.lerp(cSnout, smooth01((1 - sole) / 0.25));   // (a rosy pad on each sole)
-    if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04));   // (soft-edged, like the fur)
+    if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04) * smooth01((z - SNOUT[2] - 0.07) / 0.03));   // (only the flat front of the snout is rosier)
     else if (min2(ears, x, y, z) < 0.02 && y > 1.58) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
     const tee = Math.max(smooth01((0.02 - cl) / 0.015), shirtBody(x, y, z) * smooth01((a - cl + 0.01) / 0.02)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
