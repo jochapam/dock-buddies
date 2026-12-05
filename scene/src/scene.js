@@ -845,15 +845,15 @@ const pigTea = (() => {
   const cupPts = [[0, -h / 2], [r * 0.82, -h / 2], [r * 0.86, -h / 2 + 0.015], [r, h / 2], [r * 0.95, h / 2], [r * 0.82, -h / 2 + 0.03], [0, -h / 2 + 0.03]];
   const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts.map(([x, y]) => new THREE.Vector2(x, y)), 40), M.glass); cup.renderOrder = 2; g.add(cup);
   // the tapioca pearls fill the bottom of the cup (big, dark and glossy, pressed against the glass so they show), milk tea above
-  const pr = r * 0.2, bottom = -h / 2 + 0.03, pearlTop = bottom + pr * 3.4;
+  const pr = r * 0.28, bottom = -h / 2 + 0.03, pearlTop = bottom + pr * 3.4;
   const teaGeo = new THREE.CylinderGeometry(r * 0.93, r * 0.84, h / 2 - 0.02 - pearlTop, 32); teaGeo.translate(0, (h / 2 - 0.02 + pearlTop) / 2, 0);
   g.add(new THREE.Mesh(teaGeo, new THREE.MeshToonMaterial({ color: 0xc9a27a, gradientMap: TOON_BANDS.cel })));   // milk tea
   const pearlMat = gloss(0x24130c, 0.15), pearl = new THREE.SphereGeometry(pr, 12, 10);
-  for (let layer = 0; layer < 2; layer++) for (let k = 0; k < 9; k++) {
-    const a = (k + layer * 0.5) / 9 * Math.PI * 2, rr = r * 0.82 - pr * 0.9 - layer * 0.01, p = new THREE.Mesh(pearl, pearlMat);
+  for (let layer = 0; layer < 2; layer++) for (let k = 0; k < 6; k++) {
+    const a = (k + layer * 0.5) / 6 * Math.PI * 2, rr = r * 0.82 - pr * 0.9 - layer * 0.01, p = new THREE.Mesh(pearl, pearlMat);
     p.position.set(Math.cos(a) * rr, bottom + pr * (1 + layer * 1.6), Math.sin(a) * rr); g.add(p);
   }
-  for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(pearl, pearlMat); p.position.set((k - 1) * pr * 1.6, bottom + pr * 1.2, 0); g.add(p); }
+  { const p = new THREE.Mesh(pearl, pearlMat); p.position.set(0, bottom + pr * 1.2, 0); g.add(p); }
   const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 10, 0, Math.PI * 2, 0, 0.6), M.glass); lid.position.y = h / 2 - r * 0.82; lid.renderOrder = 2; g.add(lid);
   const straw = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, h * 1.25, 14), new THREE.MeshToonMaterial({ color: 0xe8607a, gradientMap: TOON_BANDS.cel }));
   straw.position.set(r * 0.05, h * 0.48, -r * 0.3); straw.rotation.set(-0.3, 0, -0.08); g.add(straw);   // (leaning back towards his snout)
