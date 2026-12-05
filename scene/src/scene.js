@@ -848,19 +848,31 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
 // his tummy (between sips he holds it; for a sip he lifts it up to his snout)
 const pigTea = (() => {
   const g = new THREE.Group(), r = 0.21, h = 0.42;
+  // a clear plastic cup (just a faint sheen and a bright rim), full of milk tea you can see into, with small tapioca pearls
+  // sunk at the bottom and a few drifting a little higher, a domed lid and a fat straw
   const cupPts = [[0, -h / 2], [r * 0.82, -h / 2], [r * 0.86, -h / 2 + 0.015], [r, h / 2], [r * 0.95, h / 2], [r * 0.82, -h / 2 + 0.03], [0, -h / 2 + 0.03]];
-  const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts.map(([x, y]) => new THREE.Vector2(x, y)), 40), M.glass); cup.renderOrder = 2; g.add(cup);
-  // the tapioca pearls fill the bottom of the cup (big, dark and glossy, pressed against the glass so they show), milk tea above
-  const pr = r * 0.28, bottom = -h / 2 + 0.03, pearlTop = bottom + pr * 3.4;
-  const teaGeo = new THREE.CylinderGeometry(r * 0.93, r * 0.84, h / 2 - 0.02 - pearlTop, 32); teaGeo.translate(0, (h / 2 - 0.02 + pearlTop) / 2, 0);
-  g.add(new THREE.Mesh(teaGeo, new THREE.MeshToonMaterial({ color: 0xc9a27a, gradientMap: TOON_BANDS.cel })));   // milk tea
-  const pearlMat = gloss(0x24130c, 0.15), pearl = new THREE.SphereGeometry(pr, 12, 10);
-  for (let layer = 0; layer < 2; layer++) for (let k = 0; k < 6; k++) {
-    const a = (k + layer * 0.5) / 6 * Math.PI * 2, rr = r * 0.82 - pr * 0.9 - layer * 0.01, p = new THREE.Mesh(pearl, pearlMat);
-    p.position.set(Math.cos(a) * rr, bottom + pr * (1 + layer * 1.6), Math.sin(a) * rr); g.add(p);
+  const sheen = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
+  const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts.map(([x, y]) => new THREE.Vector2(x, y)), 40), sheen); cup.renderOrder = 3; g.add(cup);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.985, r * 0.035, 8, 40), new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_BANDS.cel }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = h / 2; g.add(rim);
+  const bottom = -h / 2 + 0.03, top = h / 2 - 0.03, pr = r * 0.15;
+  const pearlMat = gloss(0x120804, 0.12), pearl = new THREE.SphereGeometry(pr, 12, 10);
+  const put = (x, y, z) => { const p = new THREE.Mesh(pearl, pearlMat); p.position.set(x, y, z); g.add(p); };
+  for (let layer = 0; layer < 2; layer++) {   // (a heap on the bottom, two layers deep)
+    const ring = r * 0.84 - pr * 1.05 - layer * 0.006, n = 8;
+    for (let k = 0; k < n; k++) { const a = (k + layer * 0.5) / n * Math.PI * 2; put(Math.cos(a) * ring, bottom + pr * (1 + layer * 1.7), Math.sin(a) * ring); }
+    put(0, bottom + pr * (1 + layer * 1.7), 0);
   }
-  { const p = new THREE.Mesh(pearl, pearlMat); p.position.set(0, bottom + pr * 1.2, 0); g.add(p); }
-  const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 10, 0, Math.PI * 2, 0, 0.6), M.glass); lid.position.y = h / 2 - r * 0.82; lid.renderOrder = 2; g.add(lid);
+  for (const [x, y, z] of [[0.35, 0.42, 0.5], [-0.45, 0.55, 0.3], [0.1, 0.7, -0.5]]) put(x * r, bottom + y * (top - bottom), z * r);   // (a few drifting up)
+  // milk tea: a solid core in the middle and a see-through layer at the glass, so the pearls show in it
+  const teaC = 0xcf9e6c, core = new THREE.CylinderGeometry(r * 0.52, r * 0.46, top - bottom, 24); core.translate(0, (top + bottom) / 2, 0);
+  g.add(new THREE.Mesh(core, new THREE.MeshToonMaterial({ color: teaC, gradientMap: TOON_BANDS.cel })));
+  const teaGeo = new THREE.CylinderGeometry(r * 0.94, r * 0.83, top - bottom, 32); teaGeo.translate(0, (top + bottom) / 2, 0);
+  const tea = new THREE.Mesh(teaGeo, new THREE.MeshToonMaterial({ color: teaC, gradientMap: TOON_BANDS.cel, transparent: true, opacity: 0.5, depthWrite: false }));
+  tea.renderOrder = 2; g.add(tea);
+  const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.94, 32), new THREE.MeshToonMaterial({ color: 0xdcb487, gradientMap: TOON_BANDS.cel }));
+  surf.rotation.x = -Math.PI / 2; surf.position.y = top; g.add(surf);
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 10, 0, Math.PI * 2, 0, 0.6), sheen); lid.position.y = h / 2 - r * 0.82; lid.renderOrder = 3; g.add(lid);
   const straw = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, h * 1.25, 14), new THREE.MeshToonMaterial({ color: 0xe8607a, gradientMap: TOON_BANDS.cel }));
   straw.position.set(r * 0.05, h * 0.48, -r * 0.3); straw.rotation.set(-0.3, 0, -0.08); g.add(straw);   // (leaning back towards his snout)
   puedcoBody.add(g); return g;
