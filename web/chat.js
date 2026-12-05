@@ -1,4 +1,4 @@
-// Chatting with Barry and Nom: each one is his own Claude call (Claude Haiku 5.5: quick and very cheap) with his own personality.
+// Chatting with Barry and Nom (and Puedco when he's visiting): each one is his own Claude call (Claude Haiku 5.5: quick and very cheap) with his own personality.
 // One answers first, then the other sees that and may chip in or stay quiet. Their lines go into the scene's speech
 // bubbles with matching faces (window.sayLines), and they can start an activity when asked.
 // The API key is the user's own, kept only in this browser's storage; it is sent only to Anthropic.
@@ -6,9 +6,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { PERSONAS, FACES, ACTIVITIES, COSTUMES } from '../scene/src/personas.js';
 
 const MODEL = 'claude-haiku-5-5';
-const NAME = { B: 'Barry', N: 'Nom' };
+const NAME = { B: 'Barry', N: 'Nom', P: 'Puedco' };
 // (each reply also says which activity to start and whether to dress up: see REQUESTS in personas.js)
-const history = [];            // [{ who: 'You' | 'Barry' | 'Nom', text }], the last few lines only (keeps every call small)
+const history = [];            // [{ who: 'You' | 'Barry' | 'Nom' | 'Puedco', text }], the last few lines only (keeps every call small)
 const KEEP = 14;
 
 const schema = (who) => ({
@@ -31,6 +31,7 @@ function describeScene(s, userName) {
   if (s.costume) bits.push(s.costume === 'santa' ? 'Nom is dressed up as Santa (red suit, white trim, black belt).'
                           : `You're both dressed up as ${s.costume === 'captain' ? 'starship captains' : s.costume + 's'}.`);
   if (s.festive) bits.push("It's the festive season: Santa hats and a little tree.");
+  bits.push(s.puedco ? 'Puedco is visiting right now, sitting beside Barry.' : "Puedco isn't here right now (he only visits now and then).");
   if (s.weather) bits.push(`Weather where the user is: ${s.weather.temp}°C${s.rain ? ', raining' : ''}${s.hot ? ' (hot: sunglasses and iced coffee)' : ''}${s.cold ? ' (cold: scarves on)' : ''}.`);
   if (s.activity) bits.push(`Right now you're in the middle of: ${{ toast: 'a toast', croc: 'a Greg cuddle', story: "Barry's story time", refill: 'a coffee top-up', movie: 'movie night', presents: 'opening presents' }[s.activity] || s.activity}.`);
   const mood = nomOfTheDay(s);
@@ -92,7 +93,7 @@ function bubbles(text) {
   }
   return out.slice(0, 3);
 }
-const line = (who, text, face) => who === 'B' ? ['B', text, face, 'normal'] : ['N', text, 'normal', face];
+const line = (who, text, face) => who === 'B' ? ['B', text, face, 'normal'] : who === 'P' ? ['P', text, 'normal', 'normal'] : ['N', text, 'normal', face];
 
 async function ask(client, who, userName) {
   const transcript = history.map(h => `${h.who}: ${h.text}`).join('\n');
@@ -102,9 +103,9 @@ async function ask(client, who, userName) {
     thinking: { type: 'disabled' },
     output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(who) } },
     system: PERSONAS[who],
-    messages: [{ role: 'user', content: `${describeScene(window.sceneState(), userName)}\n\nThe conversation so far:\n${transcript}\n\n${(v => v ? v + '\n\n' : '')(variety(who))}Your turn, ${NAME[who]}. ${who === 'B' ? 'Remember: Barry always talks about himself as "Barry", never "I".' : 'Speak as yourself: "I", never "Nom".'}` }],
+    messages: [{ role: 'user', content: `${describeScene(window.sceneState(), userName)}\n\nThe conversation so far:\n${transcript}\n\n${(v => v ? v + '\n\n' : '')(variety(who))}Your turn, ${NAME[who]}. ${who === 'B' ? 'Remember: Barry always talks about himself as "Barry", never "I".' : `Speak as yourself: "I", never "${NAME[who]}".`}` }],
   });
-  if (res.stop_reason === 'refusal') return { say: who === 'B' ? "Barry thinks it's time for nap." : 'Hmm! New topic?', face: 'normal', activity: 'none' };
+  if (res.stop_reason === 'refusal') return { say: who === 'B' ? "Barry thinks it's time for nap." : who === 'P' ? 'Sorry! Is there food?' : 'Hmm! New topic?', face: 'normal', activity: 'none' };
   const text = res.content.find(b => b.type === 'text');
   return JSON.parse(text ? text.text : '{}');
 }
@@ -144,9 +145,10 @@ function variety(who) {
   return 'No stories about Barry\'s past this time (unless the user asks), and no pancakes: just answer as Barry.';
 }
 
-// who should answer first: whoever was named, Nom for space and Greg things, otherwise mostly Barry
+// who should answer first: whoever was named, Nom for space and Greg things, otherwise mostly Barry (Puedco when he's named and here)
 function firstSpeaker(msg) {
   const m = msg.toLowerCase();
+  if (window.sceneState().puedco && /\b(puedco|pig|piggy)\b/.test(m)) return 'P';
   const b = /\bbarry\b/.test(m), n = /\bnom\b/.test(m);
   if (b !== n) return b ? 'B' : 'N';
   if (/\b(greg|croc|space|star|stars|planet|moon|alien|universe|galaxy|rocket)\b/.test(m)) return 'N';
@@ -166,11 +168,12 @@ export async function talk(msg, { apiKey, userName }) {
     }
     history.push({ who: userName || 'You', text: msg }); history.splice(0, Math.max(0, history.length - KEEP));
     const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1 });
-    const first = firstSpeaker(msg), second = first === 'B' ? 'N' : 'B';
+    const first = firstSpeaker(msg), order = [first, ...['B', 'N'].filter(w => w !== first)];
+    if (window.sceneState().puedco && first !== 'P') order.push('P');   // (the guest has his say last, or stays quiet)
     let then = null;
-    for (const who of [first, second]) {
+    for (const who of order) {
       const r = await ask(client, who, userName);
-      const say = who === 'N' ? firstPerson(who, (r.say || '').trim()) : thirdPerson((r.say || '').trim());   // (Nom says "I", Barry says "Barry")
+      const say = who === 'B' ? thirdPerson((r.say || '').trim()) : firstPerson(who, (r.say || '').trim());   // (Barry says "Barry"; Nom and Puedco say "I")
       if (r.activity && r.activity !== 'none' && !then) then = r.activity;
       if (r.costume && r.costume !== 'none') window.wearCostume(r.costume === 'off' ? null : r.costume);   // poof!
       if (!say) continue;

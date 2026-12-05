@@ -826,7 +826,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     m.rotation.set(-0.3, s * 0.45, s * -0.25);
   }
 }
-const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5];   // about 2/3 of Nom's height, beside Barry on the right
+const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5], MOVIE_SPOT = [-0.12, 0, 2.3];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
 window.__puedco = puedco; window.__pigArms = pigArms;
@@ -1307,6 +1307,7 @@ const bearSanta = santaHat(0.3, 0.55, bearBody); bearSanta.position.set(-0.22, 2
 seatHat(bearSanta, bearPoses.meshes[0], 0.3);
 const nomSanta = santaHat(0.19, 0.38, alienBody); nomSanta.position.set(0, 1.42, 0.34); nomSanta.rotation.x = 0.55;   // on his forehead, in front of his ears
 seatHat(nomSanta, alienPoses.meshes[0], 0.19); standHatUp(nomSanta, 0.8);
+const pigSanta = santaHat(0.17, 0.34, puedcoBody); pigSanta.position.set(0, 1.735, 0.04); pigSanta.rotation.set(0.12, 0, -0.12);   // (between his ears)
 const gregSanta = santaHat(0.13, 0.27, croc); gregSanta.position.set(0.37, 0.43, 0.03); gregSanta.rotation.set(0.15, 0, -0.35);   // on top of his head, in front of his horns
 // now and then over the festive season Nom dresses up as Santa: the suit is painted on like the Captain's Day uniform
 // (see patchUniforms), with a gold buckle on the belt; Barry keeps his Santa hat
@@ -2152,7 +2153,7 @@ function today() {
   return n;
 }
 const isFestive = (n) => n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6);
-window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit') D.pendingVisit = true; };
+window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit' && !D.visiting) D.pendingVisit = true; };
 let lastActivityMs = performance.now();
 // Talking with you (the web app's chat): lines like the scripted chats' [who, words, Barry's face, Nom's face], played as
 // soon as they're awake, even in the middle of an activity; lines that arrive while a talk is playing are added to its end.
@@ -2165,7 +2166,7 @@ window.sceneState = () => {
   const n = today();
   return { hour: n.getHours(), minute: n.getMinutes(), weekday: n.getDay(), month: n.getMonth() + 1, date: n.getDate(),
     costume: costumeToday(n), festive: isFestive(n), weather: WEATHER.known ? { code: WEATHER.code, temp: Math.round(WEATHER.temp), day: WEATHER.day } : null,
-    hot: isHot(), cold: isCold(), rain: isRainy(), activity: D.act, asleep: D.sleep > 0.5 };
+    hot: isHot(), cold: isCold(), rain: isRainy(), activity: D.act, asleep: D.sleep > 0.5, puedco: !!D.visiting };
 };
 window.playBirthday = () => { D.pendingBday = true; lastActivityMs = performance.now(); };   // hats for the party; all day only on the birthday itself
 window.nudge = () => { lastActivityMs = performance.now(); D.napUntil = 0; };
@@ -2633,7 +2634,8 @@ function pose(t) {
   bearSunnies.visible = hot && W.sleep < 0.5; nomSunnies.forEach(l => (l.visible = hot && W.sleep < 0.5)); nomBridge.visible = hot && W.sleep < 0.5;
   // the festive season (1 Dec - 6 Jan): Santa hats, the tree, and presents on Christmas Day
   const festive = isFestive(now);
-  bearSanta.visible = festive && !W.hats && costumeToday(now) !== 'santa'; nomSanta.visible = festive && !W.hats;   // (on Santa Nom days Barry's a reindeer instead)
+  bearSanta.visible = festive && !W.hats && costumeToday(now) !== 'santa'; nomSanta.visible = festive && !W.hats;
+  pigSanta.visible = festive && !W.hats;   // (on Santa Nom days Barry's a reindeer instead)
   bearScarf.visible = !!(cold || (festive && D.giftScarf));
   bearScarf.scale.setScalar(1); if (W.presentsT < 4) bearScarf.scale.setScalar(Math.max(0.01, smooth((W.presentsT - 2.5) / 0.6)));
   bearScarf.scale.x *= 1.08; bearScarf.scale.z *= 0.87;
@@ -2889,11 +2891,14 @@ function pose(t) {
       const inK = smooth(Math.min(1, vt / PIG_IN)), outK = smooth(Math.max(0, (vt - (VISIT_LEN - PIG_OUT)) / PIG_OUT)), away = Math.max(1 - inK, outK);
       const moving = (vt < PIG_IN || vt > VISIT_LEN - PIG_OUT) ? 1 : 0;
       puedco.scale.setScalar(PIG_SCALE);
-      puedco.position.set(PIG_SPOT[0] + 2.2 * away, Math.abs(Math.sin(vt * 7)) * 0.06 * moving, PIG_SPOT[2]);   // (little bobs as he walks)
+      // on movie night he toddles round to sit on the floor in front, between them, where everyone can still see the TV
+      const mv = smooth(W.watching), mvMove = W.watching > 0.02 && W.watching < 0.98 ? 1 : 0;
+      puedco.position.set(PIG_SPOT[0] + (MOVIE_SPOT[0] - PIG_SPOT[0]) * mv + 2.2 * away, Math.abs(Math.sin(t * 7)) * 0.06 * Math.max(moving, mvMove),
+                          PIG_SPOT[2] + (MOVIE_SPOT[2] - PIG_SPOT[2]) * mv);   // (little bobs as he walks)
       // up on his feet to walk in and out, and for a stretch; legs stepping in turn while he walks
-      const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, VISIT_LEN - vt) < PIG_IN + 0.6 ? 1 : 0));
+      const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, VISIT_LEN - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
       puedco.position.y += pigLegs.set(pigStand);
-      pigLegs.bones.forEach((b, i) => (b.rotation.x += 0.45 * Math.sin(vt * 7 + i * Math.PI) * moving));
+      pigLegs.bones.forEach((b, i) => (b.rotation.x += 0.45 * Math.sin(t * 7 + i * Math.PI) * Math.max(moving, mvMove)));
       puedcoBlob.position.y = -puedco.position.y / puedco.scale.y;   // (his shadow stays on the floor)
       puedco.rotation.set(0.05 * Math.sin(vt * 7) * moving, -0.5 + (outK > 0 ? 1.3 : -1.0) * smooth(Math.min(1, away * 3)) * moving, 0.04 * Math.sin(t * 0.9));
       // joining in: a big stretch with the others, a wave hello, cheers for a toast, bopping to the music, turning to watch
@@ -2907,11 +2912,10 @@ function pose(t) {
       });
       puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat, 0, 0.03 * Math.sin(t * 5) * W.jamIn);
       puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;
-      puedco.rotation.y += 0.5 * W.watching + 0.35 * (W.bookOut || 0) + 0.15 * W.toastTurn;   // (round to the TV, or to Barry's book)
+      puedco.rotation.y += 1.1 * W.watching + 0.35 * (W.bookOut || 0) + 0.15 * W.toastTurn;   // (round to the TV, or to Barry's book)
       puedcoBody.scale.set(1, 1 + 0.015 * Math.sin(t * 2.1) + 0.05 * stretch, 1);   // (breathing; taller in a stretch)
     }
   }
-  if (W.visitT < VISIT_LEN && tv.visible) tv.position.set(1.7, 0, 0.35); else tv.position.set(1.3, 0, 1.95);
   // Greg: Nom turns round, picks him up from behind and turns back hugging him (and the reverse to put him away)
   croc.visible = W.croc > 0.42 || params.has('greg');   // (behind Nom, out of sight, until he's turned right round)
   if (croc.visible && !params.has('greg')) {
