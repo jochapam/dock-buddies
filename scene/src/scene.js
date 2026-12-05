@@ -776,6 +776,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     const paw = S.ellipsoid([s * 0.23, 0.13, 0.32], [0.16, 0.13, 0.12]);
     return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
   });
+  var PIG_SHOULDER = [0.44, 0.86, 0.02];   // (out at the corner of the shoulder, so a raised arm stays on the outside)
   // the T-shirt is thick padded fabric: a rolled collar standing up round his neck, a rolled hem, and short tube sleeves
   // (all solid, in black) with big stubby arms coming out of them, pointing out and a little forward and down
   const arms = [-1, 1].map(s => S.roundCone([s * 0.36, 0.82, 0.02], [s * 0.56, 0.73, 0.15], 0.135, 0.135));
@@ -786,17 +787,16 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   const tail = S.roundCone([0, 0.38, -0.38], [0, 0.28, -0.76], 0.075, 0.02);   // straight and pointed
   const min2 = (f, x, y, z) => Math.min(f[0](x, y, z), f[1](x, y, z));
   const shirtBody = (x, y, z) => smooth01((y - TEE_HEM) / 0.015) * smooth01((TEE_TOP - y) / 0.015);
-  const cloth = (x, y, z) => Math.min(min2(sleeves, x, y, z), collar(x, y, z), hem(x, y, z));
+  const cloth = (x, y, z) => Math.min(collar(x, y, z), hem(x, y, z));
   const sdf = (x, y, z) => {
     const b = body(x, y, z);
     let d = S.smin(S.smin(S.smin(b, min2(ears, x, y, z), 0.04), snout(x, y, z), 0.1), tail(x, y, z), 0.04);
     d = S.smin(d, min2(feet, x, y, z), 0.07);
-    d = S.smin(d, min2(arms, x, y, z), 0.04);
     return Math.min(S.smin(d - 0.025 * shirtBody(x, y, z), cloth(x, y, z), 0.03), d);
   };
   const cPig = new THREE.Color(C.pig), cSnout = new THREE.Color(C.pigSnout), cEar = new THREE.Color(C.pigEar), cShirt = new THREE.Color(C.pigShirt);
   const paint = (x, y, z) => {
-    const a = min2(arms, x, y, z), cl = cloth(x, y, z);
+    const a = 1, cl = cloth(x, y, z);
     let c = cPig.clone();
     if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04));   // (soft-edged, like the fur)
     else if (min2(ears, x, y, z) < 0.02 && y > 1.52) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
@@ -806,16 +806,26 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   };
   const pigMesh = new THREE.Mesh(S.sculpt(sdf, [[-0.85, -0.1, -0.9], [0.85, 2.0, 0.8]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, C.pig));
   pigMesh.castShadow = pigMesh.receiveShadow = true; puedcoBody.add(pigMesh);
+  // each arm in its sleeve is its own piece, swinging from the shoulder (so he can stretch, wave and cheer)
+  var pigArms = [-1, 1].map((s, i) => {
+    const pivot = new THREE.Group(); pivot.position.set(s * PIG_SHOULDER[0], PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pivot);
+    const asdf = (x, y, z) => Math.min(S.smin(arms[i](x, y, z), sleeves[i](x, y, z), 0.02), sleeves[i](x, y, z));
+    const apaint = (x, y, z) => { const c = cPig.clone().lerp(cShirt, smooth01((arms[i](x, y, z) - sleeves[i](x, y, z) + 0.005) / 0.01)); return [c.r, c.g, c.b]; };
+    const lo = [s < 0 ? -0.8 : 0.1, 0.5, -0.3], hi = [s < 0 ? -0.1 : 0.8, 1.1, 0.4];
+    const m = new THREE.Mesh(S.sculpt(asdf, [lo, hi], 0.012, () => 0, apaint), pigMesh.material);
+    m.castShadow = m.receiveShadow = true; m.position.set(-s * PIG_SHOULDER[0], -PIG_SHOULDER[1], -PIG_SHOULDER[2]); pivot.add(m);
+    return pivot;
+  });
   // tiny black stitched eyes, wide apart above the snout
   for (const s of [-1, 1]) {   // (little stitched ovals, wide apart just above the snout, tilting in)
     const m = solid(M.black, [s * 0.23, 1.49, pigFrontZ(0.23, 1.49) - 0.008], [0.055, 0.034, 0.022], puedcoBody);
     m.rotation.set(-0.3, s * 0.45, s * -0.25);
   }
 }
-const PIG_SCALE = 0.7, PIG_SPOT = [1.3, 0, 1.2];   // about 2/3 of Nom's height, beside Barry on the right
+const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
-window.__puedco = puedco;
+window.__puedco = puedco; window.__pigArms = pigArms;
 if (params.has('pigsize')) { puedco.visible = true; puedco.position.set(1.45, 0, 1.25); puedco.rotation.y = -0.45; }   // (test: next to them, for size)
 if (params.has('puedco')) {   // (test: Puedco on his own, in the middle, bigger)
   bear.visible = alien.visible = false; puedco.visible = true;
@@ -2877,8 +2887,19 @@ function pose(t) {
       puedco.scale.setScalar(PIG_SCALE);
       puedco.position.set(PIG_SPOT[0] + 2.2 * away, Math.abs(Math.sin(vt * 7)) * 0.12 * moving, PIG_SPOT[2]);   // (little hops)
       puedco.rotation.set(0.05 * Math.sin(vt * 7) * moving, -0.5 + (outK > 0 ? 1.3 : -1.0) * smooth(Math.min(1, away * 3)) * moving, 0.04 * Math.sin(t * 0.9));
-      puedcoBody.rotation.x = 0.1 * W.sleep;   // (nods off when they do)
-      puedcoBody.scale.set(1, 1 + 0.015 * Math.sin(t * 2.1), 1);                // (breathing)
+      // joining in: a big stretch with the others, a wave hello, cheers for a toast, bopping to the music, turning to watch
+      // a film or listen to a story, and nodding off when they do
+      const stretch = Math.max(W.stretch, W.nomStretch), beat = W.jamIn * Math.max(0, Math.sin(t * Math.PI * 2 * (MUSIC.bpm || 110) / 60));
+      const wave = Math.max(W.waveN, W.waveB), cheer = Math.max(W.toastRaise, W.cheer, W.party > 0.5 ? 0.6 : 0);
+      const up = Math.max(stretch * 1.7, cheer * 1.2), dance = W.jamIn * 0.35 * Math.sin(t * 5);
+      pigArms.forEach((a, i) => {
+        const s = i ? 1 : -1, waving = s > 0 ? wave : 0;
+        a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep));
+      });
+      puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat, 0, 0.03 * Math.sin(t * 5) * W.jamIn);
+      puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;
+      puedco.rotation.y += 0.5 * W.watching + 0.35 * (W.bookOut || 0) + 0.15 * W.toastTurn;   // (round to the TV, or to Barry's book)
+      puedcoBody.scale.set(1, 1 + 0.015 * Math.sin(t * 2.1) + 0.05 * stretch, 1);   // (breathing; taller in a stretch)
     }
   }
   if (W.visitT < VISIT_LEN && tv.visible) tv.position.set(1.7, 0, 0.35); else tv.position.set(1.3, 0, 1.95);
