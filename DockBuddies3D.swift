@@ -811,7 +811,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         // They do these by themselves now and then; this lets you ask for one.
         let doItem = menu.addItem(withTitle: "Ask Them To", action: nil, keyEquivalent: "")
         let doMenu = NSMenu()
-        for (title, name) in [("Make a Toast 🥂", "toast"), ("Cuddle Greg 🐊", "croc"), ("Have a Stretch", "stretch"), ("Read a Story 📖", "story"), ("Top Up the Coffee", "refill"), ("Have a Chat 💬", "chat"), ("Movie Night 🍿", "movie"), ("Jam Session 🎸", "jam")] {
+        for (title, name) in [("Make a Toast 🥂", "toast"), ("Cuddle Greg 🐊", "croc"), ("Have a Stretch", "stretch"), ("Read a Story 📖", "story"), ("Top Up the Coffee", "refill"), ("Have a Chat 💬", "chat"), ("Movie Night 🍿", "movie"), ("Jam Session 🎸", "jam"), ("Invite Puedco 🐷", "visit")] {
             let item = doMenu.addItem(withTitle: title, action: #selector(doActivity(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = name
