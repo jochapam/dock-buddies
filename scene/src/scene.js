@@ -806,6 +806,10 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   };
   const pigMesh = new THREE.Mesh(S.sculpt(sdf, [[-0.85, -0.1, -0.9], [0.85, 2.0, 0.8]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, C.pig));
   pigMesh.castShadow = pigMesh.receiveShadow = true; puedcoBody.add(pigMesh);
+  // his legs: the same leg bones as Nom's and Barry's (legRig), so he can get up on his feet to stretch, and walk in and out
+  pigMesh.userData.armDist = () => 1;   // (his arms are separate pieces, so nothing on this sculpt is arm)
+  var pigLegs = legRig({ body: puedcoBody, mover: puedco, parts: { body, feet }, hips: [[-0.22, 0.27, 0.06], [0.22, 0.27, 0.06]], angle: 1.3,
+                         roundBottom: body, blend: 0.07, lower: 0.52, riseBox: [[0, -0.2, -0.1], [0.5, 0.5, 0.6], 0.02], poseSets: [{ meshes: [pigMesh] }] });
   // each arm in its sleeve is its own piece, swinging from the shoulder (so he can stretch, wave and cheer)
   var pigArms = [-1, 1].map((s, i) => {
     const pivot = new THREE.Group(); pivot.position.set(s * PIG_SHOULDER[0], PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pivot);
@@ -2885,7 +2889,12 @@ function pose(t) {
       const inK = smooth(Math.min(1, vt / PIG_IN)), outK = smooth(Math.max(0, (vt - (VISIT_LEN - PIG_OUT)) / PIG_OUT)), away = Math.max(1 - inK, outK);
       const moving = (vt < PIG_IN || vt > VISIT_LEN - PIG_OUT) ? 1 : 0;
       puedco.scale.setScalar(PIG_SCALE);
-      puedco.position.set(PIG_SPOT[0] + 2.2 * away, Math.abs(Math.sin(vt * 7)) * 0.12 * moving, PIG_SPOT[2]);   // (little hops)
+      puedco.position.set(PIG_SPOT[0] + 2.2 * away, Math.abs(Math.sin(vt * 7)) * 0.06 * moving, PIG_SPOT[2]);   // (little bobs as he walks)
+      // up on his feet to walk in and out, and for a stretch; legs stepping in turn while he walks
+      const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, VISIT_LEN - vt) < PIG_IN + 0.6 ? 1 : 0));
+      puedco.position.y += pigLegs.set(pigStand);
+      pigLegs.bones.forEach((b, i) => (b.rotation.x += 0.45 * Math.sin(vt * 7 + i * Math.PI) * moving));
+      puedcoBlob.position.y = -puedco.position.y / puedco.scale.y;   // (his shadow stays on the floor)
       puedco.rotation.set(0.05 * Math.sin(vt * 7) * moving, -0.5 + (outK > 0 ? 1.3 : -1.0) * smooth(Math.min(1, away * 3)) * moving, 0.04 * Math.sin(t * 0.9));
       // joining in: a big stretch with the others, a wave hello, cheers for a toast, bopping to the music, turning to watch
       // a film or listen to a story, and nodding off when they do
