@@ -826,6 +826,25 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     m.rotation.set(-0.3, s * 0.45, s * -0.25);
   }
 }
+// Puedco's bubble tea: a clear cup of milk tea with tapioca pearls, a domed lid and a fat straw, held in both paws in front of
+// his tummy (between sips he holds it; for a sip he lifts it up to his snout)
+const pigTea = (() => {
+  const g = new THREE.Group(), r = 0.17, h = 0.36;
+  const cupPts = [[0, -h / 2], [r * 0.82, -h / 2], [r * 0.86, -h / 2 + 0.015], [r, h / 2], [r * 0.95, h / 2], [r * 0.82, -h / 2 + 0.03], [0, -h / 2 + 0.03]];
+  const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts.map(([x, y]) => new THREE.Vector2(x, y)), 40), M.glass); cup.renderOrder = 2; g.add(cup);
+  const teaGeo = new THREE.CylinderGeometry(r * 0.93, r * 0.8, h * 0.78, 32); teaGeo.translate(0, -h * 0.09, 0);
+  g.add(new THREE.Mesh(teaGeo, new THREE.MeshToonMaterial({ color: 0xc9a27a, gradientMap: TOON_BANDS.cel })));   // milk tea
+  const pearlMat = new THREE.MeshToonMaterial({ color: 0x2a1610, gradientMap: TOON_BANDS.cel }), pearl = new THREE.SphereGeometry(r * 0.14, 10, 8);
+  for (let k = 0; k < 11; k++) { const a = k * 2.4, rr = r * (k < 6 ? 0.62 : 0.3); const p = new THREE.Mesh(pearl, pearlMat);
+    p.position.set(Math.cos(a) * rr, -h / 2 + 0.04 + (k % 3) * r * 0.12, Math.sin(a) * rr); g.add(p); }
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 10, 0, Math.PI * 2, 0, 0.6), M.glass); lid.position.y = h / 2 - r * 0.82; lid.renderOrder = 2; g.add(lid);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, h * 1.25, 14), new THREE.MeshToonMaterial({ color: 0xe8607a, gradientMap: TOON_BANDS.cel }));
+  straw.position.set(r * 0.12, h * 0.42, 0); straw.rotation.z = -0.12; g.add(straw);
+  puedcoBody.add(g); return g;
+})();
+const PIG_SIPS = sipSchedule(97531, 6, 30, 70);
+const PIG_TEA_HOLD = [0, 0.66, 0.56], PIG_TEA_SIP = [0, 0.9, 0.7], PIG_TEA_FLOOR = [0.62, 0.15, 0.45];   // (where the cup is: held, sipping, set down)
+const PIG_HOLD_ARM = [0, -1.05, -0.55], PIG_SIP_ARM = [-0.4, 0, 0.25];   // (arm turns: paws in round the cup, and up a little for a sip)
 const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5], MOVIE_SPOT = [-0.12, 0, 2.3];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
@@ -2906,9 +2925,18 @@ function pose(t) {
       const stretch = Math.max(W.stretch, W.nomStretch), beat = W.jamIn * Math.max(0, Math.sin(t * Math.PI * 2 * (MUSIC.bpm || 110) / 60));
       const wave = Math.max(W.waveN, W.waveB), cheer = Math.max(W.toastRaise, W.cheer, W.party > 0.5 ? 0.6 : 0);
       const up = Math.max(stretch * 1.7, cheer * 1.2), dance = W.jamIn * 0.35 * Math.sin(t * 5);
+      // the bubble tea: held whenever his paws aren't busy, set down on the floor beside him while they are (and while he walks)
+      const busy = Math.max(stretch, cheer > 0.3 ? 1 : 0, wave, W.jamIn, W.sleep, moving, mvMove);
+      D.pigHold = Math.max(0, Math.min(1, (D.pigHold ?? 1) + (busy > 0.05 ? -1 : 1) * W.dt / 0.6));
+      const hold = smooth(D.pigHold), sip = hold > 0.99 ? sipAt(t, PIG_SIPS) : 0;
+      pigTea.visible = true;
+      pigTea.position.set(...lerp3(PIG_TEA_FLOOR, lerp3(PIG_TEA_HOLD, PIG_TEA_SIP, sip), hold));
+      pigTea.rotation.set(-0.35 * sip, 0, 0);
+      pigTea.position.y -= (1 - hold) * puedco.position.y / puedco.scale.y;   // (on the floor while he's up)
       pigArms.forEach((a, i) => {
         const s = i ? 1 : -1, waving = s > 0 ? wave : 0;
-        a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep));
+        a.rotation.set(-0.6 * cheer + hold * (PIG_HOLD_ARM[0] + PIG_SIP_ARM[0] * sip), hold * s * (PIG_HOLD_ARM[1] + PIG_SIP_ARM[1] * sip),
+                       s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep) + hold * s * (PIG_HOLD_ARM[2] + PIG_SIP_ARM[2] * sip));
       });
       puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat, 0, 0.03 * Math.sin(t * 5) * W.jamIn);
       puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;

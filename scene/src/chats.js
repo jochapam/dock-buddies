@@ -237,4 +237,7 @@ export const PUEDCO = [
   { lines: [['B', 'Puedco wants coffee?', 'happy', 'curious'], ['P', 'Yes please. With a biscuit. Or four.', 'happy', 'giggle']] },
   { lines: [['P', 'I made you a card. I sat on it. Sorry.', 'curious', 'wonder'], ['B', 'Barry likes card anyway.', 'happy', 'happy']] },
   { lines: [['P', 'Do you two need anything?', 'happy', 'happy'], ['N', 'Just you to stay a bit!', 'happy', 'giggle']] },
+  { lines: [['N', "What's in your cup, Puedco?", 'curious', 'curious'], ['P', 'Bubble tea! The bubbles are the best bit.', 'happy', 'happy'],
+            ['B', 'Barry thinks tea should not have bubbles.', 'normal', 'giggle']] },
+  { lines: [['P', 'Oops. I swallowed a pearl whole.', 'curious', 'o'], ['N', 'Are you okay?!', 'wonder', 'wonder'], ['P', 'Yes. It was delicious.', 'happy', 'giggle']] },
 ];

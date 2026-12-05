@@ -8,7 +8,7 @@ Puedco is a small, pale pink plush pig in a black T-shirt. He doesn't live with 
 
 | Trait | What it looks like |
 |---|---|
-| Hungry | He notices food first, asks whether there's any, and is always thinking about the next snack. Biscuits are his favourite. |
+| Hungry | He notices food first, asks whether there's any, and is always thinking about the next snack. Biscuits are his favourite, and he always has a bubble tea (the pearls are the best bit). |
 | Clumsy | He trips on the way in, sits on things, spills, drops crumbs. Small, harmless mishaps, never anything dangerous. |
 | Kind | He pays people compliments, asks if anyone needs anything, makes little gifts (often slightly squashed), and means every word. |
 
