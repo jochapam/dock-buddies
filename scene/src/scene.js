@@ -772,8 +772,8 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     return (x, y, z) => { const [u, v, w] = local(x, y, z); return Math.max(disc(u, v, w), -hollow(u, v, w)); };
   });
   const feet = [-1, 1].map(s => {
-    const leg = S.roundCone([s * 0.22, 0.15, 0.1], [s * 0.27, 0.13, 0.28], 0.15, 0.14);   // (small lumps at the front of his round bottom, turned out a little)
-    const paw = S.ellipsoid([s * 0.29, 0.13, 0.32], [0.16, 0.13, 0.12]);
+    const leg = S.roundCone([s * 0.22, 0.18, 0.12], [s * 0.28, 0.15, 0.36], 0.17, 0.16);   // (chubby stubby legs, turned out a little,
+    const paw = S.ellipsoid([s * 0.3, 0.16, 0.42], [0.18, 0.16, 0.15]);                      //  ending in round feet with soft soles)
     return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
   });
   var PIG_SHOULDER = [0.44, 0.86, 0.02];   // (out at the corner of the shoulder, so a raised arm stays on the outside)
@@ -798,6 +798,8 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   const paint = (x, y, z) => {
     const a = 1, cl = cloth(x, y, z);
     let c = cPig.clone();
+    const sole = Math.min(Math.hypot((x - 0.3) / 0.11, (y - 0.16) / 0.1), Math.hypot((x + 0.3) / 0.11, (y - 0.16) / 0.1));
+    if (z > 0.5) c.lerp(cSnout, smooth01((1 - sole) / 0.25));   // (a rosy pad on each sole)
     const cheek = Math.min(Math.hypot(x - 0.3, y - 1.27, (z - 0.32) * 0.6), Math.hypot(x + 0.3, y - 1.27, (z - 0.32) * 0.6));
     if (z > 0.15) c.lerp(cEar, 0.55 * smooth01((0.1 - cheek) / 0.06));   // (rosy cheeks)
     if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04));   // (soft-edged, like the fur)
@@ -2959,7 +2961,8 @@ function pose(t) {
       const wave = Math.max(W.waveN, W.waveB), cheer = Math.max(W.toastRaise, W.cheer, W.party > 0.5 ? 0.6 : 0);
       const up = Math.max(stretch * 1.7, cheer * 1.2), dance = W.jamIn * 0.35 * Math.sin(t * 5);
       // the bubble tea: held whenever his paws aren't busy, set down on the floor beside him while they are (and while he walks)
-      const busy = Math.max(stretch, cheer > 0.3 ? 1 : 0, wave, W.jamIn, W.sleep, moving, mvMove);
+      const busy = Math.max(stretch, cheer > 0.3 ? 1 : 0, wave, W.jamIn, W.sleep);   // (he carries it when he walks)
+      if (vt < 0.1) D.pigHold = 1;
       D.pigHold = Math.max(0, Math.min(1, (D.pigHold ?? 1) + (busy > 0.05 ? -1 : 1) * W.dt / 0.6));
       const hold = smooth(D.pigHold), sip = hold > 0.99 ? sipAt(t, PIG_SIPS) : 0;
       // held: the curled arms grip it in front of his tummy, lifting together to his snout for a sip; otherwise it sits on the
