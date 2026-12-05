@@ -2184,10 +2184,10 @@ window.pat = (x, y) => {
   camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
   raycaster.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, y / window.innerHeight * 2 - 1), camera);
   const shown = (o) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
-  const hit = raycaster.intersectObjects([bear, alien], true).find(h => h.object.isMesh && shown(h.object) && !(h.object.material && h.object.material.transparent));
+  const hit = raycaster.intersectObjects([bear, alien, puedco], true).find(h => h.object.isMesh && shown(h.object) && !(h.object.material && h.object.material.transparent));
   if (!hit) return false;
   let who = 'B';
-  for (let a = hit.object; a; a = a.parent) { if (a === croc) { who = 'G'; break; } if (a === alien) { who = 'N'; break; } if (a === bear) break; }
+  for (let a = hit.object; a; a = a.parent) { if (a === croc) { who = 'G'; break; } if (a === alien) { who = 'N'; break; } if (a === puedco) { who = 'P'; break; } if (a === bear) break; }
   D.pat = { who, at: performance.now() / 1000 }; lastActivityMs = performance.now(); D.napUntil = 0;
   return true;
 };
@@ -2523,7 +2523,7 @@ function pose(t) {
   // a pat: how long ago, and who
   const patAge = params.has('pat') ? +(params.get('pt') || 0.3) : (D.pat ? performance.now() / 1000 - D.pat.at : 99);
   const patWho = params.has('pat') ? params.get('pat') : (D.pat ? D.pat.who : null);
-  const patB = patWho === 'B' && patAge < 1.6, patN = patWho === 'N' && patAge < 1.8, patG = patWho === 'G' && patAge < 1.6;
+  const patB = patWho === 'B' && patAge < 1.6, patN = patWho === 'N' && patAge < 1.8, patG = patWho === 'G' && patAge < 1.6, patP = patWho === 'P' && patAge < 1.6;
   const squish = patB ? 0.1 * Math.sin(patAge * 13) * Math.exp(-patAge * 2.6) : 0;
   const now = today(), hour = now.getHours();
   const night = hour >= 18 || hour < 5, dark = hour >= 19 || hour < 6;
@@ -2708,9 +2708,10 @@ function pose(t) {
   });
   // hearts for pats
   hearts.forEach((h, i) => {
-    const age = patAge - i * 0.18; h.visible = (patB || patN || patG) && age > 0 && age < 1.4;
+    const age = patAge - i * 0.18; h.visible = (patB || patN || patG || patP) && age > 0 && age < 1.4;
     if (!h.visible) return;
-    const head = patWho === 'B' ? bearBody.localToWorld(_zp.set(0.2 * (i - 1), 2.7, 0.5)) : patWho === 'N' ? alienBody.localToWorld(_zp.set(0.15 * (i - 1), 1.7, 0.3)) : croc.localToWorld(_zp.set(0.3, 0.6, 0.1));
+    const head = patWho === 'B' ? bearBody.localToWorld(_zp.set(0.2 * (i - 1), 2.7, 0.5)) : patWho === 'N' ? alienBody.localToWorld(_zp.set(0.15 * (i - 1), 1.7, 0.3))
+      : patWho === 'P' ? puedcoBody.localToWorld(_zp.set(0.15 * (i - 1), 1.95, 0.3)) : croc.localToWorld(_zp.set(0.3, 0.6, 0.1));
     h.position.set(head.x + 0.12 * Math.sin(age * 5 + i), head.y + age * 0.5, head.z + 0.2);
     const sz = 0.2 * Math.min(1, age / 0.15); h.scale.set(sz, sz, sz); h.material.opacity = Math.min(1, (1.4 - age) / 0.4);
   });
@@ -2985,7 +2986,11 @@ function pose(t) {
       pigEyes.forEach(e => e.scale.set(1, W.sleep > 0.5 ? 0.12 : bl, 1));
       puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;
       puedco.rotation.y += 1.1 * W.watching + 0.35 * (W.bookOut || 0) + 0.15 * W.toastTurn;   // (round to the TV, or to Barry's book)
-      puedcoBody.scale.set(1, 1 + 0.015 * Math.sin(t * 2.1) + 0.05 * stretch, 1);   // (breathing; taller in a stretch)
+      // patted: a happy squish and a little wiggle, eyes squeezed shut
+      const pat = patP ? Math.exp(-patAge * 3) * Math.sin(Math.min(patAge, 1.6) * 14) : 0, beam = patP ? smooth01(Math.min(patAge / 0.1, (1.6 - patAge) / 0.3)) : 0;
+      puedcoBody.scale.set(1 - 0.06 * pat, 1 + 0.015 * Math.sin(t * 2.1) + 0.05 * stretch + 0.08 * pat, 1 - 0.06 * pat);   // (breathing; taller in a stretch)
+      puedcoBody.rotation.z += 0.08 * beam * Math.sin(patAge * 9);
+      if (beam > 0.5) pigEyes.forEach(e => e.scale.set(1.15, 0.2, 1));
     }
   }
   // Greg: Nom turns round, picks him up from behind and turns back hugging him (and the reverse to put him away)
