@@ -219,17 +219,24 @@ export const BOOS = [
   { fx: 'boo', lines: [['N', 'Whoooo…', 'normal', 'o'], ['B', 'Who?', 'wonder', 'normal'], ['N', 'Whooooo knows!', 'happy', 'giggle']] },
 ];
 
-// Puedco, the surprise visitor (hungry, clumsy, kind): 'P' lines. He says hello when he turns up and goodbye before he leaves;
-// while he's here, the PUEDCO chats join the usual ones.
+// Puedco, the visitor (docs/puedco.md: clumsy, silly, fiercely loyal, always up for food, pizza above all; worried about
+// pork, so it's always "soy"; his person's oldest friend and night-time guardian, the household's food tester; best friends
+// with Pulgoso, who never appears): 'P' lines. He says hello when he turns up and goodbye before he leaves; while he's here,
+// the PUEDCO chats that fit the moment join the usual ones.
 export const PUEDCO_HELLO = [
   { lines: [['P', 'Hi! Sorry. Tripped on the way in.', 'curious', 'wonder'], ['N', 'PUEDCO!', 'happy', 'giggle'], ['B', 'Barry is pleased.', 'happy', 'happy']] },
-  { lines: [['P', 'Hello! Is that coffee? Is there food?', 'curious', 'giggle'], ['B', 'Barry has biscuits somewhere.', 'happy', 'happy']] },
+  { lines: [['P', 'Hello! Is that coffee? Is there pizza?', 'curious', 'giggle'], ['B', 'Barry has biscuits somewhere.', 'happy', 'happy']] },
   { lines: [['N', 'Look who it is!', 'wonder', 'wonder'], ['P', 'Surprise! I brought nothing. Sorry.', 'happy', 'giggle'], ['B', 'Puedco is enough.', 'happy', 'happy']] },
+  { lines: [['P', 'Hi! Pulgoso says hello.', 'happy', 'happy'], ['N', 'Hello Pulgoso, wherever you are!', 'happy', 'giggle']] },
+  { lines: [['P', "It's Tuesday! I'm here!", 'happy', 'giggle'], ['B', 'Barry noticed.', 'happy', 'happy'], ['N', 'Best day of the week!', 'happy', 'giggle']] },
 ];
 export const PUEDCO_BYE = [
   { lines: [['P', 'I should go. Thank you for having me.', 'happy', 'happy'], ['N', 'Come back soon!', 'happy', 'happy']] },
   { lines: [['P', 'Bye! Oh, I left crumbs. Sorry.', 'curious', 'giggle'], ['B', 'Barry will deal with crumbs.', 'happy', 'happy']] },
+  { lines: [['P', "I have to get back. She'll need me tonight.", 'normal', 'normal'], ['B', 'Important job.', 'happy', 'happy'], ['N', 'Bye, Puedco!', 'happy', 'happy']] },
+  { lines: [['P', 'Bye! Same time next Tuesday?', 'happy', 'happy'], ['N', 'Pinky promise!', 'happy', 'giggle']] },
 ];
+const pEvening = (c) => c.hour >= 18 || c.hour < 5, pMorning = (c) => c.hour >= 5 && c.hour < 11;
 export const PUEDCO = [
   { lines: [['P', 'Is anyone eating that?', 'curious', 'curious'], ['N', 'Eating what?', 'curious', 'curious'], ['P', 'Anything.', 'happy', 'giggle']] },
   { lines: [['N', 'How was your trip, Puedco?', 'curious', 'curious'], ['P', 'I fell over twice.', 'curious', 'o'], ['P', 'But I met a nice snail.', 'happy', 'happy']] },
@@ -240,4 +247,37 @@ export const PUEDCO = [
   { lines: [['N', "What's in your cup, Puedco?", 'curious', 'curious'], ['P', 'Bubble tea! The bubbles are the best bit.', 'happy', 'happy'],
             ['B', 'Barry thinks tea should not have bubbles.', 'normal', 'giggle']] },
   { lines: [['P', 'Oops. I swallowed a pearl whole.', 'curious', 'o'], ['N', 'Are you okay?!', 'wonder', 'wonder'], ['P', 'Yes. It was delicious.', 'happy', 'giggle']] },
+  // pizza and fast food
+  { lines: [['P', 'If you could have any pizza, what would it be?', 'curious', 'curious'], ['N', 'Space pizza!', 'happy', 'giggle'],
+            ['B', 'Barry would have nap pizza.', 'normal', 'curious'], ['P', 'What is nap pizza?', 'curious', 'curious'], ['B', 'Pizza. Then nap.', 'happy', 'giggle']] },
+  { lines: [['P', 'I had pizza for breakfast.', 'happy', 'wonder'], ['N', 'Is that allowed?!', 'curious', 'wonder'], ['P', 'I checked. I am the food tester.', 'happy', 'giggle']] },
+  { lines: [['N', 'What did you have for lunch?', 'curious', 'curious'], ['P', 'Burger, fries, and a little nap.', 'happy', 'happy'], ['B', 'Barry approves of all three.', 'happy', 'giggle']] },
+  { lines: [['P', 'Pineapple on pizza. Yes or no?', 'curious', 'curious'], ['B', 'Barry stays out of this.', 'normal', 'o'], ['N', 'YES!', 'happy', 'giggle'], ['P', 'YES!', 'happy', 'giggle']] },
+  { lines: [['P', 'Do you think the moon is a pizza?', 'curious', 'wonder'], ['N', 'I have wondered this.', 'curious', 'curious'], ['B', 'Barry thinks cheese.', 'normal', 'giggle']] },
+  // the pork thing (always gently: it's soy)
+  { lines: [['N', 'Want a steamed bun, Puedco?', 'happy', 'happy'], ['P', "It's not… pork, is it?", 'curious', 'o'], ['B', 'Barry checked. Is soy.', 'happy', 'normal'], ['P', 'Phew! Yes please!', 'happy', 'giggle']] },
+  { lines: [['P', 'Something smells like bacon.', 'curious', 'o'], ['N', "Soy bacon! Totally soy!", 'curious', 'giggle'], ['P', 'Oh good. I love soy.', 'happy', 'happy']] },
+  // his job, his person, Pulgoso, holidays
+  { lines: [['N', 'What do you do all week, Puedco?', 'curious', 'curious'], ['P', 'I look after her when she sleeps.', 'normal', 'curious'], ['P', 'And I test the food.', 'happy', 'giggle'], ['B', 'Two important jobs.', 'happy', 'happy']] },
+  { lines: [['P', 'Official food tester reporting for duty.', 'normal', 'giggle'], ['B', 'Barry has no food.', 'normal', 'curious'], ['P', 'Oh. I will wait.', 'curious', 'giggle']] },
+  { lines: [['N', "What's Pulgoso up to?", 'curious', 'curious'], ['P', 'Probably napping. Or looking for snacks.', 'happy', 'happy'], ['B', 'Barry likes Pulgoso already.', 'happy', 'happy']] },
+  { lines: [['P', "Pulgoso and I are going on holiday soon.", 'happy', 'wonder'], ['N', 'Where?!', 'wonder', 'wonder'], ['P', "Wherever she goes. And there'll be food.", 'happy', 'giggle']] },
+  { lines: [['B', 'Where was best holiday?', 'normal', 'curious'], ['P', 'The one with the pizza.', 'happy', 'happy'], ['N', 'Which one was that?', 'curious', 'curious'], ['P', 'All of them.', 'happy', 'giggle']] },
+  { lines: [['P', 'I was here first, you know.', 'normal', 'curious'], ['P', 'I showed you round when you arrived.', 'happy', 'wonder'], ['N', 'You did! You showed us the snack drawer.', 'happy', 'giggle']] },
+  { lines: [['P', 'If anyone is mean to you two, tell me.', 'normal', 'wonder'], ['N', 'What would you do?', 'curious', 'curious'], ['P', 'I would be very cross. And sit on them.', 'normal', 'giggle']] },
+  { lines: [['P', "You're my best friends. After Pulgoso. And her.", 'happy', 'happy'], ['B', 'Barry is honoured to be third.', 'happy', 'giggle']] },
+  // clumsy
+  { lines: [['P', 'My straw is stuck in my nose.', 'curious', 'o'], ['N', 'How?!', 'wonder', 'wonder'], ['P', "I don't know. Help.", 'curious', 'giggle']] },
+  { lines: [['P', 'Oops. I sat on a biscuit.', 'curious', 'o'], ['B', 'Barry was saving that.', 'normal', 'curious'], ['P', "It's flat now. Still tastes good.", 'happy', 'giggle']] },
+  // the moment
+  { when: pMorning, lines: [['P', 'Is it too early for pizza?', 'curious', 'curious'], ['B', 'Barry thinks pizza has no time.', 'normal', 'giggle']] },
+  { when: pEvening, lines: [['P', "I'll be on duty soon. Night shift.", 'normal', 'curious'], ['N', 'Keeping her safe!', 'happy', 'happy'], ['P', 'Always.', 'happy', 'happy']] },
+  { when: (c) => c.rain, lines: [['P', 'Rainy days are for pizza delivery.', 'happy', 'happy'], ['N', 'And blankets!', 'happy', 'giggle']] },
+  { when: (c) => c.cold, lines: [['P', "Brr. My T-shirt isn't warm enough.", 'curious', 'o'], ['B', 'Barry will share scarf.', 'happy', 'happy']] },
+  { when: (c) => c.hot, lines: [['P', 'Too hot. Iced bubble tea, please.', 'curious', 'curious'], ['N', 'Coming right up!', 'happy', 'giggle']] },
+  { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['P', 'Is there Christmas pizza?', 'curious', 'curious'], ['N', 'There should be!', 'wonder', 'wonder'], ['B', 'Barry will look into it.', 'normal', 'happy']] },
+  { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['N', 'What do you want for Christmas?', 'curious', 'curious'], ['P', 'Pizza. And a nice hat.', 'happy', 'happy'], ['B', 'Puedco already has nice hat.', 'happy', 'giggle']] },
+  { when: (c) => (c.month === 11 && c.date >= 20 && c.date <= 26), lines: [['P', "The ham at Christmas. It's soy, right?", 'curious', 'o'], ['B', 'All soy. Barry promises.', 'happy', 'normal'], ['P', 'Merry Christmas!', 'happy', 'giggle']] },
+  { when: (c) => c.costume === 'santa', lines: [['P', 'Nom, can Santa bring pizza?', 'curious', 'curious'], ['N', 'Ho ho ho! Extra cheese!', 'normal', 'giggle']] },
+  { when: (c) => c.costume === 'captain', lines: [['P', 'Captain, permission to eat?', 'curious', 'curious'], ['B', 'Make it so.', 'happy', 'giggle']] },
 ];

@@ -2143,7 +2143,9 @@ function pickChat() {
   const c = { hour: n.getHours(), day: n.getDay(), month: n.getMonth(), date: n.getDate(), rain: isRainy(), hot: isHot(), cold: isCold(), costume: costumeToday(n),
               activeMin: D.activeSince == null ? 0 : (performance.now() - D.activeSince) / 60000 };
   D.heard = D.heard || [];
-  const fits = CHATS.filter(x => !x.when || x.when(c)).concat(D.visiting ? PUEDCO.concat(PUEDCO) : []);   // (Puedco's chats come up more while he's here)
+  const pig = D.visiting ? PUEDCO.filter(x => (!x.when || x.when(c)) && !D.heard.includes(x)) : [];
+  if (pig.length && Math.random() < 0.85) { const pick = pig[Math.floor(Math.random() * pig.length)]; D.heard.push(pick); return pick; }   // (while he's here, mostly his chats)
+  const fits = CHATS.filter(x => !x.when || x.when(c));   // (Puedco's chats come up more while he's here)
   let fresh = fits.filter(x => !D.heard.includes(x));
   if (!fresh.length) { D.heard = []; fresh = fits; }
   const timely = fresh.filter(x => x.when && Math.random() < 0.6);
@@ -2389,6 +2391,8 @@ function direct(t) {
   let visitT = params.has('visit') ? +params.get('visit') : D.visitStart == null ? Infinity : t - D.visitStart;
   if (visitT > VISIT_LEN) { visitT = Infinity; D.visitStart = null; }
   D.visiting = visitT < VISIT_LEN;
+  if (D.visiting && !params.has('visit')) for (const at of [4.5 * 60, 11 * 60]) if (visitT > at && D.pigChatAt !== at && (D.pigChatAt ?? 0) < at) { D.pigChatAt = at; D.chatNow = true; }   // (a couple of chats while he's here)
+  if (visitT < 1) D.pigChatAt = 0;
   if (visitT > PIG_IN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: PUEDCO_HELLO[Math.floor(Math.random() * PUEDCO_HELLO.length)], start: t }; }
   if (visitT > VISIT_LEN - PIG_OUT - 9 && !D.saidBye && !params.has('visit')) { D.saidBye = true; if (!D.chat) D.chat = { conv: PUEDCO_BYE[Math.floor(Math.random() * PUEDCO_BYE.length)], start: t }; }
   if (D.pendingTalk && D.sleep < 0.1) {                          // you said something: their answer comes first
@@ -2627,7 +2631,7 @@ function pose(t) {
     chatBubble.material.map = chatTexture(c.who, c.text); chatBubble.material.opacity = a;
     const sz = 1.0 * (0.85 + 0.15 * smooth(c.lineT / 0.25));
     chatBubble.scale.set(1.7 * sz, 1.7 * sz * 300 / 640, 1);
-    chatBubble.position.set(c.who === 'P' ? 0.75 : -1.35, c.who === 'P' ? 2.1 : 2.42, 1.2);
+    chatBubble.position.set(c.who === 'P' ? 1.05 : -1.35, c.who === 'P' ? 1.75 : 2.42, 1.6);
   } else chatBubble.visible = false;
   // a speech bubble with the picture he's describing
   const bub = W.reading ? smooth(Math.min((W.pageT - 0.9) / 0.4, (4.3 - W.pageT) / 0.4)) : 0;
