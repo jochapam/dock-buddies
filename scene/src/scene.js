@@ -1,7 +1,7 @@
 // Dock Buddies 3D — plush bear and bunny, measured from the reference renders, with tufted shell fur.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { CHATS, SURPRISES, BOOS } from './chats.js';
+import { CHATS, SURPRISES, BOOS, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE } from './chats.js';
 import * as S from './sculpt.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 
@@ -812,7 +812,8 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     m.rotation.set(-0.3, s * 0.45, s * -0.25);
   }
 }
-puedco.scale.setScalar(0.85);
+const PIG_SCALE = 0.7, PIG_SPOT = [1.3, 0, 1.2];   // about 2/3 of Nom's height, beside Barry on the right
+puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
 puedco.visible = false;
 window.__puedco = puedco;
 if (params.has('pigsize')) { puedco.visible = true; puedco.position.set(1.45, 0, 1.25); puedco.rotation.y = -0.45; }   // (test: next to them, for size)
@@ -1865,14 +1866,14 @@ function chatTexture(who, text) {
   for (const w of words) { const tryL = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(tryL).width > 540 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tryL; }
   const w = Math.min(600, Math.max(...lines.map(l => g.measureText(l).width)) + 70), h = 60 + lines.length * 56;
   const x0 = (640 - w) / 2, y0 = 10;
-  g.fillStyle = '#ffffff'; g.strokeStyle = who === 'B' ? '#c79a6e' : '#f08cb8'; g.lineWidth = 6;
+  g.fillStyle = '#ffffff'; g.strokeStyle = who === 'B' ? '#c79a6e' : who === 'P' ? '#d9a3ab' : '#f08cb8'; g.lineWidth = 6;
   g.beginPath(); g.roundRect(x0, y0, w, h, 40); g.fill(); g.stroke();
   // tail: down-left towards Nom, down-right towards Barry
   const tx = who === 'B' ? x0 + w - 70 : x0 + 90, dir = who === 'B' ? 1 : -1;
   g.beginPath(); g.moveTo(tx - 24, y0 + h - 3); g.lineTo(tx + dir * 48, y0 + h + 52); g.lineTo(tx + 24, y0 + h - 3); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(tx - 24, y0 + h); g.lineTo(tx + dir * 48, y0 + h + 52); g.lineTo(tx + 24, y0 + h); g.stroke();
   g.fillStyle = '#ffffff'; g.fillRect(tx - 21, y0 + h - 8, 42, 10);
-  g.fillStyle = who === 'B' ? '#5a3b22' : '#7a2453'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = who === 'B' ? '#5a3b22' : who === 'P' ? '#3a2a2c' : '#7a2453'; g.textAlign = 'center'; g.textBaseline = 'middle';
   lines.forEach((l, i) => g.fillText(l, 320, y0 + 36 + 28 + i * 56 - (lines.length === 1 ? 6 : 0)));
   const tx2 = new THREE.CanvasTexture(c); tx2.colorSpace = THREE.SRGBColorSpace; tx2.anisotropy = 4;
   chatTex.set(key, tx2); return tx2;
@@ -2091,7 +2092,7 @@ function pickChat() {
   const c = { hour: n.getHours(), day: n.getDay(), month: n.getMonth(), date: n.getDate(), rain: isRainy(), hot: isHot(), cold: isCold(), costume: costumeToday(n),
               activeMin: D.activeSince == null ? 0 : (performance.now() - D.activeSince) / 60000 };
   D.heard = D.heard || [];
-  const fits = CHATS.filter(x => !x.when || x.when(c));
+  const fits = CHATS.filter(x => !x.when || x.when(c)).concat(D.visiting ? PUEDCO.concat(PUEDCO) : []);   // (Puedco's chats come up more while he's here)
   let fresh = fits.filter(x => !D.heard.includes(x));
   if (!fresh.length) { D.heard = []; fresh = fits; }
   const timely = fresh.filter(x => x.when && Math.random() < 0.6);
@@ -2100,6 +2101,8 @@ function pickChat() {
   D.heard.push(pick); return pick;
 }    // seconds to bend down and put a mug on the floor (or pick it up)
 const ACT_TIMES = sipSchedule(13579, 150, 240, 480);
+const VISIT_TIMES = sipSchedule(24680, 25 * 60, 100 * 60, 220 * 60);   // Puedco drops in every couple of hours or so
+const VISIT_LEN = 20 * 60, PIG_IN = 2.6, PIG_OUT = 2.6;               // he stays about 20 minutes; hopping in and out takes a moment
 // Music: the app listens (only if you allow it in Settings) and tells us roughly how loud it is and when the beats land
 const MUSIC = { on: false, level: 0, lastBeat: -1e9, bpm: 110, bass: false };
 window.setMusic = (on, level, beat, bpm, bass) => {
@@ -2135,7 +2138,7 @@ function today() {
   return n;
 }
 const isFestive = (n) => n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6);
-window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; };
+window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit') D.pendingVisit = true; };
 let lastActivityMs = performance.now();
 // Talking with you (the web app's chat): lines like the scripted chats' [who, words, Barry's face, Nom's face], played as
 // soon as they're awake, even in the middle of an activity; lines that arrive while a talk is playing are added to its end.
@@ -2321,6 +2324,14 @@ function direct(t) {
     D.chat = { conv: pickChat(), start: t }; D.chatNow = false; D.chatDueAt = null;
   }
   if (params.has('chat')) D.chat = { conv: CHATS[+params.get('chat')], start: t - +(params.get('ct') || 0) };
+  // Puedco drops in now and then (or when asked): hops in from the right, says hello, stays a while, says goodbye, hops off
+  if (!params.has('preview') && !params.has('rest') && lastStart(t, VISIT_TIMES).since < 0.1 && D.sleep < 0.05 && D.visitStart == null) D.pendingVisit = true;
+  if (D.pendingVisit) { D.visitStart = t; D.pendingVisit = false; D.saidHello = D.saidBye = false; }
+  let visitT = params.has('visit') ? +params.get('visit') : D.visitStart == null ? Infinity : t - D.visitStart;
+  if (visitT > VISIT_LEN) { visitT = Infinity; D.visitStart = null; }
+  D.visiting = visitT < VISIT_LEN;
+  if (visitT > PIG_IN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: PUEDCO_HELLO[Math.floor(Math.random() * PUEDCO_HELLO.length)], start: t }; }
+  if (visitT > VISIT_LEN - PIG_OUT - 9 && !D.saidBye && !params.has('visit')) { D.saidBye = true; if (!D.chat) D.chat = { conv: PUEDCO_BYE[Math.floor(Math.random() * PUEDCO_BYE.length)], start: t }; }
   if (D.pendingTalk && D.sleep < 0.1) {                          // you said something: their answer comes first
     if (D.chat && D.chat.conv.talk) { D.chat.conv.lines.push(...D.pendingTalk.lines); D.chat.conv.then = D.pendingTalk.then || D.chat.conv.then; }
     else D.chat = { conv: { lines: D.pendingTalk.lines.slice(), then: D.pendingTalk.then, talk: true }, start: t };
@@ -2354,7 +2365,7 @@ function direct(t) {
   const toastRaise = toastT < 5 ? Math.max(0.5 * smooth(Math.min((toastT - 0.4) / 0.8, (4.2 - toastT) / 0.6)),
                                             smooth(Math.min((toastT - 1.9) / 0.6, (3.6 - toastT) / 0.6))) : 0;
   const clink = toastT < 5 ? Math.max(0, 1 - Math.abs(toastT - 1.6) / 0.35) : 0;
-  return { sleep: D.sleep, bdayT, cheer: Math.max(cheer, midnight && D.sleep < 0.5 ? 0.7 * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks,
+  return { visitT, sleep: D.sleep, bdayT, cheer: Math.max(cheer, midnight && D.sleep < 0.5 ? 0.7 * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks,
            hats: D.hats || bdayT < BDAY_LEN || thanksT < 4 || params.has('bday') || params.has('hats') || nyeEvening || midnight, presentsT, midnight,
            stretch, yawn, nomYawn, nomStretch: nomStretchAmt, bMug: D.bMug, nMug: D.nMug, croc: D.croc, beamIn, beamSpark,
            toastTurn, toastRaise, clink, bookOut, bookOpen, reading, page, pageT, doze,
@@ -2543,7 +2554,9 @@ function pose(t) {
     D.saidKey = lineKey;
     if (lineKey) {
       bearBody.updateMatrixWorld(true); alienBody.updateMatrixWorld(true); camera.updateMatrixWorld();
-      const head = W.chat.who === 'B' ? bearBody.localToWorld(_eyePos.set(-0.35, 2.7, 0.4)) : alienBody.localToWorld(_eyePos.set(0.1, window.__WEB ? 2.6 : 1.62, 0.3));   // (web: above his ears, clear of Barry)
+      puedco.updateMatrixWorld(true);
+      const head = W.chat.who === 'B' ? bearBody.localToWorld(_eyePos.set(-0.35, 2.7, 0.4)) : W.chat.who === 'P' ? puedcoBody.localToWorld(_eyePos.set(-0.2, 1.95, 0.2))
+                 : alienBody.localToWorld(_eyePos.set(0.1, window.__WEB ? 2.6 : 1.62, 0.3));   // (web: above his ears, clear of Barry)
       head.project(camera);
       native.postMessage({ show: true, who: W.chat.who, text: W.chat.text,
                            x: (head.x + 1) / 2 * window.innerWidth, y: (head.y + 1) / 2 * window.innerHeight });
@@ -2555,7 +2568,7 @@ function pose(t) {
     chatBubble.material.map = chatTexture(c.who, c.text); chatBubble.material.opacity = a;
     const sz = 1.0 * (0.85 + 0.15 * smooth(c.lineT / 0.25));
     chatBubble.scale.set(1.7 * sz, 1.7 * sz * 300 / 640, 1);
-    chatBubble.position.set(-1.35, 2.42, 1.2);
+    chatBubble.position.set(c.who === 'P' ? 0.75 : -1.35, c.who === 'P' ? 2.1 : 2.42, 1.2);
   } else chatBubble.visible = false;
   // a speech bubble with the picture he's describing
   const bub = W.reading ? smooth(Math.min((W.pageT - 0.9) / 0.4, (4.3 - W.pageT) / 0.4)) : 0;
@@ -2613,6 +2626,7 @@ function pose(t) {
   nomScarf.visible = cold;
   gregSanta.visible = !!(festive && (D.giftHat || params.has("gifthat")));
   tree.visible = festive && !tv.visible;
+  tree.position.set(...(W.visitT < VISIT_LEN ? [1.72, 0, -0.15] : [1.4, 0, 1.45]));   // (stepped aside for Puedco)
   if (tree.visible) treeLights.forEach((b, i) => b.material.color.copy(b.userData.col).multiplyScalar(0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))));
   const xmas = now.getMonth() === 11 && now.getDate() === 25;
   gifts.forEach((g, i) => {
@@ -2853,6 +2867,21 @@ function pose(t) {
     if (W.pourNom > 0.6) pourStream(pot.userData.tip, alienMug.userData.top, t);
   }
 
+  // Puedco: hops in from the right, sits beside Barry, and hops away again at the end of his visit
+  if (!params.has('puedco') && !params.has('pigsize')) {
+    const vt = W.visitT;
+    puedco.visible = vt < VISIT_LEN;
+    if (puedco.visible) {
+      const inK = smooth(Math.min(1, vt / PIG_IN)), outK = smooth(Math.max(0, (vt - (VISIT_LEN - PIG_OUT)) / PIG_OUT)), away = Math.max(1 - inK, outK);
+      const moving = (vt < PIG_IN || vt > VISIT_LEN - PIG_OUT) ? 1 : 0;
+      puedco.scale.setScalar(PIG_SCALE);
+      puedco.position.set(PIG_SPOT[0] + 2.2 * away, Math.abs(Math.sin(vt * 7)) * 0.12 * moving, PIG_SPOT[2]);   // (little hops)
+      puedco.rotation.set(0.05 * Math.sin(vt * 7) * moving, -0.5 + (outK > 0 ? 1.3 : -1.0) * smooth(Math.min(1, away * 3)) * moving, 0.04 * Math.sin(t * 0.9));
+      puedcoBody.rotation.x = 0.1 * W.sleep;   // (nods off when they do)
+      puedcoBody.scale.set(1, 1 + 0.015 * Math.sin(t * 2.1), 1);                // (breathing)
+    }
+  }
+  if (W.visitT < VISIT_LEN && tv.visible) tv.position.set(1.7, 0, 0.35); else tv.position.set(1.3, 0, 1.95);
   // Greg: Nom turns round, picks him up from behind and turns back hugging him (and the reverse to put him away)
   croc.visible = W.croc > 0.42 || params.has('greg');   // (behind Nom, out of sight, until he's turned right round)
   if (croc.visible && !params.has('greg')) {

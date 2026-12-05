@@ -218,3 +218,23 @@ export const BOOS = [
   { fx: 'boo', lines: [['B', 'Mwahahaha…', 'happy', 'o'], ['N', 'Wrong costume, Barry.', 'normal', 'curious'], ['B', 'Oh. Boooooo…', 'sleepy', 'giggle']] },
   { fx: 'boo', lines: [['N', 'Whoooo…', 'normal', 'o'], ['B', 'Who?', 'wonder', 'normal'], ['N', 'Whooooo knows!', 'happy', 'giggle']] },
 ];
+
+// Puedco, the surprise visitor (hungry, clumsy, kind): 'P' lines. He says hello when he turns up and goodbye before he leaves;
+// while he's here, the PUEDCO chats join the usual ones.
+export const PUEDCO_HELLO = [
+  { lines: [['P', 'Hi! Sorry. Tripped on the way in.', 'curious', 'wonder'], ['N', 'PUEDCO!', 'happy', 'giggle'], ['B', 'Barry is pleased.', 'happy', 'happy']] },
+  { lines: [['P', 'Hello! Is that coffee? Is there food?', 'curious', 'giggle'], ['B', 'Barry has biscuits somewhere.', 'happy', 'happy']] },
+  { lines: [['N', 'Look who it is!', 'wonder', 'wonder'], ['P', 'Surprise! I brought nothing. Sorry.', 'happy', 'giggle'], ['B', 'Puedco is enough.', 'happy', 'happy']] },
+];
+export const PUEDCO_BYE = [
+  { lines: [['P', 'I should go. Thank you for having me.', 'happy', 'happy'], ['N', 'Come back soon!', 'happy', 'happy']] },
+  { lines: [['P', 'Bye! Oh, I left crumbs. Sorry.', 'curious', 'giggle'], ['B', 'Barry will deal with crumbs.', 'happy', 'happy']] },
+];
+export const PUEDCO = [
+  { lines: [['P', 'Is anyone eating that?', 'curious', 'curious'], ['N', 'Eating what?', 'curious', 'curious'], ['P', 'Anything.', 'happy', 'giggle']] },
+  { lines: [['N', 'How was your trip, Puedco?', 'curious', 'curious'], ['P', 'I fell over twice.', 'curious', 'o'], ['P', 'But I met a nice snail.', 'happy', 'happy']] },
+  { lines: [['P', 'Nom, you look nice today.', 'happy', 'happy'], ['N', 'Aww, thank you!', 'happy', 'giggle']] },
+  { lines: [['B', 'Puedco wants coffee?', 'happy', 'curious'], ['P', 'Yes please. With a biscuit. Or four.', 'happy', 'giggle']] },
+  { lines: [['P', 'I made you a card. I sat on it. Sorry.', 'curious', 'wonder'], ['B', 'Barry likes card anyway.', 'happy', 'happy']] },
+  { lines: [['P', 'Do you two need anything?', 'happy', 'happy'], ['N', 'Just you to stay a bit!', 'happy', 'giggle']] },
+];
