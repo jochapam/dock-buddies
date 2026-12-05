@@ -748,12 +748,13 @@ const nomStrum = makeNomStrum(), bearTap = makeBearTap();   // playing in the ba
 // =====================================================================
 const puedco = new THREE.Group(); scene.add(puedco);
 const puedcoBody = new THREE.Group(); puedco.add(puedcoBody);
-const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
+const puedcoBlob = groundShadow(1.5, 1.35, puedco); puedcoBlob.position.z = 0.15;   // (reaching out past his feet)
+for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0.3]]) { const c = groundShadow(w, d, puedcoBlob); c.rotation.x = 0; c.position.set(0, z, 0.001); }   // (darker right under him, so he sits on the floor)
 {
   // Shapes traced from the reference sheet's flat drawing (its front and side outlines, 1.6 high from feet to crown): an egg of a
   // body, widest and deepest at the belly and hips, narrowing to sloping shoulders, its belly bulging forward and its bottom
   // rounding off behind; a head 4/5 as wide as the body on top.
-  const belly = S.ellipsoid([0, 0.47, 0.02], [0.5, 0.5, 0.44]);
+  const belly = S.ellipsoid([0, 0.43, 0.02], [0.5, 0.5, 0.44]);
   const chest = S.ellipsoid([0, 0.8, -0.01], [0.5, 0.3, 0.36]);   // (as wide as the belly: the tee is a broad band, sleeves standing out past it)
   const head = S.ellipsoid([0, 1.42, 0.0], [0.48, 0.43, 0.45]);   // (big and round: plush-toy cute)
   const body = (x, y, z) => S.smin(S.smin(belly(x, y, z), chest(x, y, z), 0.12), head(x, y, z), 0.06);
@@ -792,7 +793,7 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     const b = body(x, y, z);
     let d = S.smin(S.smin(S.smin(b, min2(ears, x, y, z), 0.04), snout(x, y, z), 0.1), tail(x, y, z), 0.04);
     d = S.smin(d, min2(feet, x, y, z), 0.07);
-    return Math.min(S.smin(d - 0.025 * shirtBody(x, y, z), cloth(x, y, z), 0.03), d);
+    return Math.max(Math.min(S.smin(d - 0.025 * shirtBody(x, y, z), cloth(x, y, z), 0.03), d), -y);   // (sat flat on the floor, squashed a little underneath)
   };
   const cPig = new THREE.Color(C.pig), cSnout = new THREE.Color(C.pigSnout), cEar = new THREE.Color(C.pigEar), cShirt = new THREE.Color(C.pigShirt);
   const paint = (x, y, z) => {
@@ -800,12 +801,11 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     let c = cPig.clone();
     const sole = Math.min(Math.hypot((x - 0.3) / 0.11, (y - 0.16) / 0.1), Math.hypot((x + 0.3) / 0.11, (y - 0.16) / 0.1));
     if (z > 0.5) c.lerp(cSnout, smooth01((1 - sole) / 0.25));   // (a rosy pad on each sole)
-    const cheek = Math.min(Math.hypot(x - 0.3, y - 1.27, (z - 0.32) * 0.6), Math.hypot(x + 0.3, y - 1.27, (z - 0.32) * 0.6));
-    if (z > 0.15) c.lerp(cEar, 0.55 * smooth01((0.1 - cheek) / 0.06));   // (rosy cheeks)
     if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04));   // (soft-edged, like the fur)
     else if (min2(ears, x, y, z) < 0.02 && y > 1.58) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
     const tee = Math.max(smooth01((0.02 - cl) / 0.015), shirtBody(x, y, z) * smooth01((a - cl + 0.01) / 0.02)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
+    c.multiplyScalar(0.72 + 0.28 * smooth01((y - 0.02) / 0.16));   // (shaded where he meets the floor, so he sits on it)
     return [c.r, c.g, c.b];
   };
   const pigMesh = new THREE.Mesh(S.sculpt(sdf, [[-0.85, -0.1, -0.9], [0.85, 2.0, 0.8]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, C.pig));
