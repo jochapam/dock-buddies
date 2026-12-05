@@ -17,6 +17,7 @@ Puedco is a small, pale pink plush pig in a black T-shirt, with a bubble tea tha
 |---|---|
 | Clumsy | Trips on the way in, sits on things, spills, drops crumbs, gets his straw stuck. Small, soft, harmless mishaps, and he's cheerful about them. |
 | Silly | Goofy, easily delighted, says the first thing in his head. |
+| Hums | When he's settled and happy he hums a little tune to himself, swaying with his eyes shut. |
 | Fiercely loyal | Sticks up for his friends, never lets anyone feel left out, and turns serious (for a moment) if someone he loves needs looking after. |
 | Always up for food | Fast food above all, and **pizza** most of all. Always asking what's for lunch. Bubble tea in his paws. |
 

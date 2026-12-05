@@ -867,6 +867,9 @@ const pigTea = (() => {
 })();
 const pigTeaPivot = new THREE.Group(); pigTeaPivot.position.set(0, PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pigTeaPivot);   // (turns with his holding arms)
 const PIG_SIPS = sipSchedule(97531, 6, 30, 70);
+// Puedco hums: every so often a happy little tune (about 7 s), swaying in time with his eyes shut, little notes floating up
+const PIG_HUMS = sipSchedule(86420, 40, 50, 110), PIG_HUM_LEN = 7;
+
 const PIG_TEA_HOLD = [0, 0.68 - 0.86, 0.6 - 0.02], PIG_TEA_FLOOR = [0.66, 0.2, 0.45];   // (the cup held, relative to the shoulders; set down)
 const PIG_SCALE = 0.7, PIG_SPOT = [1.32, 0, 1.5], MOVIE_SPOT = [-0.12, 0, 2.3];   // about 2/3 of Nom's height, beside Barry on the right
 puedco.scale.setScalar(PIG_SCALE); puedco.position.set(...PIG_SPOT); puedco.rotation.y = -0.5;
@@ -1207,6 +1210,10 @@ const noteTex = ['♪', '♫'].map(ch => {
   g.lineWidth = 8; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText(ch, 48, 52); g.fillStyle = '#7a4fc9'; g.fillText(ch, 48, 52);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
 });
+const pigNotes = Array.from({ length: 4 }, (_, i) => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex[i % 2], transparent: true, depthWrite: false, toneMapped: false }));
+  sp.visible = false; scene.add(sp); return sp;
+});   // (Puedco's humming)
 const notes = Array.from({ length: 6 }, (_, i) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex[i % 2], transparent: true, depthWrite: false, toneMapped: false }));
   sp.visible = false; sp.userData = { born: -1e9, x: 0 }; scene.add(sp); return sp;
@@ -2941,7 +2948,7 @@ function pose(t) {
   // Puedco: hops in from the right, sits beside Barry, and hops away again at the end of his visit
   if (!params.has('puedco') && !params.has('pigsize')) {
     const vt = W.visitT;
-    puedco.visible = vt < VISIT_LEN;
+    puedco.visible = vt < VISIT_LEN; pigNotes.forEach(n => (n.visible = false));
     if (puedco.visible) {
       const inK = smooth(Math.min(1, vt / PIG_IN)), outK = smooth(Math.max(0, (vt - (VISIT_LEN - PIG_OUT)) / PIG_OUT)), away = Math.max(1 - inK, outK);
       const moving = (vt < PIG_IN || vt > VISIT_LEN - PIG_OUT) ? 1 : 0;
@@ -2979,11 +2986,22 @@ function pose(t) {
         a.visible = !holding;
         a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep - 0.3 * (1 - Math.min(1, up + waving))));   // (resting arms hang a little)
       });
+      // humming: only while he's settled with his tea (not while sipping, busy or asleep)
+      const hs = lastStart(t, PIG_HUMS).since, hum = !busy && sip < 0.01 && vt > PIG_IN + 2 && hs < PIG_HUM_LEN && W.sleep < 0.1 && !W.chat
+        ? smooth01(Math.min(hs / 0.5, (PIG_HUM_LEN - hs) / 0.6)) : 0;
       // (soft idle life: a gentle rock, a little head tilt now and then, and blinks)
-      const tilt = 0.06 * smooth01(Math.sin(t * 0.37) * 2 - 1), rock = 0.025 * Math.sin(t * 1.3);
+      const tilt = 0.06 * smooth01(Math.sin(t * 0.37) * 2 - 1) * (1 - hum), rock = 0.025 * Math.sin(t * 1.3) * (1 - hum) + 0.07 * hum * Math.sin(t * 3.4);   // (swaying to his tune)
       puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat + 0.03 * Math.sin(t * 0.9), 0, 0.03 * Math.sin(t * 5) * W.jamIn + rock + tilt);
       const bl = (t % 4.3) < 0.14 || ((t + 1.1) % 11.7) < 0.12 ? 0.12 : 1;
-      pigEyes.forEach(e => e.scale.set(1, W.sleep > 0.5 ? 0.12 : bl, 1));
+      pigEyes.forEach(e => e.scale.set(hum > 0.5 ? 1.15 : 1, W.sleep > 0.5 ? 0.12 : hum > 0.5 ? 0.2 : bl, 1));
+      puedcoBody.updateMatrixWorld(true);
+      pigNotes.forEach((n, i) => {
+        const age = (hs - 0.4 - i * 1.6) % 6.4; n.visible = hum > 0.05 && age > 0 && age < 2;
+        if (!n.visible) return;
+        puedcoBody.localToWorld(_zp.set(0.35 + 0.12 * Math.sin(age * 3 + i), 1.75 + age * 0.45, 0.2));
+        n.position.copy(_zp); const sz = 0.26 * (0.85 + 0.15 * Math.sin(age * 6)); n.scale.set(sz, sz, sz);
+        n.material.opacity = hum * Math.min(1, age / 0.2, (2 - age) / 0.5);
+      });
       puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;
       puedco.rotation.y += 1.1 * W.watching + 0.35 * (W.bookOut || 0) + 0.15 * W.toastTurn;   // (round to the TV, or to Barry's book)
       // patted: a happy squish and a little wiggle, eyes squeezed shut

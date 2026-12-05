@@ -266,6 +266,8 @@ export const PUEDCO = [
   { lines: [['P', 'I was here first, you know.', 'normal', 'curious'], ['P', 'I showed you round when you arrived.', 'happy', 'wonder'], ['N', 'You did! You showed us the snack drawer.', 'happy', 'giggle']] },
   { lines: [['P', 'If anyone is mean to you two, tell me.', 'normal', 'wonder'], ['N', 'What would you do?', 'curious', 'curious'], ['P', 'I would be very cross. And sit on them.', 'normal', 'giggle']] },
   { lines: [['P', "You're my best friends. After Pulgoso. And her.", 'happy', 'happy'], ['B', 'Barry is honoured to be third.', 'happy', 'giggle']] },
+  { lines: [['P', 'Hmm-hmm-hmm. Hmm-hmm.', 'happy', 'happy'], ['N', 'What song is that?', 'curious', 'curious'], ['P', 'The pizza song. I made it up.', 'happy', 'giggle']] },
+  { lines: [['B', 'Puedco is humming again.', 'happy', 'normal'], ['N', 'It means he is happy!', 'happy', 'giggle'], ['P', 'Hmm-hmm. I am.', 'happy', 'happy']] },
   // clumsy
   { lines: [['P', 'My straw is stuck in my nose.', 'curious', 'o'], ['N', 'How?!', 'wonder', 'wonder'], ['P', "I don't know. Help.", 'curious', 'giggle']] },
   { lines: [['P', 'Oops. I sat on a biscuit.', 'curious', 'o'], ['B', 'Barry was saving that.', 'normal', 'curious'], ['P', "It's flat now. Still tastes good.", 'happy', 'giggle']] },
