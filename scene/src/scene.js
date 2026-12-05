@@ -755,15 +755,15 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   // rounding off behind; a head 4/5 as wide as the body on top.
   const belly = S.ellipsoid([0, 0.47, 0.02], [0.5, 0.5, 0.44]);
   const chest = S.ellipsoid([0, 0.8, -0.01], [0.5, 0.3, 0.36]);   // (as wide as the belly: the tee is a broad band, sleeves standing out past it)
-  const head = S.ellipsoid([0, 1.39, 0.0], [0.44, 0.4, 0.42]);   // (round: nearly as tall as it's wide)
+  const head = S.ellipsoid([0, 1.42, 0.0], [0.48, 0.43, 0.45]);   // (big and round: plush-toy cute)
   const body = (x, y, z) => S.smin(S.smin(belly(x, y, z), chest(x, y, z), 0.12), head(x, y, z), 0.06);
   var pigFrontZ = (x, y) => { for (let z = 1.2; z > 0; z -= 0.003) if (body(x, y, z) < 0) return z; return 0; };
-  const SNOUT = [0, 1.3, pigFrontZ(0, 1.3) + 0.04];
-  const snout = S.ellipsoid(SNOUT, [0.21, 0.17, 0.15]);   // (big and flat-fronted: half the width of his face)
+  const SNOUT = [0, 1.3, pigFrontZ(0, 1.3) + 0.035];
+  const snout = S.ellipsoid(SNOUT, [0.2, 0.16, 0.14]);   // (big and flat-fronted: half the width of his face)
   // big round ears cupped forward on the top corners of the head (about 2/5 its width), tilting outwards: a thick disc with a
   // hollow scooped out of its front
   const ears = [-1, 1].map(s => {
-    const c = [s * 0.38, 1.72, -0.08], t = s * 0.35, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.55, cy = Math.cos(yw), sy = Math.sin(yw);
+    const c = [s * 0.41, 1.8, -0.08], t = s * 0.42, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.55, cy = Math.cos(yw), sy = Math.sin(yw);
     const local = (x, y, z) => {   // (tilted outwards, and turned to face forward and out, so from the side you see into the cup)
       const dx = x - c[0], dy = y - c[1], dz = z - c[2], rx = dx * cy - dz * sy, rz = dx * sy + dz * cy;
       return [rx * ct + dy * st, -rx * st + dy * ct, rz];
@@ -772,8 +772,8 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     return (x, y, z) => { const [u, v, w] = local(x, y, z); return Math.max(disc(u, v, w), -hollow(u, v, w)); };
   });
   const feet = [-1, 1].map(s => {
-    const leg = S.roundCone([s * 0.22, 0.15, 0.1], [s * 0.23, 0.13, 0.28], 0.15, 0.14);   // (small lumps at the front of his round bottom)
-    const paw = S.ellipsoid([s * 0.23, 0.13, 0.32], [0.16, 0.13, 0.12]);
+    const leg = S.roundCone([s * 0.22, 0.15, 0.1], [s * 0.27, 0.13, 0.28], 0.15, 0.14);   // (small lumps at the front of his round bottom, turned out a little)
+    const paw = S.ellipsoid([s * 0.29, 0.13, 0.32], [0.16, 0.13, 0.12]);
     return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
   });
   var PIG_SHOULDER = [0.44, 0.86, 0.02];   // (out at the corner of the shoulder, so a raised arm stays on the outside)
@@ -798,8 +798,10 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   const paint = (x, y, z) => {
     const a = 1, cl = cloth(x, y, z);
     let c = cPig.clone();
+    const cheek = Math.min(Math.hypot(x - 0.3, y - 1.27, (z - 0.32) * 0.6), Math.hypot(x + 0.3, y - 1.27, (z - 0.32) * 0.6));
+    if (z > 0.15) c.lerp(cEar, 0.55 * smooth01((0.1 - cheek) / 0.06));   // (rosy cheeks)
     if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04));   // (soft-edged, like the fur)
-    else if (min2(ears, x, y, z) < 0.02 && y > 1.52) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
+    else if (min2(ears, x, y, z) < 0.02 && y > 1.58) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
     const tee = Math.max(smooth01((0.02 - cl) / 0.015), shirtBody(x, y, z) * smooth01((a - cl + 0.01) / 0.02)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
     return [c.r, c.g, c.b];
@@ -833,10 +835,12 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
     pivot.visible = false; return pivot;
   });
   // tiny black stitched eyes, wide apart above the snout
-  for (const s of [-1, 1]) {   // (little stitched ovals, wide apart just above the snout, tilting in)
-    const m = solid(M.black, [s * 0.23, 1.49, pigFrontZ(0.23, 1.49) - 0.008], [0.055, 0.034, 0.022], puedcoBody);
-    m.rotation.set(-0.3, s * 0.45, s * -0.25);
-  }
+  var pigEyes = [-1, 1].map(s => {   // (small round glossy eyes, wide apart just above the snout, each with a glint; they blink)
+    const g = new THREE.Group(); g.position.set(s * 0.21, 1.47, pigFrontZ(0.21, 1.47) - 0.006); g.rotation.set(-0.25, s * 0.42, 0); puedcoBody.add(g);
+    solid(M.black, [0, 0, 0], [0.045, 0.05, 0.022], g);
+    solid(M.white, [s * -0.012, 0.018, 0.016], [0.013, 0.013, 0.006], g);
+    return g;
+  });
 }
 // Puedco's bubble tea: a clear cup of milk tea with tapioca pearls, a domed lid and a fat straw, held in both paws in front of
 // his tummy (between sips he holds it; for a sip he lifts it up to his snout)
@@ -2969,9 +2973,13 @@ function pose(t) {
       pigArms.forEach((a, i) => {
         const s = i ? 1 : -1, waving = s > 0 ? wave : 0;
         a.visible = !holding;
-        a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep));
+        a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep - 0.3 * (1 - Math.min(1, up + waving))));   // (resting arms hang a little)
       });
-      puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat, 0, 0.03 * Math.sin(t * 5) * W.jamIn);
+      // (soft idle life: a gentle rock, a little head tilt now and then, and blinks)
+      const tilt = 0.06 * smooth01(Math.sin(t * 0.37) * 2 - 1), rock = 0.025 * Math.sin(t * 1.3);
+      puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat + 0.03 * Math.sin(t * 0.9), 0, 0.03 * Math.sin(t * 5) * W.jamIn + rock + tilt);
+      const bl = (t % 4.3) < 0.14 || ((t + 1.1) % 11.7) < 0.12 ? 0.12 : 1;
+      pigEyes.forEach(e => e.scale.set(1, W.sleep > 0.5 ? 0.12 : bl, 1));
       puedcoBody.position.y = 0.08 * stretch + 0.05 * beat;
       puedco.rotation.y += 1.1 * W.watching + 0.35 * (W.bookOut || 0) + 0.15 * W.toastTurn;   // (round to the TV, or to Barry's book)
       puedcoBody.scale.set(1, 1 + 0.015 * Math.sin(t * 2.1) + 0.05 * stretch, 1);   // (breathing; taller in a stretch)
