@@ -755,52 +755,62 @@ const puedcoBlob = groundShadow(1.3, 1.0, puedco); puedcoBlob.position.z = 0.05;
   // rounding off behind; a head 4/5 as wide as the body on top.
   const belly = S.ellipsoid([0, 0.47, 0.02], [0.5, 0.5, 0.44]);
   const chest = S.ellipsoid([0, 0.8, -0.01], [0.5, 0.3, 0.36]);   // (as wide as the belly: the tee is a broad band, sleeves standing out past it)
-  const head = S.ellipsoid([0, 1.31, 0.0], [0.39, 0.29, 0.37]);
+  const head = S.ellipsoid([0, 1.34, 0.0], [0.45, 0.33, 0.4]);
   const body = (x, y, z) => S.smin(S.smin(belly(x, y, z), chest(x, y, z), 0.12), head(x, y, z), 0.06);
   var pigFrontZ = (x, y) => { for (let z = 1.2; z > 0; z -= 0.003) if (body(x, y, z) < 0) return z; return 0; };
-  const SNOUT = [0, 1.22, pigFrontZ(0, 1.22) + 0.01];
-  const snout = S.ellipsoid(SNOUT, [0.16, 0.12, 0.085]);   // (a flat-fronted disc)
-  // pointed ears that flop forward: a flattened cone from the top of the head, tipping forward and out
-  // (each is a flat triangle-ish flap: a cone squashed across its own face, rising from the head and folding forward)
+  const SNOUT = [0, 1.2, pigFrontZ(0, 1.2) + 0.01];
+  const snout = S.ellipsoid(SNOUT, [0.21, 0.155, 0.13]);   // (big and flat-fronted: half the width of his face)
+  // big round ears cupped forward on the top corners of the head (about 2/5 its width), tilting outwards: a thick disc with a
+  // hollow scooped out of its front
   const ears = [-1, 1].map(s => {
-    const cup = S.ellipsoid([s * 0.33, 1.5, 0.02], [0.14, 0.14, 0.14]);   // (round cups on the top corners of the head, a third its width)
-    return (x, y, z) => cup(x, y, (z - 0.02) * 1.5 + 0.02) / 1.5;   // (a cupped disc, thinner front to back)
+    const c = [s * 0.4, 1.58, -0.04], t = s * 0.35, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.55, cy = Math.cos(yw), sy = Math.sin(yw);
+    const local = (x, y, z) => {   // (tilted outwards, and turned to face forward and out, so from the side you see into the cup)
+      const dx = x - c[0], dy = y - c[1], dz = z - c[2], rx = dx * cy - dz * sy, rz = dx * sy + dz * cy;
+      return [rx * ct + dy * st, -rx * st + dy * ct, rz];
+    };
+    const disc = S.ellipsoid([0, 0, 0], [0.15, 0.16, 0.07]), hollow = S.ellipsoid([0, -0.02, 0.065], [0.11, 0.12, 0.065]);
+    return (x, y, z) => { const [u, v, w] = local(x, y, z); return Math.max(disc(u, v, w), -hollow(u, v, w)); };
   });
   const feet = [-1, 1].map(s => {
     const leg = S.roundCone([s * 0.22, 0.15, 0.1], [s * 0.23, 0.13, 0.28], 0.15, 0.14);   // (small lumps at the front of his round bottom)
     const paw = S.ellipsoid([s * 0.23, 0.13, 0.32], [0.16, 0.13, 0.12]);
     return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
   });
-  // stubby arms sticking out of the sleeves, a little forward and down
-  const arms = [-1, 1].map(s => S.roundCone([s * 0.4, 0.76, 0.06], [s * 0.62, 0.68, 0.12], 0.14, 0.135));   // (round paws poking out level with the middle of the tee)
+  // the T-shirt is thick padded fabric: a rolled collar standing up round his neck, a rolled hem, and short tube sleeves
+  // (all solid, in black) with big stubby arms coming out of them, pointing out and a little forward and down
+  const arms = [-1, 1].map(s => S.roundCone([s * 0.36, 0.82, 0.02], [s * 0.56, 0.73, 0.15], 0.135, 0.135));
+  const sleeves = [-1, 1].map(s => S.roundCone([s * 0.3, 0.86, -0.01], [s * 0.45, 0.8, 0.09], 0.175, 0.17));
+  const ring = (y0, R, D, r) => (x, y, z) => Math.hypot(Math.hypot(x, z * R / D) - R, y - y0) - r;   // (a rolled band round the body)
+  const collar = ring(1.02, 0.31, 0.29, 0.05), hem = ring(0.5, 0.5, 0.44, 0.035);
+  const TEE_TOP = 1.02, TEE_HEM = 0.5;
   const tail = S.roundCone([0, 0.38, -0.38], [0, 0.28, -0.76], 0.075, 0.02);   // straight and pointed
   const min2 = (f, x, y, z) => Math.min(f[0](x, y, z), f[1](x, y, z));
-  // the T-shirt: a little proud of the body (so its hem, collar and cuffs have an edge), on the body from just under the chin
-  // to above the legs, and on the arms as short sleeves
-  const sleeve = (x, y, z) => { const ax = Math.abs(x); return smooth01((0.61 - ax) / 0.015) * smooth01((ax - 0.3) / 0.02); };
-  const shirtBody = (x, y, z) => smooth01((y - 0.57) / 0.015) * smooth01((1.04 - 0.05 * smooth01(z / 0.3) * smooth01(1 - Math.abs(x) / 0.4) - y) / 0.015);   // (up to where the head sits, with a crew neck dipping at the front)
+  const shirtBody = (x, y, z) => smooth01((y - TEE_HEM) / 0.015) * smooth01((TEE_TOP - y) / 0.015);
+  const cloth = (x, y, z) => Math.min(min2(sleeves, x, y, z), collar(x, y, z), hem(x, y, z));
   const sdf = (x, y, z) => {
-    const b = body(x, y, z), a = min2(arms, x, y, z);
-    let d = S.smin(S.smin(S.smin(b, min2(ears, x, y, z), 0.05), snout(x, y, z), 0.05), tail(x, y, z), 0.04);
+    const b = body(x, y, z);
+    let d = S.smin(S.smin(S.smin(b, min2(ears, x, y, z), 0.04), snout(x, y, z), 0.05), tail(x, y, z), 0.04);
     d = S.smin(d, min2(feet, x, y, z), 0.07);
-    const onArm = a < b;
-    const shirt = onArm ? sleeve(x, y, z) : shirtBody(x, y, z);
-    return S.smin(d, a, 0.06) - 0.022 * shirt;
+    d = S.smin(d, min2(arms, x, y, z), 0.04);
+    return Math.min(S.smin(d - 0.025 * shirtBody(x, y, z), cloth(x, y, z), 0.03), d);
   };
   const cPig = new THREE.Color(C.pig), cSnout = new THREE.Color(C.pigSnout), cEar = new THREE.Color(C.pigEar), cShirt = new THREE.Color(C.pigShirt);
   const paint = (x, y, z) => {
-    const b = body(x, y, z), a = min2(arms, x, y, z);
+    const a = min2(arms, x, y, z), cl = cloth(x, y, z);
     let c = cPig.clone();
     if (snout(x, y, z) < 0.03) c.lerp(cSnout, smooth01((0.03 - snout(x, y, z)) / 0.02));
-    else if (min2(ears, x, y, z) < 0.02 && y > 1.38) c.lerp(cEar, smooth01((z - 0.02) / 0.03));   // (the inside of the ear, which faces forward)
-    const tee = (a < b ? sleeve(x, y, z) : shirtBody(x, y, z)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
+    else if (min2(ears, x, y, z) < 0.02 && y > 1.4) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
+    const tee = Math.max(smooth01((0.02 - cl) / 0.015), shirtBody(x, y, z) * smooth01((a - cl + 0.01) / 0.02)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
     return [c.r, c.g, c.b];
   };
   const pigMesh = new THREE.Mesh(S.sculpt(sdf, [[-0.85, -0.1, -0.9], [0.85, 1.85, 0.8]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, C.pig));
   pigMesh.castShadow = pigMesh.receiveShadow = true; puedcoBody.add(pigMesh);
   // tiny black stitched eyes, wide apart above the snout
-  for (const s of [-1, 1]) solid(M.black, [s * 0.17, 1.31, pigFrontZ(0.17, 1.31) - 0.004], [0.026, 0.032, 0.02], puedcoBody);
+  for (const s of [-1, 1]) {   // (little stitched ovals, wide apart just above the snout, tilting in)
+    const m = solid(M.black, [s * 0.2, 1.4, pigFrontZ(0.2, 1.4) - 0.006], [0.042, 0.027, 0.02], puedcoBody);
+    m.rotation.set(-0.3, s * 0.45, s * -0.25);
+  }
 }
 puedco.scale.setScalar(0.85);
 puedco.visible = false;
