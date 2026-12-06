@@ -823,7 +823,7 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
     sh.uniforms.uSweater = PIG_SWEATER;
     sh.vertexShader = 'varying vec3 vKnit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKnit = position;');
     sh.fragmentShader = 'uniform float uSweater; varying vec3 vKnit;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      bool below = vKnit.y > 0.33 && vKnit.y < 0.53 && abs(vKnit.x) < 0.56 && !(vKnit.z < -0.43 && abs(vKnit.x) < 0.1);   // (the sweater is longer than the tee: down to just above his legs, a level hem; not his tail)
+      bool below = vKnit.y > 0.37 && vKnit.y < 0.53 && abs(vKnit.x) < 0.56 && !(vKnit.z < -0.43 && abs(vKnit.x) < 0.1);   // (the sweater is longer than the tee: down to just above his legs, a level hem; not his tail)
       if (uSweater > 0.5 && (dot(diffuseColor.rgb, vec3(0.33)) < 0.03 || below)) {
         vec3 red = vec3(0.42, 0.012, 0.03), green = vec3(0.02, 0.17, 0.05), white = vec3(0.92, 0.9, 0.86);
         float y = vKnit.y, a = atan(vKnit.x, vKnit.z) * 0.62, xs = abs(vKnit.x) > 0.5 ? vKnit.z * 3.0 : a;   // (round the body; along the sleeves)
@@ -834,7 +834,7 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
         vec2 f = vec2((fract(xs * 1.4 + 0.25) - 0.5) * 0.71, y - 0.555);   // (a row of snowflakes: six arms and a dot)
         float fr = length(f), fa = atan(f.y, f.x);
         if (fr < 0.045 && (abs(sin(fa * 3.0)) < 0.28 + 0.004 / max(fr, 0.002) || fr < 0.01)) c = white;
-        if (y < 0.385 || y > 1.0) c = white * 0.95;                                                               // white ribbing at the hem and collar
+        if (y < 0.425 || y > 1.0) c = white * 0.95;                                                               // white ribbing at the hem and collar
         diffuseColor.rgb = c;
       }`);
   };
@@ -2740,7 +2740,7 @@ function pose(t) {
   // the festive season (1 Dec - 6 Jan): Santa hats, the tree, and presents on Christmas Day
   const festive = isFestive(now);
   bearSanta.visible = festive && !W.hats && costumeToday(now) !== 'santa'; nomSanta.visible = festive && !W.hats;
-  pigSanta.visible = festive && !W.hats; PIG_SWEATER.value = festive || params.has('sweater') ? 1 : 0;   // (on Santa Nom days Barry's a reindeer instead)
+  pigSanta.visible = false; PIG_SWEATER.value = festive || params.has('sweater') ? 1 : 0;   // (on Santa Nom days Barry's a reindeer instead)
   bearScarf.visible = !!(cold || (festive && D.giftScarf));
   bearScarf.scale.setScalar(1); if (W.presentsT < 4) bearScarf.scale.setScalar(Math.max(0.01, smooth((W.presentsT - 2.5) / 0.6)));
   bearScarf.scale.x *= 1.08; bearScarf.scale.z *= 0.87;
