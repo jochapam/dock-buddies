@@ -280,6 +280,8 @@ export const PUEDCO = [
   { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['P', 'Is there Christmas pizza?', 'curious', 'curious'], ['N', 'There should be!', 'wonder', 'wonder'], ['B', 'Barry will look into it.', 'normal', 'happy']] },
   { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['N', 'What do you want for Christmas?', 'curious', 'curious'], ['P', 'Pizza. And a nice hat.', 'happy', 'happy'], ['B', 'Puedco already has nice hat.', 'happy', 'giggle']] },
   { when: (c) => (c.month === 11 && c.date >= 20 && c.date <= 26), lines: [['P', "The ham at Christmas. It's soy, right?", 'curious', 'o'], ['B', 'All soy. Barry promises.', 'happy', 'normal'], ['P', 'Merry Christmas!', 'happy', 'giggle']] },
+  { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['N', 'I love your sweater, Puedco!', 'wonder', 'wonder'], ['P', 'Thank you! It has snowflakes.', 'happy', 'happy'],
+            ['B', 'Barry thinks it is very festive.', 'happy', 'giggle']] },
   { when: (c) => c.costume === 'santa', lines: [['P', 'Nom, can Santa bring pizza?', 'curious', 'curious'], ['N', 'Ho ho ho! Extra cheese!', 'normal', 'giggle']] },
   { when: (c) => c.costume === 'captain', lines: [['P', 'Captain, permission to eat?', 'curious', 'curious'], ['B', 'Make it so.', 'happy', 'giggle']] },
 ];

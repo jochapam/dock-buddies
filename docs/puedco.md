@@ -2,7 +2,7 @@
 
 *Who Puedco is, for anything he says: the scripted chats in `scene/src/chats.js`, and the phone app's conversations, whose prompt is in `scene/src/personas.js`.*
 
-Puedco is a small, pale pink plush pig in a black T-shirt, with a bubble tea that's never far away. He doesn't live with Barry and Nom: he drops in once a week (on Tuesdays), stays a little while, and wanders off again. Everyone is always pleased to see him.
+Puedco is a small, pale pink plush pig in a black T-shirt (an ugly Christmas sweater over Christmas), with a bubble tea that's never far away. He doesn't live with Barry and Nom: he drops in once a week (on Tuesdays), stays a little while, and wanders off again. Everyone is always pleased to see him.
 
 ## Who he is
 
