@@ -766,14 +766,14 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
   // soft floppy ears, set lower on the sides of the head: a thin cupped flap tilting out and drooping forward, its hollow
   // (the inside, facing forward) rosy like the front of the snout
   const earLocal = [-1, 1].map(s => {
-    const c = [s * 0.44, 1.66, 0.0], t = s * 0.8, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.35, cy = Math.cos(yw), sy = Math.sin(yw), p = 0.85, cp = Math.cos(p), sp = Math.sin(p);
+    const c = [s * 0.44, 1.66, -0.02], t = s * 0.6, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.85, cy = Math.cos(yw), sy = Math.sin(yw), p = 0.35, cp = Math.cos(p), sp = Math.sin(p);
     return (x, y, z) => {   // (tilted out, turned to face forward and out, and tipped forward so the top droops)
       const dx = x - c[0], dy = y - c[1], dz = z - c[2], rx = dx * cy - dz * sy, rz = dx * sy + dz * cy;
       const u = rx * ct + dy * st, v = -rx * st + dy * ct;
       return [u, v * cp - rz * sp, v * sp + rz * cp];
     };
   });
-  const earDisc = S.ellipsoid([0, 0.04, 0], [0.17, 0.2, 0.05]), earHollow = S.ellipsoid([0, 0.01, 0.05], [0.13, 0.16, 0.055]);
+  const earDisc = S.ellipsoid([0, 0.04, 0], [0.17, 0.19, 0.06]), earHollow = S.ellipsoid([0, 0.01, 0.05], [0.13, 0.16, 0.055]);
   const ears = earLocal.map(L => (x, y, z) => { const [u, v, w] = L(x, y, z); return Math.max(earDisc(u, v, w), -earHollow(u, v, w)); });
   const earInside = (x, y, z) => Math.min(...earLocal.map(L => { const [u, v, w] = L(x, y, z); return earHollow(u, v, w); }));
   const feet = [-1, 1].map(s => {
@@ -806,7 +806,7 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
     const sole = Math.min(Math.hypot((x - 0.3) / 0.11, (y - 0.16) / 0.1), Math.hypot((x + 0.3) / 0.11, (y - 0.16) / 0.1));
     if (z > 0.5) c.lerp(cSnout, smooth01((1 - sole) / 0.25));   // (a rosy pad on each sole)
     if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04) * smooth01((z - SNOUT[2] - 0.07) / 0.03));   // (only the flat front of the snout is rosier)
-    else if (min2(ears, x, y, z) < 0.02) c.lerp(cEarIn, smooth01((0.02 - earInside(x, y, z)) / 0.015));   // (the inside of the cup, rosy like the snout)
+    else if (min2(ears, x, y, z) < 0.02) c.lerp(cEarIn, smooth01((0.025 - earInside(x, y, z)) / 0.03));   // (the inside of the cup, rosy like the snout)
     const tee = Math.max(smooth01((0.02 - cl) / 0.015), shirtBody(x, y, z) * smooth01((a - cl + 0.01) / 0.02)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
     c.multiplyScalar(0.72 + 0.28 * smooth01((y - 0.02) / 0.16));   // (shaded where he meets the floor, so he sits on it)
