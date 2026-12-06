@@ -823,17 +823,18 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
     sh.uniforms.uSweater = PIG_SWEATER;
     sh.vertexShader = 'varying vec3 vKnit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKnit = position;');
     sh.fragmentShader = 'uniform float uSweater; varying vec3 vKnit;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (uSweater > 0.5 && dot(diffuseColor.rgb, vec3(0.33)) < 0.03) {
+      bool below = vKnit.y > 0.395 && vKnit.y < 0.53 && abs(vKnit.x) < 0.56 && !(vKnit.z < -0.3 && abs(vKnit.x) < 0.12);   // (the sweater is longer than the tee: down over his hips, not his tail)
+      if (uSweater > 0.5 && (dot(diffuseColor.rgb, vec3(0.33)) < 0.03 || below)) {
         vec3 red = vec3(0.42, 0.012, 0.03), green = vec3(0.02, 0.17, 0.05), white = vec3(0.92, 0.9, 0.86);
         float y = vKnit.y, a = atan(vKnit.x, vKnit.z) * 0.62, xs = abs(vKnit.x) > 0.5 ? vKnit.z * 3.0 : a;   // (round the body; along the sleeves)
         vec3 c = red;
-        if (abs(y - 0.9) < 0.055) { c = green; if (length(vec2(fract(xs * 2.2) - 0.5, (y - 0.9) / 0.11 * 0.9)) < 0.22) c = white; }   // green band, white dots
-        float zig = 0.74 + 0.035 * abs(fract(xs * 3.0) * 2.0 - 1.0);
+        if (abs(y - 0.84) < 0.055) { c = green; if (length(vec2(fract(xs * 2.2) - 0.5, (y - 0.84) / 0.11 * 0.9)) < 0.22) c = white; }   // green band, white dots
+        float zig = 0.68 + 0.035 * abs(fract(xs * 3.0) * 2.0 - 1.0);
         if (abs(y - zig) < 0.018) c = white;                                                                   // white zig-zag
-        vec2 f = vec2((fract(xs * 1.4 + 0.25) - 0.5) * 0.71, y - 0.615);   // (a row of snowflakes: six arms and a dot)
+        vec2 f = vec2((fract(xs * 1.4 + 0.25) - 0.5) * 0.71, y - 0.555);   // (a row of snowflakes: six arms and a dot)
         float fr = length(f), fa = atan(f.y, f.x);
         if (fr < 0.045 && (abs(sin(fa * 3.0)) < 0.28 + 0.004 / max(fr, 0.002) || fr < 0.01)) c = white;
-        if (y < 0.535 || y > 1.0) c = mix(c, green, 0.0) * 0.0 + white * 0.95;                               // white ribbing at the hem and collar
+        if (y < 0.45 || y > 1.0) c = white * 0.95;                                                               // white ribbing at the hem and collar
         diffuseColor.rgb = c;
       }`);
   };
