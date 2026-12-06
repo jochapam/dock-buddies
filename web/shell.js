@@ -32,7 +32,7 @@
 
   // the ☕ menu
   const sheet = $('#sheet');
-  const openSheet = () => sheet.classList.add('open'), closeSheet = () => { saveChat(); document.activeElement && document.activeElement.blur(); sheet.classList.remove('open'); };
+  const openSheet = () => { const f = sheet.querySelector('[data-act="visit"]'); if (f) f.hidden = !(window.friendReady && window.friendReady()); sheet.classList.add('open'); }, closeSheet = () => { saveChat(); document.activeElement && document.activeElement.blur(); sheet.classList.remove('open'); };
   $('#menuBtn').addEventListener('click', () => sheet.classList.contains('open') ? closeSheet() : openSheet());
   sheet.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { window.nudge(); window.doActivity(b.dataset.act); closeSheet(); }));
 

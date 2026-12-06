@@ -2185,7 +2185,10 @@ function pickChat() {
 const ACT_TIMES = sipSchedule(13579, 150, 240, 480);
 // Puedco drops in once a week, on Tuesdays: at a time between 10 am and 6 pm that's different each week, or as soon as
 // they're awake after it (until 9 pm). Remembered on this device, so restarting the app doesn't bring him back twice.
+const PUEDCO_FROM = new Date(2026, 11, 8);   // (a surprise: he first turns up on Tuesday 8 December 2026; nothing of him before that)
+window.friendReady = () => params.has('visit') || today() >= PUEDCO_FROM;
 function visitDueNow(n) {
+  if (n < PUEDCO_FROM) return false;
   if (n.getDay() !== 2 || n.getHours() >= 21) return false;
   const key = n.toDateString(), dueMin = 600 + ((n.getFullYear() * 53 + n.getMonth() * 31 + n.getDate() * 17) % 480);
   if (n.getHours() * 60 + n.getMinutes() < dueMin) return false;
@@ -2228,7 +2231,7 @@ function today() {
   return n;
 }
 const isFestive = (n) => n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6);
-window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit' && !D.visiting) D.pendingVisit = true; };
+window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit' && !D.visiting && window.friendReady()) D.pendingVisit = true; };
 let lastActivityMs = performance.now();
 // Talking with you (the web app's chat): lines like the scripted chats' [who, words, Barry's face, Nom's face], played as
 // soon as they're awake, even in the middle of an activity; lines that arrive while a talk is playing are added to its end.
@@ -2241,7 +2244,7 @@ window.sceneState = () => {
   const n = today();
   return { hour: n.getHours(), minute: n.getMinutes(), weekday: n.getDay(), month: n.getMonth() + 1, date: n.getDate(),
     costume: costumeToday(n), festive: isFestive(n), weather: WEATHER.known ? { code: WEATHER.code, temp: Math.round(WEATHER.temp), day: WEATHER.day } : null,
-    hot: isHot(), cold: isCold(), rain: isRainy(), activity: D.act, asleep: D.sleep > 0.5, puedco: !!D.visiting };
+    hot: isHot(), cold: isCold(), rain: isRainy(), activity: D.act, asleep: D.sleep > 0.5, puedco: !!D.visiting, friendKnown: window.friendReady() };
 };
 window.playBirthday = () => { D.pendingBday = true; lastActivityMs = performance.now(); };   // hats for the party; all day only on the birthday itself
 window.nudge = () => { lastActivityMs = performance.now(); D.napUntil = 0; };

@@ -3,7 +3,7 @@
 // bubbles with matching faces (window.sayLines), and they can start an activity when asked.
 // The API key is the user's own, kept only in this browser's storage; it is sent only to Anthropic.
 import Anthropic from '@anthropic-ai/sdk';
-import { PERSONAS, FACES, ACTIVITIES, COSTUMES } from '../scene/src/personas.js';
+import { PERSONAS, FACES, ACTIVITIES, COSTUMES, PUEDCO_WORLD } from '../scene/src/personas.js';
 
 const MODEL = 'claude-haiku-5-5';
 const NAME = { B: 'Barry', N: 'Nom', P: 'Puedco' };
@@ -31,7 +31,7 @@ function describeScene(s, userName) {
   if (s.costume) bits.push(s.costume === 'santa' ? 'Nom is dressed up as Santa (red suit, white trim, black belt).'
                           : `You're both dressed up as ${s.costume === 'captain' ? 'starship captains' : s.costume + 's'}.`);
   if (s.festive) bits.push("It's the festive season: Santa hats and a little tree.");
-  bits.push(s.puedco ? 'Puedco is visiting right now, sitting beside Barry.' : "Puedco isn't here right now (he only visits now and then).");
+  if (s.friendKnown) bits.push(PUEDCO_WORLD, s.puedco ? 'Puedco is visiting right now, sitting beside Barry.' : "Puedco isn't here right now (he visits on Tuesdays).");
   if (s.weather) bits.push(`Weather where the user is: ${s.weather.temp}°C${s.rain ? ', raining' : ''}${s.hot ? ' (hot: sunglasses and iced coffee)' : ''}${s.cold ? ' (cold: scarves on)' : ''}.`);
   if (s.activity) bits.push(`Right now you're in the middle of: ${{ toast: 'a toast', croc: 'a Greg cuddle', story: "Barry's story time", refill: 'a coffee top-up', movie: 'movie night', presents: 'opening presents' }[s.activity] || s.activity}.`);
   const mood = nomOfTheDay(s);

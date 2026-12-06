@@ -616,6 +616,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     var dragStartX: CGFloat = 0
     var lastMouse = NSPoint(x: -1, y: -1)
     var birthdayItem: NSMenuItem!
+    var friendItem: NSMenuItem?   // ("Invite a Friend": hidden until the friend's first visit day)
     var settingsWindow: NSWindow?
     var settingsModel: SettingsModel?
     var nextScreenItem: NSMenuItem!
@@ -811,10 +812,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         // They do these by themselves now and then; this lets you ask for one.
         let doItem = menu.addItem(withTitle: "Ask Them To", action: nil, keyEquivalent: "")
         let doMenu = NSMenu()
-        for (title, name) in [("Make a Toast 🥂", "toast"), ("Cuddle Greg 🐊", "croc"), ("Have a Stretch", "stretch"), ("Read a Story 📖", "story"), ("Top Up the Coffee", "refill"), ("Have a Chat 💬", "chat"), ("Movie Night 🍿", "movie"), ("Jam Session 🎸", "jam"), ("Invite Puedco 🐷", "visit")] {
+        for (title, name) in [("Make a Toast 🥂", "toast"), ("Cuddle Greg 🐊", "croc"), ("Have a Stretch", "stretch"), ("Read a Story 📖", "story"), ("Top Up the Coffee", "refill"), ("Have a Chat 💬", "chat"), ("Movie Night 🍿", "movie"), ("Jam Session 🎸", "jam"), ("Invite a Friend 💌", "visit")] {
             let item = doMenu.addItem(withTitle: title, action: #selector(doActivity(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = name
+            if name == "visit" { friendItem = item }
         }
         doItem.submenu = doMenu
         birthdayItem = menu.addItem(withTitle: "🎂 Play Birthday Message", action: #selector(playBirthday), keyEquivalent: "")
@@ -832,10 +834,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     }
 
     /// The birthday item shows on the birthday dates (or any day if you hold Option while opening the menu, to preview it).
+    /// The day the friend first turns up (a surprise until then: the scene keeps him away before it too).
+    static let friendFrom = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 8)) ?? .distantPast
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         let option = NSEvent.modifierFlags.contains(.option)
         birthdayItem.isHidden = !(isBirthdayToday() || (option && Birthday.load() != nil))
         nextScreenItem.isHidden = NSScreen.screens.count < 2
+        friendItem?.isHidden = Date() < AppDelegate.friendFrom
     }
 
     func setWidth(_ w: CGFloat) {
