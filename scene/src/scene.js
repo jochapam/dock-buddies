@@ -763,15 +763,19 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
   const snout = S.ellipsoid(SNOUT, [0.2, 0.16, 0.14]);   // (big and flat-fronted: half the width of his face)
   // big round ears cupped forward on the top corners of the head (about 2/5 its width), tilting outwards: a thick disc with a
   // hollow scooped out of its front
-  const ears = [-1, 1].map(s => {
-    const c = [s * 0.41, 1.8, -0.08], t = s * 0.42, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.55, cy = Math.cos(yw), sy = Math.sin(yw);
-    const local = (x, y, z) => {   // (tilted outwards, and turned to face forward and out, so from the side you see into the cup)
+  // soft floppy ears, set lower on the sides of the head: a thin cupped flap tilting out and drooping forward, its hollow
+  // (the inside, facing forward) rosy like the front of the snout
+  const earLocal = [-1, 1].map(s => {
+    const c = [s * 0.44, 1.66, 0.0], t = s * 0.8, ct = Math.cos(t), st = Math.sin(t), yw = s * 0.35, cy = Math.cos(yw), sy = Math.sin(yw), p = 0.85, cp = Math.cos(p), sp = Math.sin(p);
+    return (x, y, z) => {   // (tilted out, turned to face forward and out, and tipped forward so the top droops)
       const dx = x - c[0], dy = y - c[1], dz = z - c[2], rx = dx * cy - dz * sy, rz = dx * sy + dz * cy;
-      return [rx * ct + dy * st, -rx * st + dy * ct, rz];
+      const u = rx * ct + dy * st, v = -rx * st + dy * ct;
+      return [u, v * cp - rz * sp, v * sp + rz * cp];
     };
-    const disc = S.ellipsoid([0, 0, 0], [0.17, 0.18, 0.075]), hollow = S.ellipsoid([0, -0.02, 0.07], [0.125, 0.135, 0.07]);
-    return (x, y, z) => { const [u, v, w] = local(x, y, z); return Math.max(disc(u, v, w), -hollow(u, v, w)); };
   });
+  const earDisc = S.ellipsoid([0, 0.04, 0], [0.17, 0.2, 0.05]), earHollow = S.ellipsoid([0, 0.01, 0.05], [0.13, 0.16, 0.055]);
+  const ears = earLocal.map(L => (x, y, z) => { const [u, v, w] = L(x, y, z); return Math.max(earDisc(u, v, w), -earHollow(u, v, w)); });
+  const earInside = (x, y, z) => Math.min(...earLocal.map(L => { const [u, v, w] = L(x, y, z); return earHollow(u, v, w); }));
   const feet = [-1, 1].map(s => {
     const leg = S.roundCone([s * 0.22, 0.18, 0.12], [s * 0.28, 0.15, 0.36], 0.17, 0.16);   // (chubby stubby legs, turned out a little,
     const paw = S.ellipsoid([s * 0.3, 0.16, 0.42], [0.18, 0.16, 0.15]);                      //  ending in round feet with soft soles)
@@ -795,14 +799,14 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
     d = S.smin(d, min2(feet, x, y, z), 0.07);
     return Math.max(Math.min(S.smin(d - 0.025 * shirtBody(x, y, z), cloth(x, y, z), 0.03), d), -y);   // (sat flat on the floor, squashed a little underneath)
   };
-  const cPig = new THREE.Color(C.pig), cSnout = new THREE.Color(C.pigSnout), cEar = new THREE.Color(C.pigEar), cShirt = new THREE.Color(C.pigShirt);
+  const cEarIn = new THREE.Color(0xd97887), cPig = new THREE.Color(C.pig), cSnout = new THREE.Color(C.pigSnout), cEar = new THREE.Color(C.pigEar), cShirt = new THREE.Color(C.pigShirt);
   const paint = (x, y, z) => {
     const a = 1, cl = cloth(x, y, z);
     let c = cPig.clone();
     const sole = Math.min(Math.hypot((x - 0.3) / 0.11, (y - 0.16) / 0.1), Math.hypot((x + 0.3) / 0.11, (y - 0.16) / 0.1));
     if (z > 0.5) c.lerp(cSnout, smooth01((1 - sole) / 0.25));   // (a rosy pad on each sole)
     if (snout(x, y, z) < 0.05) c.lerp(cSnout, smooth01((0.05 - snout(x, y, z)) / 0.04) * smooth01((z - SNOUT[2] - 0.07) / 0.03));   // (only the flat front of the snout is rosier)
-    else if (min2(ears, x, y, z) < 0.02 && y > 1.58) c.lerp(cEar, smooth01((z + 0.02) / 0.04));   // (the inside of the cup, which faces forward)
+    else if (min2(ears, x, y, z) < 0.02) c.lerp(cEarIn, smooth01((0.02 - earInside(x, y, z)) / 0.015));   // (the inside of the cup, rosy like the snout)
     const tee = Math.max(smooth01((0.02 - cl) / 0.015), shirtBody(x, y, z) * smooth01((a - cl + 0.01) / 0.02)) * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     c.lerp(cShirt, tee);   // (a soft edge, so the hem doesn't come out jagged)
     c.multiplyScalar(0.72 + 0.28 * smooth01((y - 0.02) / 0.16));   // (shaded where he meets the floor, so he sits on it)
