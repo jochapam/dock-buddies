@@ -1025,7 +1025,7 @@ let CEO_REVIEW = [
   'You lifted the whole team. Trunk and all.',
   'Puedco reports he was well taken care of. But he requested more snacks.',
   'Request denied. Oompha is a businessman.',
-  '…Request approved.',
+  'We work for peanuts, but not that many.',
   'Agenda item three: leadership.',
   'You handled every crisis like an elephant in a china shop.',
   'Very carefully. Oompha was impressed.',
