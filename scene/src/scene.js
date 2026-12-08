@@ -1023,7 +1023,7 @@ let CEO_REVIEW = [
   'Oompha has studied why. It was you.',
   'Agenda item two: teamwork.',
   'You lifted the whole team. Trunk and all.',
-  'Puedco reports you are wonderful to look after. He has asked for a raise in snacks.',
+  'Puedco reports he was well taken care of. But he requested more snacks.',
   'Request denied. Oompha is a businessman.',
   '…Request approved.',
   'Agenda item three: leadership.',
