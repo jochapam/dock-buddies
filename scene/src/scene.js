@@ -922,6 +922,88 @@ if (params.has('puedco')) {   // (test: Puedco on his own, in the middle, bigger
   puedco.position.set(-0.45, 0, 0.3); puedco.scale.setScalar(1.75); window.__puedco = puedco;   // (turn him with __puedco.rotation.y)
 }
 
+// =====================================================================
+// Oompha: the tiny CEO elephant of the house (Oompha Corp). Tough, firm, all about the bottom line; the others are terrified
+// of him. Built from the user's character sheet: warm beige plush, big round ears, a trunk curling down, a knitted blue vest
+// with cream stripes and ribbing, two gold buttons, a little bunny badge, stubby feet with pale soles and a pom-pom tail.
+// About 12 cm tall in real life (a little bigger than Puedco). Sculpted last. Test on his own: ?oompha (turn with __oompha.rotation.y).
+// =====================================================================
+const oompha = new THREE.Group(); scene.add(oompha);
+const oomphaBody = new THREE.Group(); oompha.add(oomphaBody);
+const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
+{
+  const cBody = new THREE.Color(0xd9ae8c), cPale = new THREE.Color(0xe8c9ad), cBlue = new THREE.Color(0x4f6fb0), cCream = new THREE.Color(0xf3e2cb);
+  const belly = S.ellipsoid([0, 0.44, 0.02], [0.5, 0.46, 0.44]);
+  const chest = S.ellipsoid([0, 0.76, 0.0], [0.44, 0.28, 0.37]);
+  const head = S.ellipsoid([0, 1.24, 0.03], [0.42, 0.38, 0.4]);
+  const body = (x, y, z) => S.smin(S.smin(belly(x, y, z), chest(x, y, z), 0.12), head(x, y, z), 0.08);
+  var oomFrontZ = (x, y) => { for (let z = 1.2; z > 0; z -= 0.003) if (body(x, y, z) < 0) return z; return 0; };
+  // big round ears: thick soft discs either side of the head, facing forward and a little out
+  const ears = [-1, 1].map(s => {
+    const c = [s * 0.5, 1.3, -0.06], yw = s * 0.35, cy = Math.cos(yw), sy = Math.sin(yw);
+    const disc = S.ellipsoid([0, 0, 0], [0.36, 0.4, 0.07]);
+    return (x, y, z) => { const dx = x - c[0], dz = z - c[2]; return disc(dx * cy - dz * sy, y - c[1], dx * sy + dz * cy); };
+  });
+  // the trunk: from the middle of the face, out and curling down over the top of the vest
+  const trunk = S.softTube([[0, 1.18, 0.36], [0.02, 1.07, 0.5], [0.05, 0.96, 0.53], [0.1, 0.9, 0.5]], [0.11, 0.095, 0.08, 0.075], 12);
+  const arms = [-1, 1].map(s => S.roundCone([s * 0.36, 0.74, 0.06], [s * 0.5, 0.56, 0.28], 0.14, 0.13));
+  const feet = [-1, 1].map(s => {
+    const leg = S.roundCone([s * 0.24, 0.17, 0.1], [s * 0.28, 0.15, 0.34], 0.18, 0.17);
+    const paw = S.ellipsoid([s * 0.29, 0.16, 0.4], [0.19, 0.17, 0.15]);
+    return (x, y, z) => S.smin(leg(x, y, z), paw(x, y, z), 0.05);
+  });
+  const tail = S.ellipsoid([0, 0.32, -0.46], [0.1, 0.1, 0.09]);
+  const min2 = (f, x, y, z) => Math.min(f[0](x, y, z), f[1](x, y, z));
+  // the knitted vest: on the body from under the chin to the hips (a little proud of it), rolled ribbing at neck and hem,
+  // and over the tops of the arms as little cap sleeves
+  const VEST_TOP = 0.92, VEST_HEM = 0.46;
+  const ring = (y0, R, D, r) => (x, y, z) => Math.hypot(Math.hypot(x, z * R / D) - R, y - y0) - r;
+  const collar = ring(VEST_TOP, 0.3, 0.28, 0.04), hem = ring(VEST_HEM, 0.5, 0.44, 0.04);
+  const vestBody = (x, y, z) => smooth01((y - VEST_HEM) / 0.015) * smooth01((VEST_TOP - y) / 0.015);
+  const sleeve = (x, y, z) => smooth01((0.44 - Math.abs(x)) / 0.02) * smooth01((y - 0.6) / 0.02);
+  const sdf = (x, y, z) => {
+    const b = body(x, y, z);
+    let d = S.smin(S.smin(b, min2(ears, x, y, z), 0.06), trunk(x, y, z), 0.06);
+    d = S.smin(S.smin(d, min2(feet, x, y, z), 0.07), tail(x, y, z), 0.03);
+    const a = min2(arms, x, y, z), onArm = a < b;
+    d = S.smin(d, a, 0.05);
+    const knit = onArm ? sleeve(x, y, z) : vestBody(x, y, z);
+    return Math.min(S.smin(d - 0.022 * knit, Math.min(collar(x, y, z), hem(x, y, z)), 0.03), d);
+  };
+  const paint = (x, y, z) => {
+    const b = body(x, y, z), a = min2(arms, x, y, z), rib = Math.min(collar(x, y, z), hem(x, y, z));
+    let c = cBody.clone();
+    if (tail(x, y, z) < 0.02 || (min2(feet, x, y, z) < 0.02 && z > 0.45)) c = cCream.clone();   // (pom-pom tail, pale soles)
+    if (trunk(x, y, z) < 0.015 && y < 0.95) c.lerp(cPale, 0.5);                                // (paler towards the tip)
+    const knit = Math.max(smooth01((0.02 - rib) / 0.015), (a < b ? sleeve(x, y, z) : vestBody(x, y, z)) * smooth01((trunk(x, y, z) - 0.03) / 0.02))
+               * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
+    const stripe = Math.abs(y - 0.58) < 0.045 || Math.abs(y - 0.8) < 0.045;                    // (two cream bands round the blue)
+    c.lerp(rib < 0.02 ? cBlue : stripe ? cCream : cBlue, knit);
+    c.multiplyScalar(0.72 + 0.28 * smooth01((y - 0.02) / 0.16));                                 // (shaded where he meets the floor)
+    return [c.r, c.g, c.b];
+  };
+  const mesh = new THREE.Mesh(S.sculpt(sdf, [[-1.0, -0.1, -0.7], [1.0, 1.85, 0.85]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0xd9ae8c));
+  mesh.castShadow = mesh.receiveShadow = true; oomphaBody.add(mesh);
+  // dark round eyes, two gold buttons down the vest, and the little bunny badge on his chest
+  for (const s of [-1, 1]) solid(M.black, [s * 0.18, 1.3, oomFrontZ(0.18, 1.3) - 0.01], [0.04, 0.045, 0.025], oomphaBody);
+  const gold = gloss(0xf2b85a, 0.3), badgeRim = new THREE.MeshToonMaterial({ color: 0x9a6236, gradientMap: TOON_BANDS.cel });
+  for (const y of [0.78, 0.62]) {
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 20), gold); btn.rotation.x = Math.PI / 2;
+    btn.position.set(-0.17, y, oomFrontZ(0.17, y) + 0.03); oomphaBody.add(btn);
+    for (const h of [-1, 1]) solid(badgeRim, [-0.17 + h * 0.016, y, oomFrontZ(0.17, y) + 0.044], [0.009, 0.009, 0.005], oomphaBody);
+  }
+  const bz = oomFrontZ(0.2, 0.68) + 0.03, badge = new THREE.Group(); badge.position.set(0.2, 0.68, bz); oomphaBody.add(badge);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 24), gold); face.rotation.x = Math.PI / 2; badge.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.009, 6, 24), badgeRim); badge.add(rim);
+  for (const s of [-1, 1]) { const ear = solid(gold, [s * 0.03, 0.09, 0], [0.022, 0.05, 0.012], badge); ear.rotation.z = -s * 0.15; }
+  for (const s of [-1, 1]) solid(badgeRim, [s * 0.025, 0.012, 0.014], [0.008, 0.008, 0.004], badge);
+}
+oompha.visible = false;
+window.__oompha = oompha;
+if (params.has('oompha')) {   // (test: Oompha on his own, in the middle)
+  bear.visible = alien.visible = false; oompha.visible = true; oompha.position.set(-0.45, 0, 0.3); oompha.scale.setScalar(1.4);
+}
+
 // ---------- Nom's legs: a little skeleton, so he can get up on his feet ----------
 // All of Nom's sculpts (sipping, stretch, wave, strum) share one skeleton: a root bone for everything, and a bone for each leg
 // at the hip. How much a point follows its leg comes from the sculpt's own shapes: all leg towards the paw, all body away
