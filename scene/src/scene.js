@@ -933,6 +933,7 @@ const oomphaBody = new THREE.Group(); oompha.add(oomphaBody);
 const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
 {
   const cBody = new THREE.Color(0x8f8f97), cPale = new THREE.Color(0xb3b3ba), cBlue = new THREE.Color(0x4f6fb0), cCream = new THREE.Color(0xf3e2cb);
+  const cSuit = new THREE.Color(0x2b3550), cLapel = new THREE.Color(0x384466), cShirt = new THREE.Color(0xf7f5f0);   // (navy suit jacket, worn open over the vest; white shirt cuffs)
   const belly = S.ellipsoid([0, 0.44, 0.02], [0.5, 0.46, 0.44]);
   const chest = S.ellipsoid([0, 0.76, 0.0], [0.44, 0.28, 0.37]);
   const head = S.ellipsoid([0, 1.24, 0.03], [0.42, 0.38, 0.4]);
@@ -946,7 +947,8 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
   });
   // the trunk: from the middle of the face, out and curling down over the top of the vest
   const trunk = S.softTube([[0, 1.24, 0.34], [0, 1.12, 0.45], [-0.01, 1.03, 0.5], [-0.05, 0.96, 0.52], [-0.11, 0.93, 0.53], [-0.16, 0.95, 0.52]], [0.1, 0.09, 0.08, 0.074, 0.072, 0.072], 16);   // (down the front of the face, the rounded tip curling to one side)
-  const arms = [-1, 1].map(s => S.roundCone([s * 0.38, 0.72, 0.04], [s * 0.47, 0.56, 0.2], 0.15, 0.17));   // (plain round arms coming out from under the vest at his sides)
+  const ARM_A = (s) => [s * 0.38, 0.72, 0.04], ARM_B = (s) => [s * 0.47, 0.56, 0.2];
+  const arms = [-1, 1].map(s => S.roundCone(ARM_A(s), ARM_B(s), 0.15, 0.17));   // (round arms in suit sleeves; each its own piece, see oomArms)
   const feet = [-1, 1].map(s => {
     const leg = S.roundCone([s * 0.24, 0.17, 0.1], [s * 0.28, 0.15, 0.34], 0.18, 0.17);
     const paw = S.ellipsoid([s * 0.29, 0.16, 0.4], [0.19, 0.17, 0.15]);
@@ -960,29 +962,46 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
   const ring = (y0, R, D, r) => (x, y, z) => Math.hypot(Math.hypot(x, z * R / D) - R, y - y0) - r;
   const hem = ring(VEST_HEM, 0.5, 0.44, 0.035), collar = (x, y, z) => Math.max(Math.abs(y - (VEST_TOP - 0.03)) - 0.03, body(x, y, z) - 0.03);   // (the neck ribbing is painted on)
   const vestBody = (x, y, z) => smooth01((y - VEST_HEM) / 0.015) * smooth01((VEST_TOP - y) / 0.015) * smooth01((0.04 - body(x, y, z)) / 0.02);
-  const sleeve = () => 0;   // (no sleeves: the vest stops at the arms)
+  // the suit jacket: over the shoulders, back and sides down to the hips, open at the front to show the vest, with lapels
+  const JK_HEM = 0.36, JK_TOP = 1.0, jkOpen = (y) => 0.2 + 0.08 * Math.min(1, Math.max(0, (y - 0.5) / 0.45));
+  const jacket = (x, y, z) => smooth01((y - JK_HEM) / 0.015) * smooth01((JK_TOP - y) / 0.03) * smooth01((0.04 - body(x, y, z)) / 0.02)
+                            * (z < 0 ? 1 : smooth01((Math.abs(x) - jkOpen(y)) / 0.012)) * smooth01((tail(x, y, z) - 0.02) / 0.02);
+  const lapel = (x, y) => y > 0.6 && y < JK_TOP && Math.abs(x) - jkOpen(y) < 0.075;
   const sdf = (x, y, z) => {
     const b = body(x, y, z);
     let d = S.smin(S.smin(b, min2(ears, x, y, z), 0.06), trunk(x, y, z), 0.035);
     d = S.smin(S.smin(d, min2(feet, x, y, z), 0.07), tail(x, y, z), 0.03);
-    const a = min2(arms, x, y, z), onArm = a < b;
-    d = S.smin(d, a, 0.05);
-    const knit = onArm ? sleeve(x, y, z) : vestBody(x, y, z);
-    return Math.min(S.smin(d - 0.012 * knit, hem(x, y, z), 0.03), d);   // (the vest is thin knit, with a rolled hem)
+    const jk = jacket(x, y, z), knit = vestBody(x, y, z);
+    return Math.min(S.smin(d - Math.max(0.012 * knit, 0.024 * jk), hem(x, y, z), 0.03), d);   // (the vest is thin knit, with a rolled hem; the jacket a little thicker over it)
   };
   const paint = (x, y, z) => {
-    const b = body(x, y, z), a = min2(arms, x, y, z), rib = Math.min(collar(x, y, z), hem(x, y, z)) + (trunk(x, y, z) < 0.03 ? 1 : 0);
+    const rib = Math.min(collar(x, y, z), hem(x, y, z)) + (trunk(x, y, z) < 0.03 ? 1 : 0);
     let c = cBody.clone();
     if (tail(x, y, z) < 0.02 || (min2(feet, x, y, z) < 0.02 && z > 0.45)) c = cCream.clone();   // (pom-pom tail, pale soles)
-    const knit = Math.max(smooth01((0.02 - rib) / 0.015), (a < b ? sleeve(x, y, z) : vestBody(x, y, z)) * smooth01((trunk(x, y, z) - 0.03) / 0.02))
+    const knit = Math.max(smooth01((0.02 - rib) / 0.015), vestBody(x, y, z) * smooth01((trunk(x, y, z) - 0.03) / 0.02))
                * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     const stripe = Math.abs(y - 0.58) < 0.045 || Math.abs(y - 0.8) < 0.045;                    // (two cream bands round the blue)
     c.lerp(rib < 0.02 ? cBlue : stripe ? cCream : cBlue, knit);
+    c.lerp(z > 0 && lapel(x, y) ? cLapel : cSuit, smooth01((jacket(x, y, z) - 0.3) / 0.35) * smooth01((trunk(x, y, z) - 0.03) / 0.02));   // (fully covering: dark navy shows the faintest stripe through it)
     c.multiplyScalar(0.72 + 0.28 * smooth01((y - 0.02) / 0.16));                                 // (shaded where he meets the floor)
     return [c.r, c.g, c.b];
   };
   const mesh = new THREE.Mesh(S.sculpt(sdf, [[-1.0, -0.1, -0.7], [1.0, 1.85, 0.85]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0x8f8f97));
   mesh.castShadow = mesh.receiveShadow = true; oomphaBody.add(mesh);
+  // each arm is its own piece, swinging from the shoulder (pointing at the slides, waving a point home, cheering):
+  // a suit sleeve, a white shirt cuff, and his grey paw
+  var oomArms = [-1, 1].map((s, i) => {
+    const P = [s * 0.36, 0.76, 0.02], pivot = new THREE.Group(); pivot.position.set(...P); oomphaBody.add(pivot);
+    const A = ARM_A(s), B = ARM_B(s), AB = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = AB[0] ** 2 + AB[1] ** 2 + AB[2] ** 2;
+    const u = (x, y, z) => ((x - A[0]) * AB[0] + (y - A[1]) * AB[1] + (z - A[2]) * AB[2]) / L2;   // (0 at the shoulder, 1 at the paw)
+    const cuff = (x, y, z) => smooth01((u(x, y, z) - 0.55) / 0.03) * smooth01((0.78 - u(x, y, z)) / 0.03);
+    const asdf = (x, y, z) => arms[i](x, y, z) - 0.012 * cuff(x, y, z) - 0.018 * smooth01((0.6 - u(x, y, z)) / 0.03);
+    const apaint = (x, y, z) => { const k = u(x, y, z), c = (k < 0.57 ? cSuit : k < 0.77 ? cShirt : cBody).clone(); return [c.r, c.g, c.b]; };
+    const lo = [s < 0 ? -0.75 : 0.15, 0.32, -0.2], hi = [s < 0 ? -0.15 : 0.75, 0.95, 0.45];
+    const m = new THREE.Mesh(S.sculpt(asdf, [lo, hi], 0.012, () => 0, apaint), mesh.material);
+    m.castShadow = m.receiveShadow = true; m.position.set(-P[0], -P[1], -P[2]); pivot.add(m);
+    return pivot;
+  });
   // dark round eyes, two gold buttons down the vest, and the little bunny badge on his chest
   // eyes, with the expressions from his sheet: open (they blink), happy ^ ^, a squint > <
   var oomEyes = [-1, 1].map(s => {
@@ -999,7 +1018,7 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
     btn.position.set(-0.08, y, oomFrontZ(0.08, y) + 0.03); oomphaBody.add(btn);
     for (const h of [-1, 1]) solid(badgeRim, [-0.08 + h * 0.016, y, oomFrontZ(0.08, y) + 0.044], [0.009, 0.009, 0.005], oomphaBody);
   }
-  const bz = oomFrontZ(0.2, 0.68) + 0.03, badge = new THREE.Group(); badge.position.set(0.2, 0.68, bz); oomphaBody.add(badge);
+  const bz = oomFrontZ(0.31, 0.84) + 0.04, badge = new THREE.Group(); badge.position.set(0.31, 0.84, bz); badge.scale.setScalar(0.8); oomphaBody.add(badge);   // (a lapel pin now)
   const face = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 24), gold); face.rotation.x = Math.PI / 2; badge.add(face);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.009, 6, 24), badgeRim); badge.add(rim);
   for (const s of [-1, 1]) { const ear = solid(gold, [s * 0.03, 0.09, 0], [0.022, 0.05, 0.012], badge); ear.rotation.z = -s * 0.15; }
@@ -1044,7 +1063,7 @@ let CEO_REVIEW = [
   'They looooove you.',
   'When they moved to another class, they complained. Loudly.',
   'Nobody has ever complained about leaving Oompha Corp.',
-  'Oompha would trunk-call them back. They do not want to come back.',
+  'Oompha offered them peanuts to stay. They only wanted you.',
   'You teach English as a second language. Oompha speaks only one language. Profit.',
   'You are kind. You are patient. Oompha\'s accountants say these are not assets.',
   'Oompha\'s accountants are wrong. Oompha has fired them.',
@@ -1068,14 +1087,35 @@ let CEO_REVIEW = [
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
 window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
-const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.05, 0, 0.2); ceo.visible = false;
+// When the last line's been read, the button takes the camera over to Barry and Nom (the office sits off to the left of
+// their spot, CEO_OFF), they have their say, and the day goes on as usual (remembered, so a reload doesn't start again).
+const CEO_OFF = -5, CEO_PAN = 3.5, CEO_DONE_KEY = 'buddies.ceoDone';
+const ceoDayKey = () => { const n = today(); return `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`; };
+const ceoDoneToday = () => { try { return !params.has('ceo') && localStorage.getItem(CEO_DONE_KEY) === ceoDayKey(); } catch (e) { return false; } };
+const ceoOn = () => isCeoDay(today()) && !D.ceoGone && !ceoDoneToday();
+const CEO_AFTER = { lines: [['N', 'Is he gone?', 'normal', 'o'], ['B', 'Barry thinks he is gone.', 'normal', 'curious'],
+  ['N', 'We heard everything!', 'happy', 'happy'], ['B', 'Barry was not on a trunk call.', 'normal', 'curious'],
+  ['B', 'Barry was behind the door.', 'normal', 'giggle'],
+  ['B', 'Barry is very proud of you.', 'happy', 'happy'], ['N', 'Me too!! Peanuts for everyone!', 'happy', 'giggle']] };
+const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(0.02 + CEO_OFF, 0, 0.2); ceo.scale.setScalar(0.85); ceo.visible = false;   // (sized so desk, easel and button all fit the window)
 {
-  const wood = new THREE.MeshToonMaterial({ color: 0xa87048, gradientMap: TOON_BANDS.cel }), woodDark = new THREE.MeshToonMaterial({ color: 0x8a5736, gradientMap: TOON_BANDS.cel });
+  // a proper executive desk: dark mahogany, a green leather top, brass trim, panelled front, plinth; a tufted oxblood chair
+  const toon = (c) => new THREE.MeshToonMaterial({ color: c, gradientMap: TOON_BANDS.cel });
+  const wood = toon(0x7a3b24), woodDark = toon(0x5c2a18), leather = toon(0x2f6a4c), brass = gloss(0xd9a84a, 0.3), chairM = toon(0x6e2629);
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; ceo.add(m); return m; };
-  box(1.5, 1.45, 0.18, new THREE.MeshToonMaterial({ color: 0x8a4f32, gradientMap: TOON_BANDS.cel }), 0, 1.25, -0.62);   // the big leather chair's back
-  box(2.7, 0.1, 1.05, wood, 0, 1.0, 0.25);                                     // desk top
-  box(2.6, 0.95, 0.08, woodDark, 0, 0.5, 0.72);                                 // front panel (hides his legs)
-  for (const sx of [-1, 1]) box(0.08, 0.95, 0.95, woodDark, sx * 1.27, 0.5, 0.25);
+  box(1.5, 1.5, 0.18, chairM, 0, 1.28, -0.62);                                  // the big leather chair's back
+  box(1.62, 0.16, 0.24, chairM, 0, 2.02, -0.62);                                // (its rolled top)
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), woodDark); b.position.set(-0.54 + k * 0.36 + (r % 2) * 0.18, 1.55 + r * 0.17, -0.52); if (Math.abs(b.position.x) < 0.7) ceo.add(b); }   // (tufting buttons)
+  box(2.76, 0.1, 1.08, wood, 0, 1.0, 0.25);                                     // desk top
+  box(2.3, 0.012, 0.72, leather, 0, 1.055, 0.25);                                // green leather writing surface
+  box(2.74, 0.03, 0.03, brass, 0, 1.0, 0.79);                                    // brass edge along the front
+  box(2.6, 0.9, 0.08, woodDark, 0, 0.52, 0.72);                                  // front panel (hides his legs)
+  for (const sx of [-1, 1]) {
+    box(0.08, 0.9, 0.95, woodDark, sx * 1.27, 0.52, 0.25);
+    box(0.68, 0.6, 0.03, wood, sx * 0.86, 0.52, 0.77);                           // raised panels either side of the nameplate
+    box(0.6, 0.012, 0.012, brass, sx * 0.86, 0.79, 0.79); box(0.6, 0.012, 0.012, brass, sx * 0.86, 0.25, 0.79);
+  }
+  box(2.84, 0.08, 1.12, woodDark, 0, 0.04, 0.25);                                // plinth
   // nameplate: "Oompha / — CEO —" in gold
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
   g.fillStyle = '#f2c75c'; g.fillRect(0, 0, 512, 160); g.strokeStyle = '#a8792a'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 150);
@@ -1083,18 +1123,18 @@ const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.05, 0, 0.2); 
   g.font = 'bold 34px ui-rounded, system-ui, sans-serif'; g.fillText('— CEO —', 256, 136);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.28), new THREE.MeshBasicMaterial({ map: tex })); plate.position.set(0, 0.62, 0.77); ceo.add(plate);   // (centred on the desk)
-  // on the desk: a mug, a pen pot, a lamp, a little plant, a stack of books
-  const m = mug(0.13, 0.24, ceo); m.position.set(-0.85, 1.17, 0.45);
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.2, 16), woodDark); pot.position.set(0.7, 1.15, 0.35); ceo.add(pot);
-  for (const [x, col] of [[-0.03, 0x4f6fb0], [0.03, 0xe8607a], [0, 0xf2b85a]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), new THREE.MeshToonMaterial({ color: col, gradientMap: TOON_BANDS.cel })); p.position.set(0.7 + x, 1.25, 0.35 + x); p.rotation.z = x * 4; ceo.add(p); }
-  const yellow = new THREE.MeshToonMaterial({ color: 0xf6c445, gradientMap: TOON_BANDS.cel });
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 10), yellow); stem.position.set(1.05, 1.3, 0.0); ceo.add(stem);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 20), yellow); base.position.set(1.05, 1.07, 0.0); ceo.add(base);
-  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), yellow); shade.position.set(1.0, 1.55, 0.05); shade.rotation.z = 0.5; ceo.add(shade);
-  const potP = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 16), new THREE.MeshToonMaterial({ color: 0xe9e2d6, gradientMap: TOON_BANDS.cel })); potP.position.set(-1.1, 1.13, -0.1); ceo.add(potP);
-  const leaf = new THREE.MeshToonMaterial({ color: 0x5f9a3a, gradientMap: TOON_BANDS.cel });
-  for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), leaf); l.position.set(-1.1 + 0.09 * Math.cos(k * 2.3), 1.27 + k * 0.035, -0.1 + 0.09 * Math.sin(k * 2.3)); l.scale.set(1, 0.7, 1); ceo.add(l); }
-  for (const [i, col] of [[0, 0xe0884a], [1, 0x4f6fb0], [2, 0xf2b85a]].map(([i, c]) => [i, c])) box(0.42, 0.06, 0.3, new THREE.MeshToonMaterial({ color: col, gradientMap: TOON_BANDS.cel }), -0.55, 1.08 + i * 0.065, 0.2 - i * 0.01);
+  // on the desk (clear of his arms): a mug, a brass pen pot, a banker's lamp, a little plant, a stack of books
+  const m = mug(0.13, 0.24, ceo); m.position.set(-0.62, 1.17, 0.56);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.18, 16), brass); pot.position.set(0.82, 1.15, 0.5); ceo.add(pot);
+  for (const [x, col] of [[-0.025, 0x22314f], [0.025, 0x7a3b24], [0, 0xd9a84a]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), toon(col)); p.position.set(0.82 + x, 1.25, 0.5 + x); p.rotation.z = x * 4; ceo.add(p); }
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.05, 20), brass); lampBase.position.set(1.05, 1.08, -0.05); ceo.add(lampBase);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.38, 10), brass); stem.position.set(1.05, 1.28, -0.05); ceo.add(stem);
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), gloss(0x1f7a4d, 0.25)); shade.material.side = THREE.DoubleSide;
+  shade.scale.set(1.3, 0.55, 0.75); shade.position.set(1.05, 1.47, -0.05); ceo.add(shade);   // (the green glass shade of a banker's lamp)
+  const potP = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 16), toon(0xe9e2d6)); potP.position.set(-1.12, 1.13, -0.2); ceo.add(potP);
+  const leaf = toon(0x5f9a3a);
+  for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), leaf); l.position.set(-1.12 + 0.09 * Math.cos(k * 2.3), 1.27 + k * 0.035, -0.2 + 0.09 * Math.sin(k * 2.3)); l.scale.set(1, 0.7, 1); ceo.add(l); }
+  for (const [i, col] of [[0, 0x7a3b24], [1, 0x22314f], [2, 0x2f6a4c]]) box(0.4, 0.06, 0.28, toon(col), -1.02, 1.09 + i * 0.065, 0.22 - i * 0.01);
 }
 // the button in front of the desk: a little pedestal with a big round button and its label floating above
 const ceoButton = new THREE.Group(); ceo.add(ceoButton); ceoButton.position.set(1.45, 0, 1.4);
@@ -1109,7 +1149,7 @@ const slideCanvas = document.createElement('canvas'); slideCanvas.width = 640; s
 const slideTex = new THREE.CanvasTexture(slideCanvas); slideTex.colorSpace = THREE.SRGBColorSpace;
 {
   const legM = new THREE.MeshToonMaterial({ color: 0x8a5736, gradientMap: TOON_BANDS.cel });
-  for (const [x, z, rz, rx] of [[-0.32, 0, 0.12, 0], [0.32, 0, -0.12, 0], [0, -0.3, 0, -0.25]]) {
+  for (const [x, z, rz, rx] of [[-0.32, 0, -0.12, 0], [0.32, 0, 0.12, 0], [0, -0.3, 0, 0.3]]) {   // (front legs splayed at the feet, the third leg propping it from behind)
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 8), legM); leg.position.set(x, 0.95, z); leg.rotation.set(rx, 0, rz); ceoEasel.add(leg);
   }
   const frame = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.76, 0.04, 2, 0.015), new THREE.MeshToonMaterial({ color: 0xf6f1e8, gradientMap: TOON_BANDS.cel })); frame.position.set(0, 1.42, 0.03); ceoEasel.add(frame);
@@ -1118,7 +1158,7 @@ const slideTex = new THREE.CanvasTexture(slideCanvas); slideTex.colorSpace = THR
 }
 // which slide goes with which line: the part of the review it's in (found by the agenda lines, so a changed script still works)
 const SLIDES = [['title', null], ['results', /agenda item one/i], ['team', /agenda item two/i], ['students', /agenda item three/i],
-  ['leadership', /agenda item four/i], ['development', /agenda item five/i], ['verdict', /final rating/i], ['bonus', /your bonus/i]];
+  ['leadership', /agenda item four/i], ['development', /agenda item five/i], ['rating', /final rating/i], ['verdict', /exceeds all/i], ['bonus', /your bonus/i]];
 function slideAt(step) {
   if (step < 0) return 'waiting';
   let name = 'title';
@@ -1169,6 +1209,8 @@ function drawSlide(step) {
   } else if (name === 'development') {
     title('5. Areas for development'); g.strokeStyle = '#cfd6e6'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(80, 170 + i * 60); g.lineTo(560, 170 + i * 60); g.stroke(); }
     if (reached(/none\./i, step)) text('(none found)', W / 2, 260, 56, '#9aa6bf');
+  } else if (name === 'rating') {   // (the drumroll: the verdict waits for him to say it)
+    g.fillStyle = navy; g.fillRect(0, 0, W, H); text('FINAL RATING', W / 2, 170, 48, gold); text('…', W / 2, 270, 110, '#fff'); text('(drumroll)', W / 2, 380, 30, '#9aa6bf', 'center', '600');
   } else if (name === 'verdict') {
     g.fillStyle = gold; g.fillRect(0, 0, W, H); text('FINAL RATING', W / 2, 110, 36, navy);
     for (let i = 0; i < 5; i++) { g.fillStyle = '#fff'; g.font = font(64); g.textAlign = 'center'; g.fillText('★', 140 + i * 90, 220); }
@@ -2555,7 +2597,7 @@ window.wearCostume = (name) => { costumeAsked = { name: COSTUME[name] ? name : n
 window.birthdayThanks = () => { D.pendingThanks = true; lastActivityMs = performance.now(); };
 window.setBirthdayDay = (on) => { D.hats = !!on; };
 function wantsSleep() {
-  if (MUSIC.on || isCeoDay(today())) return false;
+  if (MUSIC.on || ceoOn()) return false;
   if (params.has('sleep')) return true;
   if (params.has('preview') || params.has('rest')) return false;
   if (D.napUntil > performance.now()) return true;           // a nap, when asked for one
@@ -2748,12 +2790,12 @@ function direct(t) {
       if (!chat && !params.has('chat') && !params.has('surprise')) { if (D.chat.conv.then) window.doActivity(D.chat.conv.then); D.chat = null; }
     }
   }
-  if (isCeoDay(today())) {   // Oompha's office: his lines, held until the button is pressed
+  if (ceoOn()) {   // Oompha's office: his lines, held until the button is pressed (the last press ends it: see ceoPose)
     D.chat = null; chat = null; D.pendingTalk = null;
     if (D.ceoStep == null) { D.ceoStep = params.has('ceostep') ? +params.get('ceostep') : -1; D.ceoLineAt = t; }
-    if (D.ceoNext) { D.ceoNext = false; if (D.ceoStep < CEO_REVIEW.length - 1) { D.ceoStep++; D.ceoLineAt = t; if (D.ceoStep === ceoVerdictStep()) D.ceoEndAt = t; } }
+    if (D.ceoNext) { D.ceoNext = false; if (D.ceoStep < CEO_REVIEW.length - 1) { D.ceoStep++; D.ceoLineAt = t; if (D.ceoStep === ceoVerdictStep()) D.ceoEndAt = t; } else if (D.ceoDoneAt == null) D.ceoDoneAt = t; }
     const waiting = D.ceoStep < 0, k = Math.floor((t - D.ceoLineAt) / 10);
-    const text = waiting ? (((t - D.ceoLineAt) % 10) < 6.5 ? CEO_WAIT[k % CEO_WAIT.length] : '') : CEO_REVIEW[D.ceoStep];
+    const text = D.ceoDoneAt != null ? '' : waiting ? (((t - D.ceoLineAt) % 10) < 6.5 ? CEO_WAIT[k % CEO_WAIT.length] : '') : CEO_REVIEW[D.ceoStep];
     if (text) chat = { who: 'O', text, bFace: 'normal', nFace: 'normal', lineT: waiting ? (t - D.ceoLineAt) % 10 : t - D.ceoLineAt, len: waiting ? 6.5 : 1e9, fx: null, line: 0 };
   }
 
@@ -3450,16 +3492,26 @@ function pose(t) {
 }
 // Thursday 10 December: the office replaces the usual scene
 function ceoPose(t) {
-  const on = isCeoDay(today()); ceo.visible = on;
+  const on = ceoOn(); ceo.visible = on;
   if (!on) return;
-  for (const o of [bear, alien, puedco, tree, tv, lamp, pumpkin, ...gifts]) o.visible = false;
+  // the camera sits over the office (CEO_OFF to the left) until the review is over, then pans across to Barry and Nom
+  const pan = D.ceoDoneAt != null ? smooth01((t - D.ceoDoneAt - 0.6) / CEO_PAN) : 0;
+  if (pan === 0) roomAbove(0);   // (Barry's hidden wake-up stretch mustn't pull the view back)
+  camera.position.x = CAM_POS.x + CEO_OFF * (1 - pan);
+  if (pan >= 1) {
+    D.ceoGone = true; ceo.visible = false; oompha.visible = false; camera.position.x = CAM_POS.x; bear.visible = alien.visible = true;
+    if (!params.has('ceo')) try { localStorage.setItem(CEO_DONE_KEY, ceoDayKey()); } catch (e) {}
+    D.chat = { conv: CEO_AFTER, start: t }; return;
+  }
+  if (pan > 0) bear.visible = alien.visible = true;
+  else for (const o of [bear, alien, puedco, tree, tv, lamp, pumpkin, ...gifts]) o.visible = false;
   if (oompha.parent !== ceo) { ceo.add(oompha); oompha.position.set(0, 0.58, -0.2); oompha.scale.setScalar(1.12); oompha.rotation.set(0, 0, 0); }
   oompha.visible = true;
   const since = t - (D.ceoLineAt || 0), talking = D.ceoStep >= 0 && since < 1.2, cheer = D.ceoEndAt != null && t - D.ceoEndAt < 6 ? Math.sin(Math.PI * Math.min(1, (t - D.ceoEndAt) / 6)) : 0;
   oomphaBody.scale.set(1, 1 + 0.012 * Math.sin(t * 1.8), 1);                       // (breathing)
   oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6) + (talking ? 0.06 * Math.sin(since * 9) * (1.2 - since) : 0), 0.08 * Math.sin(t * 0.37), 0);   // (a CEO's slow survey of the room; a firm nod on each point)
   oompha.position.y = 0.58 + 0.12 * cheer * Math.abs(Math.sin(t * 8));             // (bouncing for the verdict)
-  const label = D.ceoStep < 0 ? "I'm ready" : D.ceoStep >= CEO_REVIEW.length - 1 ? '' : 'Continue ▸';
+  const label = D.ceoDoneAt != null ? '' : D.ceoStep < 0 ? "I'm ready" : 'Continue ▸';
   ceoButton.visible = !!label;
   if (label) ceoLabelSprite.material.map = ceoLabel(label);
   ceoLabelSprite.position.y = 0.62 + 0.03 * Math.sin(t * 3);
@@ -3469,7 +3521,12 @@ function ceoPose(t) {
   const sl = slideAt(D.ceoStep);
   if (sl !== D.ceoSlide) { D.ceoSlide = sl; D.ceoSlideAt = t; }
   const look = D.ceoStep >= 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - (D.ceoSlideAt || 0)) / 2.2))) : 0;
-  oomphaBody.rotation.y += 0.55 * look;
+  oomphaBody.rotation.y -= 0.5 * look;   // (the easel's on his right, our left)
+  // arms: the near one points at the slide, the other makes his point on each line; both up for the verdict
+  const point = D.ceoStep >= 0 ? smooth01(Math.min((t - (D.ceoSlideAt || 0)) / 0.5, (3.2 - (t - (D.ceoSlideAt || 0))) / 0.6)) : 0;
+  const gesture = talking ? Math.sin(Math.PI * Math.min(1, since / 1.2)) * (0.6 + 0.4 * Math.sin(since * 7)) : 0;
+  oomArms[0].rotation.set(-0.5 * point, 0, -(0.08 + 1.05 * point + 1.9 * cheer) - 0.05 * Math.sin(t * 1.8));
+  oomArms[1].rotation.set(-0.45 * gesture, 0, 0.08 + 0.55 * gesture + 1.9 * cheer + 0.05 * Math.sin(t * 1.8));
   // his face, from what he's saying (and a blink every few seconds)
   const line = D.ceoStep >= 0 ? CEO_REVIEW[D.ceoStep] : '';
   const face = /looooove|impressed|exception|exceed|lucky|kind|proud|lifted/i.test(line) ? 'happy'
