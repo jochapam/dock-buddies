@@ -932,7 +932,7 @@ const oompha = new THREE.Group(); scene.add(oompha);
 const oomphaBody = new THREE.Group(); oompha.add(oomphaBody);
 const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
 {
-  const cBody = new THREE.Color(0xd9ae8c), cPale = new THREE.Color(0xe8c9ad), cBlue = new THREE.Color(0x4f6fb0), cCream = new THREE.Color(0xf3e2cb);
+  const cBody = new THREE.Color(0x8f8f97), cPale = new THREE.Color(0xb3b3ba), cBlue = new THREE.Color(0x4f6fb0), cCream = new THREE.Color(0xf3e2cb);
   const belly = S.ellipsoid([0, 0.44, 0.02], [0.5, 0.46, 0.44]);
   const chest = S.ellipsoid([0, 0.76, 0.0], [0.44, 0.28, 0.37]);
   const head = S.ellipsoid([0, 1.24, 0.03], [0.42, 0.38, 0.4]);
@@ -945,7 +945,7 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
     return (x, y, z) => { const dx = x - c[0], dz = z - c[2]; return disc(dx * cy - dz * sy, y - c[1], dx * sy + dz * cy); };
   });
   // the trunk: from the middle of the face, out and curling down over the top of the vest
-  const trunk = S.softTube([[0, 1.18, 0.36], [0.02, 1.07, 0.5], [0.05, 0.96, 0.53], [0.1, 0.9, 0.5]], [0.11, 0.095, 0.08, 0.075], 12);
+  const trunk = S.softTube([[0, 1.24, 0.34], [0, 1.12, 0.45], [0.01, 1.0, 0.49], [0.04, 0.91, 0.49], [0.09, 0.87, 0.51]], [0.1, 0.088, 0.076, 0.068, 0.064], 14);   // (tapering, down the front of the face, the tip turning out)
   const arms = [-1, 1].map(s => S.roundCone([s * 0.36, 0.74, 0.06], [s * 0.5, 0.56, 0.28], 0.14, 0.13));
   const feet = [-1, 1].map(s => {
     const leg = S.roundCone([s * 0.24, 0.17, 0.1], [s * 0.28, 0.15, 0.34], 0.18, 0.17);
@@ -958,20 +958,20 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
   // and over the tops of the arms as little cap sleeves
   const VEST_TOP = 0.92, VEST_HEM = 0.46;
   const ring = (y0, R, D, r) => (x, y, z) => Math.hypot(Math.hypot(x, z * R / D) - R, y - y0) - r;
-  const collar = ring(VEST_TOP, 0.3, 0.28, 0.04), hem = ring(VEST_HEM, 0.5, 0.44, 0.04);
-  const vestBody = (x, y, z) => smooth01((y - VEST_HEM) / 0.015) * smooth01((VEST_TOP - y) / 0.015);
+  const hem = ring(VEST_HEM, 0.5, 0.44, 0.035), collar = (x, y, z) => Math.max(Math.abs(y - (VEST_TOP - 0.03)) - 0.03, body(x, y, z) - 0.03);   // (the neck ribbing is painted on)
+  const vestBody = (x, y, z) => smooth01((y - VEST_HEM) / 0.015) * smooth01((VEST_TOP - y) / 0.015) * smooth01((0.04 - body(x, y, z)) / 0.02);
   const sleeve = (x, y, z) => smooth01((0.44 - Math.abs(x)) / 0.02) * smooth01((y - 0.6) / 0.02);
   const sdf = (x, y, z) => {
     const b = body(x, y, z);
-    let d = S.smin(S.smin(b, min2(ears, x, y, z), 0.06), trunk(x, y, z), 0.06);
+    let d = S.smin(S.smin(b, min2(ears, x, y, z), 0.06), trunk(x, y, z), 0.035);
     d = S.smin(S.smin(d, min2(feet, x, y, z), 0.07), tail(x, y, z), 0.03);
     const a = min2(arms, x, y, z), onArm = a < b;
     d = S.smin(d, a, 0.05);
     const knit = onArm ? sleeve(x, y, z) : vestBody(x, y, z);
-    return Math.min(S.smin(d - 0.022 * knit, Math.min(collar(x, y, z), hem(x, y, z)), 0.03), d);
+    return Math.min(S.smin(d - 0.012 * knit, hem(x, y, z), 0.03), d);   // (the vest is thin knit, with a rolled hem)
   };
   const paint = (x, y, z) => {
-    const b = body(x, y, z), a = min2(arms, x, y, z), rib = Math.min(collar(x, y, z), hem(x, y, z));
+    const b = body(x, y, z), a = min2(arms, x, y, z), rib = Math.min(collar(x, y, z), hem(x, y, z)) + (trunk(x, y, z) < 0.03 ? 1 : 0);
     let c = cBody.clone();
     if (tail(x, y, z) < 0.02 || (min2(feet, x, y, z) < 0.02 && z > 0.45)) c = cCream.clone();   // (pom-pom tail, pale soles)
     if (trunk(x, y, z) < 0.015 && y < 0.95) c.lerp(cPale, 0.5);                                // (paler towards the tip)
@@ -982,7 +982,7 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
     c.multiplyScalar(0.72 + 0.28 * smooth01((y - 0.02) / 0.16));                                 // (shaded where he meets the floor)
     return [c.r, c.g, c.b];
   };
-  const mesh = new THREE.Mesh(S.sculpt(sdf, [[-1.0, -0.1, -0.7], [1.0, 1.85, 0.85]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0xd9ae8c));
+  const mesh = new THREE.Mesh(S.sculpt(sdf, [[-1.0, -0.1, -0.7], [1.0, 1.85, 0.85]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0x8f8f97));
   mesh.castShadow = mesh.receiveShadow = true; oomphaBody.add(mesh);
   // dark round eyes, two gold buttons down the vest, and the little bunny badge on his chest
   for (const s of [-1, 1]) solid(M.black, [s * 0.18, 1.3, oomFrontZ(0.18, 1.3) - 0.01], [0.04, 0.045, 0.025], oomphaBody);
