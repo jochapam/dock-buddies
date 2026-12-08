@@ -1016,10 +1016,12 @@ let CEO_REVIEW = [
   'Good. Let us begin your annual performance review.',
   'You may be wondering where Barry and Nom went.',
   'I have not fired them.',
+  'They are on a trunk call. A very long trunk call.',
   'Agenda item one: results.',
   'Oompha has reviewed the numbers. Oompha never forgets a number.',
   "This year, Oompha Corp's profits were… peanuts.",
   'Just peanuts. Concerning.',
+  'Oompha does not like to work for peanuts. Oompha likes to work for more peanuts.',
   'Oompha has studied why. It was you.',
   'Agenda item two: teamwork.',
   'Puedco reports he was well taken care of. But he requested more snacks.',
@@ -1034,9 +1036,11 @@ let CEO_REVIEW = [
   'They looooove you.',
   'When they moved to another class, they complained. Loudly.',
   'Nobody has ever complained about leaving Oompha Corp.',
+  'Oompha would trunk-call them back. They do not want to come back.',
   'You teach English as a second language. Oompha speaks only one language. Profit.',
   'You are kind. You are patient. Oompha\'s accountants say these are not assets.',
   'Oompha\'s accountants are wrong. Oompha has fired them.',
+  'Oompha did not need them. Oompha can count. On his toes. All four of them.',
   'Agenda item four: leadership.',
   'You handled every crisis like an elephant in a china shop.',
   'Very carefully. Oompha was impressed.',
@@ -1051,6 +1055,7 @@ let CEO_REVIEW = [
   'Your bonus: Oompha Corp will agree to a 5% discount on one boba in a milk tea.',
   'One boba. Not the drink. Do not get greedy.',
   'Oompha Corp made peanuts. Lots and lots of peanuts.',
+  'Oompha will not sugar-coat it. Sugar costs money.',
   'An acceptable result. You can consider yourself lucky and continue being an employee of Oompha.'];
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
