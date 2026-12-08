@@ -1011,11 +1011,35 @@ const CEO_DAY = new Date(2026, 11, 10);
 const isCeoDay = (n) => params.has('ceo') || (n.getFullYear() === CEO_DAY.getFullYear() && n.getMonth() === CEO_DAY.getMonth() && n.getDate() === CEO_DAY.getDate());
 const CEO_WAIT = ['Oompha Corp. Please, take a seat.', 'Time is money. Mostly money.', 'I have reviewed the numbers. All of them.',
   'Press the button when you are ready.', 'Oompha does not wait. Oompha is waiting.', 'Quarterly targets do not hit themselves.'];
-// the review itself (generic until the real one is added in Settings, which stays on the device: see window.setReview)
-let CEO_REVIEW = ['Good. Let us begin your annual performance review.', 'Agenda item one: results.', 'Oompha Corp had an excellent year.',
-  'Oompha has studied why. It was you.', 'Agenda item two: teamwork.', 'Puedco reports you are wonderful to look after.',
-  'Agenda item three: areas for development.', 'Oompha looked very hard.', 'Oompha found none.', 'Final rating…',
-  'EXCEEDS ALL EXPECTATIONS.', 'Bonus approved. Meeting adjourned.'];
+// the review itself (no names: Oompha only ever says "you"; Mac Settings can still override it, see window.setReview)
+let CEO_REVIEW = [
+  'Good. Let us begin your annual performance review.',
+  'You may be wondering where Barry and Nom went.',
+  'I have not fired them.',
+  'Agenda item one: results.',
+  'Oompha has reviewed the numbers. Oompha never forgets a number.',
+  "This year, Oompha Corp's profits were… not peanuts.",
+  'In fact, they were a great many peanuts.',
+  'Oompha has studied why. It was you.',
+  'Agenda item two: teamwork.',
+  'You lifted the whole team. Trunk and all.',
+  'Puedco reports you are wonderful to look after. He has asked for a raise in snacks.',
+  'Request denied. Oompha is a businessman.',
+  '…Request approved.',
+  'Agenda item three: leadership.',
+  'You handled every crisis like an elephant in a china shop.',
+  'Very carefully. Oompha was impressed.',
+  'You never once made a mammoth mistake.',
+  'Agenda item four: areas for development.',
+  'Oompha looked very hard. Oompha has very big ears.',
+  'Oompha heard nothing. There are none.',
+  'Oompha does not give compliments. Compliments cost money.',
+  'But Oompha will make an exception.',
+  'Final rating…',
+  'EXCEEDS ALL EXPECTATIONS.',
+  'Your bonus: one lifetime supply of peanuts.',
+  'And a promotion. You are now Vice President of Oompha Corp.',
+  'This meeting is adjourned. Oompha is very proud. Do not tell anyone.'];
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
 window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
