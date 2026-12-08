@@ -1033,7 +1033,7 @@ const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.45, 0, 0.2); 
   g.fillStyle = '#4a2f1a'; g.textAlign = 'center'; g.font = 'bold 78px ui-rounded, "SF Pro Rounded", system-ui, sans-serif'; g.fillText('Oompha', 256, 86);
   g.font = 'bold 34px ui-rounded, system-ui, sans-serif'; g.fillText('— CEO —', 256, 136);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.28), new THREE.MeshBasicMaterial({ map: tex })); plate.position.set(0.25, 0.62, 0.77); ceo.add(plate);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.28), new THREE.MeshBasicMaterial({ map: tex })); plate.position.set(0, 0.62, 0.77); ceo.add(plate);   // (centred on the desk)
   // on the desk: a mug, a pen pot, a lamp, a little plant, a stack of books
   const m = mug(0.13, 0.24, ceo); m.position.set(-0.85, 1.17, 0.45);
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.2, 16), woodDark); pot.position.set(0.7, 1.15, 0.35); ceo.add(pot);
