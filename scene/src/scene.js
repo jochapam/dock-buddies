@@ -1068,7 +1068,7 @@ let CEO_REVIEW = [
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
 window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
-const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.2, 0, 0.2); ceo.visible = false;
+const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.05, 0, 0.2); ceo.visible = false;
 {
   const wood = new THREE.MeshToonMaterial({ color: 0xa87048, gradientMap: TOON_BANDS.cel }), woodDark = new THREE.MeshToonMaterial({ color: 0x8a5736, gradientMap: TOON_BANDS.cel });
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; ceo.add(m); return m; };
@@ -1104,7 +1104,7 @@ const ceoButton = new THREE.Group(); ceo.add(ceoButton); ceoButton.position.set(
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.6; ceoButton.add(hit); ceoButton.userData.hit = hit;   // (easy to click)
 }
 // the presentation: an easel to his left with a slide for each part of the review (drawn on a canvas: title bar, chart, words)
-const ceoEasel = new THREE.Group(); ceo.add(ceoEasel); ceoEasel.position.set(-2.12, 0, 0.55); ceoEasel.rotation.y = 0.3;
+const ceoEasel = new THREE.Group(); ceo.add(ceoEasel); ceoEasel.position.set(-2.1, -0.08, 1.0); ceoEasel.rotation.y = 0.22; ceoEasel.scale.setScalar(1.6);
 const slideCanvas = document.createElement('canvas'); slideCanvas.width = 640; slideCanvas.height = 480;
 const slideTex = new THREE.CanvasTexture(slideCanvas); slideTex.colorSpace = THREE.SRGBColorSpace;
 {
@@ -1143,40 +1143,40 @@ function drawSlide(step) {
     text('OOMPHA CORP', W / 2, 120, 34, gold); text('Annual', W / 2, 205, 64, '#fff'); text('Performance Review', W / 2, 275, 52, '#fff');
     peanut(W / 2, 370, 1.2); text(name === 'waiting' ? 'Press the button to begin' : 'Strictly confidential', W / 2, 445, 24, '#c9d4ee', 'center', '600');
   } else if (name === 'results') {
-    title('1. Results'); text('Profits (in peanuts)', 250, 130, 26, navy);
+    title('1. Results'); text('Profits (in peanuts)', 100, 130, 32, navy, 'left');
     // stacks of peanuts, up every quarter; Q4 goes right off the chart (peanuts are good news, whatever Oompha's face says)
     [2, 3, 5, 9].forEach((n, i) => { const x = 150 + i * 115;
       for (let k = 0; k < n; k++) { const y = 380 - k * 36; if (y < 112) break; g.save(); g.translate(x, y); g.rotate(k % 2 ? 0.35 : -0.35); peanut(0, 0, 0.5); g.restore(); }
-      text(['Q1', 'Q2', 'Q3', 'Q4'][i], x, 425, 22); });
+      text(['Q1', 'Q2', 'Q3', 'Q4'][i], x, 430, 30); });
     g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(90, 160); g.lineTo(90, 402); g.lineTo(590, 402); g.stroke();
-    text('↑ off', 522, 130, 22, green, 'left'); text('the chart', 522, 156, 22, green, 'left');
-    if (reached(/studied why/i, step)) { g.fillStyle = gold; g.beginPath(); g.roundRect(330, 165, 100, 50, 12); g.fill(); text('YOU', 380, 191, 28, '#fff');
+    text('Off the', 516, 128, 26, green, 'left'); text('chart! ↑', 516, 158, 26, green, 'left');
+    if (reached(/studied why/i, step)) { g.fillStyle = gold; g.beginPath(); g.roundRect(310, 160, 124, 60, 14); g.fill(); text('YOU', 372, 191, 38, '#fff');
       g.strokeStyle = gold; g.lineWidth = 6; g.beginPath(); g.moveTo(432, 190); g.lineTo(470, 190); g.moveTo(458, 178); g.lineTo(472, 190); g.lineTo(458, 202); g.stroke(); }
   } else if (name === 'team') {
-    title('2. Teamwork'); const box = (t, x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, 60, 14); g.fill(); text(t, x, y, 24, '#fff'); };
+    title('2. Teamwork'); const box = (t, x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, 60, 14); g.fill(); text(t, x, y, 30, '#fff'); };
     g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, 170); g.lineTo(W / 2, 220); g.moveTo(W / 2, 280); g.lineTo(W / 2, 310); g.moveTo(170, 310); g.lineTo(470, 310); g.moveTo(170, 310); g.lineTo(170, 340); g.moveTo(470, 310); g.lineTo(470, 340); g.stroke();
-    box('Oompha (CEO)', W / 2, 140, 260, blue); box('You', W / 2, 250, 160, gold); box('Puedco', 170, 370, 200, '#d98a96'); box('Mikey (intern)', 470, 370, 240, '#9aa6bf');
+    box('Oompha (CEO)', W / 2, 140, 300, blue); box('You', W / 2, 250, 180, gold); box('Puedco', 160, 370, 220, '#d98a96'); box('Mikey (intern)', 460, 370, 290, '#9aa6bf');
   } else if (name === 'students') {
-    title('3. Customer satisfaction'); text('Student survey', W / 2, 135, 26);
-    const love = reached(/looooove/i, step), cx = 230, cy = 300, r = 130;
+    title('3. Customer satisfaction'); text('Student survey', W / 2, 135, 34);
+    const love = reached(/looooove/i, step), cx = 165, cy = 300, r = 120;
     g.fillStyle = love ? '#e8607a' : '#cfd6e6'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
     if (love) { g.fillStyle = '#fff'; g.font = font(70); g.textAlign = 'center'; g.fillText('♥', cx, cy + 5); }
-    g.fillStyle = '#e8607a'; g.fillRect(400, 220, 26, 26); text(love ? 'Looooove: 100%' : 'Like: ???', 436, 233, 24, navy, 'left');
-    g.fillStyle = '#cfd6e6'; g.fillRect(400, 280, 26, 26); text(love ? 'Like: 0%' : 'Looooove: ???', 436, 293, 24, navy, 'left');
+    g.fillStyle = '#e8607a'; g.fillRect(305, 220, 30, 30); text(love ? 'Looooove: 100%' : 'Like: ???', 345, 235, 34, navy, 'left');
+    g.fillStyle = '#cfd6e6'; g.fillRect(305, 290, 30, 30); text(love ? 'Like: 0%' : 'Looooove: ???', 345, 305, 34, navy, 'left');
   } else if (name === 'leadership') {
-    title('4. Leadership'); text('Crises handled', 180, 160, 26); text('Mammoth mistakes', 460, 160, 26);
-    text('100%', 180, 270, 90, green); text('0', 460, 270, 90, green); text('(very carefully)', 180, 340, 22, '#7d879c', 'center', '600');
+    title('4. Leadership'); text('Crises handled', 170, 160, 32); text('Mammoth mistakes', 470, 160, 32);
+    text('100%', 170, 270, 100, green); text('0', 470, 270, 100, green); text('(very carefully)', 170, 345, 28, '#7d879c', 'center', '600');
   } else if (name === 'development') {
     title('5. Areas for development'); g.strokeStyle = '#cfd6e6'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(80, 170 + i * 60); g.lineTo(560, 170 + i * 60); g.stroke(); }
-    if (reached(/none\./i, step)) text('(none found)', W / 2, 260, 44, '#9aa6bf');
+    if (reached(/none\./i, step)) text('(none found)', W / 2, 260, 56, '#9aa6bf');
   } else if (name === 'verdict') {
     g.fillStyle = gold; g.fillRect(0, 0, W, H); text('FINAL RATING', W / 2, 110, 36, navy);
     for (let i = 0; i < 5; i++) { g.fillStyle = '#fff'; g.font = font(64); g.textAlign = 'center'; g.fillText('★', 140 + i * 90, 220); }
     text('EXCEEDS', W / 2, 310, 64, navy); text('ALL EXPECTATIONS', W / 2, 375, 46, navy);
   } else if (name === 'bonus') {
-    title('Your bonus'); text('5% off', 200, 220, 64, red); text('ONE boba', 200, 290, 40, navy); text('(not the drink)', 200, 340, 26, '#7d879c', 'center', '600');
+    title('Your bonus'); text('5% off', 200, 210, 76, red); text('ONE boba', 200, 290, 50, navy); text('(not the drink)', 200, 350, 32, '#7d879c', 'center', '600');
     g.fillStyle = '#2a1610'; g.beginPath(); g.arc(470, 260, 50, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(452, 242, 12, 0, Math.PI * 2); g.fill();
-    text('actual size', 470, 345, 20, '#9aa6bf', 'center', '600');
+    text('actual size', 470, 345, 28, '#9aa6bf', 'center', '600');
   }
   if (name !== 'waiting' && name !== 'title' && name !== 'verdict') footer();
   slideTex.needsUpdate = true;
