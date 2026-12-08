@@ -1038,6 +1038,7 @@ let CEO_REVIEW = [
   'Final rating…',
   'EXCEEDS ALL EXPECTATIONS.',
   'Your bonus: one lifetime supply of peanuts.',
+  'Peanuts. Lots and lots of peanuts. Exactly how Oompha likes it.',
   'And a promotion. You are now Vice President of Oompha Corp.',
   'This meeting is adjourned. Oompha is very proud. Do not tell anyone.'];
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
