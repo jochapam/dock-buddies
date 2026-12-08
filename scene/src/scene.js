@@ -1048,7 +1048,7 @@ let CEO_REVIEW = [
   'But Oompha will make an exception.',
   'Final rating…',
   'EXCEEDS ALL EXPECTATIONS.',
-  'Your bonus: one lifetime supply of peanuts.',
+  'Your bonus: Oompha Corp will agree to a 5% discount on one boba in a milk tea.',
   'Peanuts. Lots and lots of peanuts. Exactly how Oompha likes it.',
   'And a promotion. You are now Vice President of Oompha Corp.',
   'This meeting is adjourned. Oompha is very proud. Do not tell anyone.'];
