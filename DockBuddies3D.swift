@@ -351,17 +351,20 @@ struct SettingsView: View {
                 .padding(8)
             }
 
-            GroupBox(label: Text("Oompha's performance review").font(.headline)) {
-                VStack(alignment: .leading, spacing: 8) {
-                    TextEditor(text: $model.review)
-                        .font(.body)
-                        .frame(height: 110)
-                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
-                    Text("One line per speech bubble; each press of the button shows the next. Stays on this Mac only. Leave empty for the standard review.")
-                        .font(.caption).foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            // hidden until Oompha's day so it doesn't give the surprise away (the standard review is built in)
+            if Date() >= AppDelegate.ceoFrom {
+                GroupBox(label: Text("Oompha's performance review").font(.headline)) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextEditor(text: $model.review)
+                            .font(.body)
+                            .frame(height: 110)
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+                        Text("One line per speech bubble; each press of the button shows the next. Stays on this Mac only. Leave empty for the standard review.")
+                            .font(.caption).foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(8)
                 }
-                .padding(8)
             }
 
             GroupBox(label: Text("Birthday message").font(.headline)) {
@@ -852,6 +855,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
 
     /// The birthday item shows on the birthday dates (or any day if you hold Option while opening the menu, to preview it).
     /// The day the friend first turns up (a surprise until then: the scene keeps him away before it too).
+    static let ceoFrom = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 10)) ?? .distantPast
     static let friendFrom = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 8)) ?? .distantPast
 
     func menuNeedsUpdate(_ menu: NSMenu) {
