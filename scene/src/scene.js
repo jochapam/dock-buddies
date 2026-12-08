@@ -984,7 +984,15 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
   const mesh = new THREE.Mesh(S.sculpt(sdf, [[-1.0, -0.1, -0.7], [1.0, 1.85, 0.85]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0x8f8f97));
   mesh.castShadow = mesh.receiveShadow = true; oomphaBody.add(mesh);
   // dark round eyes, two gold buttons down the vest, and the little bunny badge on his chest
-  for (const s of [-1, 1]) solid(M.black, [s * 0.18, 1.3, oomFrontZ(0.18, 1.3) - 0.01], [0.04, 0.045, 0.025], oomphaBody);
+  // eyes, with the expressions from his sheet: open (they blink), happy ^ ^, a squint > <
+  var oomEyes = [-1, 1].map(s => {
+    const g = new THREE.Group(); g.position.set(s * 0.18, 1.3, oomFrontZ(0.18, 1.3) - 0.01); g.rotation.y = s * 0.3; oomphaBody.add(g);
+    const open = solid(M.black, [0, 0, 0], [0.04, 0.045, 0.025], g);
+    const happy = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.011, 8, 20, Math.PI), M.black); happy.position.set(0, -0.012, 0.012); g.add(happy);
+    const squint = new THREE.Group(); squint.position.z = 0.015; g.add(squint);
+    for (const k of [-1, 1]) { const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 8), M.black); bar.rotation.z = Math.PI / 2 + k * s * 0.5; bar.position.set(-s * 0.008, k * 0.012, 0); squint.add(bar); }
+    return { open, happy, squint };
+  });
   const gold = gloss(0xf2b85a, 0.3), badgeRim = new THREE.MeshToonMaterial({ color: 0x9a6236, gradientMap: TOON_BANDS.cel });
   for (const y of [0.75, 0.6]) {
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 20), gold); btn.rotation.x = Math.PI / 2;
@@ -1060,7 +1068,7 @@ let CEO_REVIEW = [
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
 window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
-const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.45, 0, 0.2); ceo.visible = false;
+const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.2, 0, 0.2); ceo.visible = false;
 {
   const wood = new THREE.MeshToonMaterial({ color: 0xa87048, gradientMap: TOON_BANDS.cel }), woodDark = new THREE.MeshToonMaterial({ color: 0x8a5736, gradientMap: TOON_BANDS.cel });
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; ceo.add(m); return m; };
@@ -1095,6 +1103,88 @@ const ceoButton = new THREE.Group(); ceo.add(ceoButton); ceoButton.position.set(
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), gloss(0xe23b3b, 0.2)); cap.position.y = 0.32; ceoButton.add(cap); ceoButton.userData.cap = cap;
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.6; ceoButton.add(hit); ceoButton.userData.hit = hit;   // (easy to click)
 }
+// the presentation: an easel to his left with a slide for each part of the review (drawn on a canvas: title bar, chart, words)
+const ceoEasel = new THREE.Group(); ceo.add(ceoEasel); ceoEasel.position.set(-2.12, 0, 0.55); ceoEasel.rotation.y = 0.3;
+const slideCanvas = document.createElement('canvas'); slideCanvas.width = 640; slideCanvas.height = 480;
+const slideTex = new THREE.CanvasTexture(slideCanvas); slideTex.colorSpace = THREE.SRGBColorSpace;
+{
+  const legM = new THREE.MeshToonMaterial({ color: 0x8a5736, gradientMap: TOON_BANDS.cel });
+  for (const [x, z, rz, rx] of [[-0.32, 0, 0.12, 0], [0.32, 0, -0.12, 0], [0, -0.3, 0, -0.25]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 8), legM); leg.position.set(x, 0.95, z); leg.rotation.set(rx, 0, rz); ceoEasel.add(leg);
+  }
+  const frame = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.76, 0.04, 2, 0.015), new THREE.MeshToonMaterial({ color: 0xf6f1e8, gradientMap: TOON_BANDS.cel })); frame.position.set(0, 1.42, 0.03); ceoEasel.add(frame);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.69), new THREE.MeshBasicMaterial({ map: slideTex, toneMapped: false })); board.position.set(0, 1.42, 0.052); ceoEasel.add(board);
+  const ledge = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.1), legM); ledge.position.set(0, 1.02, 0.06); ceoEasel.add(ledge);
+}
+// which slide goes with which line: the part of the review it's in (found by the agenda lines, so a changed script still works)
+const SLIDES = [['title', null], ['results', /agenda item one/i], ['team', /agenda item two/i], ['students', /agenda item three/i],
+  ['leadership', /agenda item four/i], ['development', /agenda item five/i], ['verdict', /final rating/i], ['bonus', /your bonus/i]];
+function slideAt(step) {
+  if (step < 0) return 'waiting';
+  let name = 'title';
+  for (const [n, re] of SLIDES) if (re) { const i = CEO_REVIEW.findIndex(l => re.test(l)); if (i >= 0 && i <= step) name = n; }
+  return name;
+}
+const reached = (re, step) => { const i = CEO_REVIEW.findIndex(l => re.test(l)); return i >= 0 && i <= step; };
+let slideDrawn = '';
+function drawSlide(step) {
+  const name = slideAt(step), key = name + '|' + [/concerning/i, /looooove/i, /none\./i, /not the drink/i, /studied why/i].map(r => reached(r, step) ? 1 : 0).join('');
+  if (key === slideDrawn) return; slideDrawn = key;
+  const g = slideCanvas.getContext('2d'), W = 640, H = 480, blue = '#3d5c9e', navy = '#22314f', gold = '#e8a93a', red = '#d8434a', green = '#4f9a55';
+  const font = (px, w = 'bold') => `${w} ${px}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = blue; g.fillRect(0, 0, W, 86); g.fillStyle = gold; g.fillRect(0, 86, W, 8);
+  const title = (t) => { g.fillStyle = '#fff'; g.font = font(40); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, 30, 45); };
+  const text = (t, x, y, px = 30, col = navy, align = 'center', w = 'bold') => { g.fillStyle = col; g.font = font(px, w); g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  const peanut = (x, y, sc = 1) => { g.fillStyle = '#d9a35c'; g.strokeStyle = '#9a6a2e'; g.lineWidth = 3 * sc; for (const dy of [-14, 14]) { g.beginPath(); g.ellipse(x, y + dy * sc, 16 * sc, 18 * sc, 0, 0, Math.PI * 2); g.fill(); g.stroke(); } };
+  const footer = () => { text('OOMPHA CORP  •  CONFIDENTIAL', W / 2, H - 22, 18, '#9aa6bf'); };
+  if (name === 'waiting' || name === 'title') {
+    g.fillStyle = blue; g.fillRect(0, 0, W, H);
+    text('OOMPHA CORP', W / 2, 120, 34, gold); text('Annual', W / 2, 205, 64, '#fff'); text('Performance Review', W / 2, 275, 52, '#fff');
+    peanut(W / 2, 370, 1.2); text(name === 'waiting' ? 'Press the button to begin' : 'Strictly confidential', W / 2, 445, 24, '#c9d4ee', 'center', '600');
+  } else if (name === 'results') {
+    title('1. Results'); text('Profits (in peanuts)', W / 2, 130, 26, navy);
+    const bars = [70, 95, 120, reached(/concerning/i, step) ? 40 : 150];
+    bars.forEach((h, i) => { const x = 110 + i * 120; g.fillStyle = i === 3 && h < 60 ? red : green; g.fillRect(x, 400 - h * 1.6, 80, h * 1.6); text(['Q1', 'Q2', 'Q3', 'Q4'][i], x + 40, 425, 22); });
+    g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(90, 160); g.lineTo(90, 402); g.lineTo(590, 402); g.stroke();
+    if (reached(/concerning/i, step)) text('CONCERNING', 470, 190, 30, red);
+    if (reached(/studied why/i, step)) { g.strokeStyle = red; g.lineWidth = 6; g.beginPath(); g.ellipse(510, 340, 80, 70, 0, 0, Math.PI * 2); g.stroke(); }
+  } else if (name === 'team') {
+    title('2. Teamwork'); const box = (t, x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, 60, 14); g.fill(); text(t, x, y, 24, '#fff'); };
+    g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, 170); g.lineTo(W / 2, 220); g.moveTo(W / 2, 280); g.lineTo(W / 2, 310); g.moveTo(170, 310); g.lineTo(470, 310); g.moveTo(170, 310); g.lineTo(170, 340); g.moveTo(470, 310); g.lineTo(470, 340); g.stroke();
+    box('Oompha (CEO)', W / 2, 140, 260, blue); box('You', W / 2, 250, 160, gold); box('Puedco', 170, 370, 200, '#d98a96'); box('Mikey (intern)', 470, 370, 240, '#9aa6bf');
+  } else if (name === 'students') {
+    title('3. Customer satisfaction'); text('Student survey', W / 2, 135, 26);
+    const love = reached(/looooove/i, step), cx = 230, cy = 300, r = 130;
+    g.fillStyle = love ? '#e8607a' : '#cfd6e6'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    if (love) { g.fillStyle = '#fff'; g.font = font(70); g.textAlign = 'center'; g.fillText('♥', cx, cy + 5); }
+    g.fillStyle = '#e8607a'; g.fillRect(400, 220, 26, 26); text(love ? 'Looooove: 100%' : 'Like: ???', 436, 233, 24, navy, 'left');
+    g.fillStyle = '#cfd6e6'; g.fillRect(400, 280, 26, 26); text(love ? 'Like: 0%' : 'Looooove: ???', 436, 293, 24, navy, 'left');
+  } else if (name === 'leadership') {
+    title('4. Leadership'); text('Crises handled', 180, 160, 26); text('Mammoth mistakes', 460, 160, 26);
+    text('100%', 180, 270, 90, green); text('0', 460, 270, 90, green); text('(very carefully)', 180, 340, 22, '#7d879c', 'center', '600');
+  } else if (name === 'development') {
+    title('5. Areas for development'); g.strokeStyle = '#cfd6e6'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(80, 170 + i * 60); g.lineTo(560, 170 + i * 60); g.stroke(); }
+    if (reached(/none\./i, step)) text('(none found)', W / 2, 260, 44, '#9aa6bf');
+  } else if (name === 'verdict') {
+    g.fillStyle = gold; g.fillRect(0, 0, W, H); text('FINAL RATING', W / 2, 110, 36, navy);
+    for (let i = 0; i < 5; i++) { g.fillStyle = '#fff'; g.font = font(64); g.textAlign = 'center'; g.fillText('★', 140 + i * 90, 220); }
+    text('EXCEEDS', W / 2, 310, 64, navy); text('ALL EXPECTATIONS', W / 2, 375, 46, navy);
+  } else if (name === 'bonus') {
+    title('Your bonus'); text('5% off', 200, 220, 64, red); text('ONE boba', 200, 290, 40, navy); text('(not the drink)', 200, 340, 26, '#7d879c', 'center', '600');
+    g.fillStyle = '#2a1610'; g.beginPath(); g.arc(470, 260, 50, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(452, 242, 12, 0, Math.PI * 2); g.fill();
+    text('actual size', 470, 345, 20, '#9aa6bf', 'center', '600');
+  }
+  if (name !== 'waiting' && name !== 'title' && name !== 'verdict') footer();
+  slideTex.needsUpdate = true;
+}
+// the "?" over his head when something puzzles him
+const oomQuestion = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.font = 'bold 110px ui-rounded, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeText('?', 64, 70); g.fillStyle = '#22314f'; g.fillText('?', 64, 70);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(0.3, 0.3, 1); sp.position.set(-0.45, 2.05, 0.1); oomphaBody.add(sp); sp.visible = false; return sp;
+})();
 const ceoLabelTex = {};
 function ceoLabel(text) {
   if (ceoLabelTex[text]) return ceoLabelTex[text];
@@ -3371,6 +3461,20 @@ function ceoPose(t) {
   if (label) ceoLabelSprite.material.map = ceoLabel(label);
   ceoLabelSprite.position.y = 0.62 + 0.03 * Math.sin(t * 3);
   ceoButton.userData.cap.position.y = 0.32 - (D.ceoNext ? 0.03 : 0);
+  // the slides, and a look round at the easel whenever a new one goes up
+  drawSlide(D.ceoStep);
+  const sl = slideAt(D.ceoStep);
+  if (sl !== D.ceoSlide) { D.ceoSlide = sl; D.ceoSlideAt = t; }
+  const look = D.ceoStep >= 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - (D.ceoSlideAt || 0)) / 2.2))) : 0;
+  oomphaBody.rotation.y += 0.55 * look;
+  // his face, from what he's saying (and a blink every few seconds)
+  const line = D.ceoStep >= 0 ? CEO_REVIEW[D.ceoStep] : '';
+  const face = /looooove|impressed|exception|exceed|lucky|kind|proud|lifted/i.test(line) ? 'happy'
+    : /concerning|denied|greedy|fired|not that many|sugar|wrong/i.test(line) ? 'squint' : 'open';
+  const blink = (t % 4.1) < 0.13 || ((t + 1.7) % 9.3) < 0.11;
+  oomEyes.forEach(e => { e.open.visible = face === 'open'; e.open.scale.y = blink ? 0.0045 : 0.045; e.happy.visible = face === 'happy'; e.squint.visible = face === 'squint'; });
+  oomQuestion.visible = /unusual|wondering/i.test(line) && since > 0.3;
+  oomQuestion.position.y = 2.05 + 0.04 * Math.sin(t * 4);
 }
 
 // ?solo&turn=<degrees> shows the bear on his own, turned, for checking him against the turnaround sheet
