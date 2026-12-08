@@ -555,6 +555,7 @@ final class BubbleView: NSView {
     var text = ""
     var isBarry = true
     var isPuedco = false   // (the visiting pig: dusty pink edge, near-black ink)
+    var isOompha = false   // (the CEO elephant: blue edge, navy ink)
     var tailX: CGFloat = 30
     static let tailH: CGFloat = 10
     static let font: NSFont = {
@@ -564,7 +565,7 @@ final class BubbleView: NSView {
     }()
     var attributes: [NSAttributedString.Key: Any] {
         let para = NSMutableParagraphStyle(); para.alignment = .center
-        let ink = isBarry ? NSColor(red: 0.35, green: 0.23, blue: 0.13, alpha: 1) : isPuedco ? NSColor(red: 0.23, green: 0.16, blue: 0.17, alpha: 1) : NSColor(red: 0.48, green: 0.14, blue: 0.33, alpha: 1)
+        let ink = isBarry ? NSColor(red: 0.35, green: 0.23, blue: 0.13, alpha: 1) : isPuedco ? NSColor(red: 0.23, green: 0.16, blue: 0.17, alpha: 1) : isOompha ? NSColor(red: 0.18, green: 0.25, blue: 0.4, alpha: 1) : NSColor(red: 0.48, green: 0.14, blue: 0.33, alpha: 1)
         return [.font: BubbleView.font, .foregroundColor: ink, .paragraphStyle: para]
     }
     static let padX: CGFloat = 12, padY: CGFloat = 7
@@ -583,7 +584,7 @@ final class BubbleView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let th = BubbleView.tailH
         let body = NSRect(x: 1.5, y: th, width: bounds.width - 3, height: bounds.height - th - 1.5)
-        let edge = isBarry ? NSColor(red: 0.78, green: 0.6, blue: 0.43, alpha: 1) : isPuedco ? NSColor(red: 0.85, green: 0.64, blue: 0.67, alpha: 1) : NSColor(red: 0.94, green: 0.55, blue: 0.72, alpha: 1)
+        let edge = isBarry ? NSColor(red: 0.78, green: 0.6, blue: 0.43, alpha: 1) : isPuedco ? NSColor(red: 0.85, green: 0.64, blue: 0.67, alpha: 1) : isOompha ? NSColor(red: 0.31, green: 0.44, blue: 0.69, alpha: 1) : NSColor(red: 0.94, green: 0.55, blue: 0.72, alpha: 1)
         let rounded = NSBezierPath(roundedRect: body, xRadius: 12, yRadius: 12)
         NSColor.white.setFill(); rounded.fill()
         edge.setStroke(); rounded.lineWidth = 2; rounded.stroke()
@@ -1257,7 +1258,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         guard let body = message.body as? [String: Any] else { return }
         let show = body["show"] as? Bool ?? false
         guard show, panel.isVisible, let text = body["text"] as? String, !text.isEmpty else { bubble?.orderOut(nil); return }
-        let who = body["who"] as? String, isBarry = who == "B", isPuedco = who == "P"
+        let who = body["who"] as? String, isBarry = who == "B", isPuedco = who == "P", isOompha = who == "O"
         let x = CGFloat(body["x"] as? Double ?? 0), y = CGFloat(body["y"] as? Double ?? 0)
         if bubble == nil {
             let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 100, height: 40),
@@ -1270,7 +1271,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             bubble = p; bubbleView = v
         }
         guard let p = bubble, let v = bubbleView else { return }
-        v.text = text; v.isBarry = isBarry; v.isPuedco = isPuedco
+        v.text = text; v.isBarry = isBarry; v.isPuedco = isPuedco; v.isOompha = isOompha
         let size = v.fittingSize(for: text)
         let anchor = NSPoint(x: panel.frame.minX + x, y: panel.frame.minY + min(y, panel.frame.height))
         var origin = NSPoint(x: anchor.x - size.width / 2 + (isBarry || isPuedco ? -size.width * 0.25 : size.width * 0.25), y: anchor.y + 2)

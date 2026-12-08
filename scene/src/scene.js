@@ -1004,6 +1004,65 @@ if (params.has('oompha')) {   // (test: Oompha on his own, in the middle)
   bear.visible = alien.visible = false; oompha.visible = true; oompha.position.set(-0.45, 0, 0.3); oompha.scale.setScalar(1.4);
 }
 
+// ---------- Oompha's office: Thursday 10 December 2026, his annual performance review ----------
+// All day Oompha sits behind his CEO desk (Barry and Nom are nowhere to be seen). He mutters while he waits; a big button in
+// front of the desk says "I'm ready", and from then on each press moves the review on to the next line, ending with the
+// verdict and a burst of celebration. Test: ?ceo (&ceostep=n to jump to a line).
+const CEO_DAY = new Date(2026, 11, 10);
+const isCeoDay = (n) => params.has('ceo') || (n.getFullYear() === CEO_DAY.getFullYear() && n.getMonth() === CEO_DAY.getMonth() && n.getDate() === CEO_DAY.getDate());
+const CEO_WAIT = ['Oompha Corp. Please, take a seat.', 'Time is money. Mostly money.', 'I have reviewed the numbers. All of them.',
+  'Press the button when you are ready.', 'Oompha does not wait. Oompha is waiting.', 'Quarterly targets do not hit themselves.'];
+// the review itself (generic until the real one is added in Settings, which stays on the device: see window.setReview)
+let CEO_REVIEW = ['Good. Let us begin your annual performance review.', 'Agenda item one: results.', 'Oompha Corp had an excellent year.',
+  'Oompha has studied why. It was you.', 'Agenda item two: teamwork.', 'Puedco reports you are wonderful to look after.',
+  'Agenda item three: areas for development.', 'Oompha looked very hard.', 'Oompha found none.', 'Final rating…',
+  'EXCEEDS ALL EXPECTATIONS.', 'Bonus approved. Meeting adjourned.'];
+window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
+const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.45, 0, 0.2); ceo.visible = false;
+{
+  const wood = new THREE.MeshToonMaterial({ color: 0xa87048, gradientMap: TOON_BANDS.cel }), woodDark = new THREE.MeshToonMaterial({ color: 0x8a5736, gradientMap: TOON_BANDS.cel });
+  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; ceo.add(m); return m; };
+  box(1.5, 1.45, 0.18, new THREE.MeshToonMaterial({ color: 0x8a4f32, gradientMap: TOON_BANDS.cel }), 0, 1.25, -0.62);   // the big leather chair's back
+  box(2.7, 0.1, 1.05, wood, 0, 1.0, 0.25);                                     // desk top
+  box(2.6, 0.95, 0.08, woodDark, 0, 0.5, 0.72);                                 // front panel (hides his legs)
+  for (const sx of [-1, 1]) box(0.08, 0.95, 0.95, woodDark, sx * 1.27, 0.5, 0.25);
+  // nameplate: "Oompha / — CEO —" in gold
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
+  g.fillStyle = '#f2c75c'; g.fillRect(0, 0, 512, 160); g.strokeStyle = '#a8792a'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 150);
+  g.fillStyle = '#4a2f1a'; g.textAlign = 'center'; g.font = 'bold 78px ui-rounded, "SF Pro Rounded", system-ui, sans-serif'; g.fillText('Oompha', 256, 86);
+  g.font = 'bold 34px ui-rounded, system-ui, sans-serif'; g.fillText('— CEO —', 256, 136);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.28), new THREE.MeshBasicMaterial({ map: tex })); plate.position.set(0.25, 0.62, 0.77); ceo.add(plate);
+  // on the desk: a mug, a pen pot, a lamp, a little plant, a stack of books
+  const m = mug(0.13, 0.24, ceo); m.position.set(-0.85, 1.17, 0.45);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.2, 16), woodDark); pot.position.set(0.7, 1.15, 0.35); ceo.add(pot);
+  for (const [x, col] of [[-0.03, 0x4f6fb0], [0.03, 0xe8607a], [0, 0xf2b85a]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), new THREE.MeshToonMaterial({ color: col, gradientMap: TOON_BANDS.cel })); p.position.set(0.7 + x, 1.25, 0.35 + x); p.rotation.z = x * 4; ceo.add(p); }
+  const yellow = new THREE.MeshToonMaterial({ color: 0xf6c445, gradientMap: TOON_BANDS.cel });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 10), yellow); stem.position.set(1.05, 1.3, 0.0); ceo.add(stem);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 20), yellow); base.position.set(1.05, 1.07, 0.0); ceo.add(base);
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), yellow); shade.position.set(1.0, 1.55, 0.05); shade.rotation.z = 0.5; ceo.add(shade);
+  const potP = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 16), new THREE.MeshToonMaterial({ color: 0xe9e2d6, gradientMap: TOON_BANDS.cel })); potP.position.set(-1.1, 1.13, -0.1); ceo.add(potP);
+  const leaf = new THREE.MeshToonMaterial({ color: 0x5f9a3a, gradientMap: TOON_BANDS.cel });
+  for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), leaf); l.position.set(-1.1 + 0.09 * Math.cos(k * 2.3), 1.27 + k * 0.035, -0.1 + 0.09 * Math.sin(k * 2.3)); l.scale.set(1, 0.7, 1); ceo.add(l); }
+  for (const [i, col] of [[0, 0xe0884a], [1, 0x4f6fb0], [2, 0xf2b85a]].map(([i, c]) => [i, c])) box(0.42, 0.06, 0.3, new THREE.MeshToonMaterial({ color: col, gradientMap: TOON_BANDS.cel }), -0.55, 1.08 + i * 0.065, 0.2 - i * 0.01);
+}
+// the button in front of the desk: a little pedestal with a big round button and its label floating above
+const ceoButton = new THREE.Group(); ceo.add(ceoButton); ceoButton.position.set(1.45, 0, 1.4);
+{
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.32, 24), new THREE.MeshToonMaterial({ color: 0x4f6fb0, gradientMap: TOON_BANDS.cel })); ped.position.y = 0.16; ceoButton.add(ped);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), gloss(0xe23b3b, 0.2)); cap.position.y = 0.32; ceoButton.add(cap); ceoButton.userData.cap = cap;
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.6; ceoButton.add(hit); ceoButton.userData.hit = hit;   // (easy to click)
+}
+const ceoLabelTex = {};
+function ceoLabel(text) {
+  if (ceoLabelTex[text]) return ceoLabelTex[text];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 150; const g = c.getContext('2d');
+  g.fillStyle = '#fffaf2'; g.strokeStyle = '#4f6fb0'; g.lineWidth = 10; g.beginPath(); g.roundRect(8, 8, 496, 134, 60); g.fill(); g.stroke();
+  g.fillStyle = '#2d3f66'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 64px ui-rounded, "SF Pro Rounded", system-ui, sans-serif'; g.fillText(text, 256, 78);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return (ceoLabelTex[text] = tx);
+}
+const ceoLabelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: ceoLabel("I'm ready"), transparent: true, depthWrite: false })); ceoLabelSprite.scale.set(0.75, 0.22, 1); ceoLabelSprite.position.y = 0.62; ceoButton.add(ceoLabelSprite);
+
 // ---------- Nom's legs: a little skeleton, so he can get up on his feet ----------
 // All of Nom's sculpts (sipping, stretch, wave, strum) share one skeleton: a root bone for everything, and a bone for each leg
 // at the hip. How much a point follows its leg comes from the sculpt's own shapes: all leg towards the paw, all body away
@@ -2053,14 +2112,14 @@ function chatTexture(who, text) {
   for (const w of words) { const tryL = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(tryL).width > 540 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tryL; }
   const w = Math.min(600, Math.max(...lines.map(l => g.measureText(l).width)) + 70), h = 60 + lines.length * 56;
   const x0 = (640 - w) / 2, y0 = 10;
-  g.fillStyle = '#ffffff'; g.strokeStyle = who === 'B' ? '#c79a6e' : who === 'P' ? '#d9a3ab' : '#f08cb8'; g.lineWidth = 6;
+  g.fillStyle = '#ffffff'; g.strokeStyle = who === 'B' ? '#c79a6e' : who === 'P' ? '#d9a3ab' : who === 'O' ? '#4f6fb0' : '#f08cb8'; g.lineWidth = 6;
   g.beginPath(); g.roundRect(x0, y0, w, h, 40); g.fill(); g.stroke();
   // tail: down-left towards Nom, down-right towards Barry
   const tx = who === 'B' ? x0 + w - 70 : x0 + 90, dir = who === 'B' ? 1 : -1;
   g.beginPath(); g.moveTo(tx - 24, y0 + h - 3); g.lineTo(tx + dir * 48, y0 + h + 52); g.lineTo(tx + 24, y0 + h - 3); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(tx - 24, y0 + h); g.lineTo(tx + dir * 48, y0 + h + 52); g.lineTo(tx + 24, y0 + h); g.stroke();
   g.fillStyle = '#ffffff'; g.fillRect(tx - 21, y0 + h - 8, 42, 10);
-  g.fillStyle = who === 'B' ? '#5a3b22' : who === 'P' ? '#3a2a2c' : '#7a2453'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = who === 'B' ? '#5a3b22' : who === 'P' ? '#3a2a2c' : who === 'O' ? '#2d3f66' : '#7a2453'; g.textAlign = 'center'; g.textBaseline = 'middle';
   lines.forEach((l, i) => g.fillText(l, 320, y0 + 36 + 28 + i * 56 - (lines.length === 1 ? 6 : 0)));
   const tx2 = new THREE.CanvasTexture(c); tx2.colorSpace = THREE.SRGBColorSpace; tx2.anisotropy = 4;
   chatTex.set(key, tx2); return tx2;
@@ -2317,6 +2376,7 @@ window.pat = (x, y) => {
   camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
   raycaster.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, y / window.innerHeight * 2 - 1), camera);
   const shown = (o) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
+  if (ceo.visible && raycaster.intersectObject(ceoButton, true).length) { D.ceoNext = true; lastActivityMs = performance.now(); return true; }   // (the review's button)
   const hit = raycaster.intersectObjects([bear, alien, puedco], true).find(h => h.object.isMesh && shown(h.object) && !(h.object.material && h.object.material.transparent));
   if (!hit) return false;
   let who = 'B';
@@ -2360,7 +2420,7 @@ window.wearCostume = (name) => { costumeAsked = { name: COSTUME[name] ? name : n
 window.birthdayThanks = () => { D.pendingThanks = true; lastActivityMs = performance.now(); };
 window.setBirthdayDay = (on) => { D.hats = !!on; };
 function wantsSleep() {
-  if (MUSIC.on) return false;
+  if (MUSIC.on || isCeoDay(today())) return false;
   if (params.has('sleep')) return true;
   if (params.has('preview') || params.has('rest')) return false;
   if (D.napUntil > performance.now()) return true;           // a nap, when asked for one
@@ -2552,6 +2612,14 @@ function direct(t) {
       }
       if (!chat && !params.has('chat') && !params.has('surprise')) { if (D.chat.conv.then) window.doActivity(D.chat.conv.then); D.chat = null; }
     }
+  }
+  if (isCeoDay(today())) {   // Oompha's office: his lines, held until the button is pressed
+    D.chat = null; chat = null; D.pendingTalk = null;
+    if (D.ceoStep == null) { D.ceoStep = params.has('ceostep') ? +params.get('ceostep') : -1; D.ceoLineAt = t; }
+    if (D.ceoNext) { D.ceoNext = false; if (D.ceoStep < CEO_REVIEW.length - 1) { D.ceoStep++; D.ceoLineAt = t; if (D.ceoStep === CEO_REVIEW.length - 2) D.ceoEndAt = t; } }
+    const waiting = D.ceoStep < 0, k = Math.floor((t - D.ceoLineAt) / 10);
+    const text = waiting ? (((t - D.ceoLineAt) % 10) < 6.5 ? CEO_WAIT[k % CEO_WAIT.length] : '') : CEO_REVIEW[D.ceoStep];
+    if (text) chat = { who: 'O', text, bFace: 'normal', nFace: 'normal', lineT: waiting ? (t - D.ceoLineAt) % 10 : t - D.ceoLineAt, len: waiting ? 6.5 : 1e9, fx: null, line: 0 };
   }
 
   // presents: Barry's box opens at 2.5 s (a scarf!), Nom's at 5.5 s (a Santa hat for Greg, who comes out to wear it)
@@ -2757,7 +2825,8 @@ function pose(t) {
     if (lineKey) {
       bearBody.updateMatrixWorld(true); alienBody.updateMatrixWorld(true); camera.updateMatrixWorld();
       puedco.updateMatrixWorld(true);
-      const head = W.chat.who === 'B' ? bearBody.localToWorld(_eyePos.set(-0.35, 2.7, 0.4)) : W.chat.who === 'P' ? puedcoBody.localToWorld(_eyePos.set(-0.2, 1.95, 0.2))
+      oompha.updateMatrixWorld(true);
+      const head = W.chat.who === 'O' ? oomphaBody.localToWorld(_eyePos.set(0.25, 1.85, 0.3)) : W.chat.who === 'B' ? bearBody.localToWorld(_eyePos.set(-0.35, 2.7, 0.4)) : W.chat.who === 'P' ? puedcoBody.localToWorld(_eyePos.set(-0.2, 1.95, 0.2))
                  : alienBody.localToWorld(_eyePos.set(0.1, window.__WEB ? 2.6 : 1.62, 0.3));   // (web: above his ears, clear of Barry)
       head.project(camera);
       native.postMessage({ show: true, who: W.chat.who, text: W.chat.text,
@@ -2770,7 +2839,7 @@ function pose(t) {
     chatBubble.material.map = chatTexture(c.who, c.text); chatBubble.material.opacity = a;
     const sz = 1.0 * (0.85 + 0.15 * smooth(c.lineT / 0.25));
     chatBubble.scale.set(1.7 * sz, 1.7 * sz * 300 / 640, 1);
-    chatBubble.position.set(c.who === 'P' ? 1.05 : -1.35, c.who === 'P' ? 1.75 : 2.42, 1.6);
+    chatBubble.position.set(c.who === 'P' ? 1.05 : c.who === 'O' ? 0.55 : -1.35, c.who === 'P' ? 1.75 : c.who === 'O' ? 2.55 : 2.42, 1.6);
   } else chatBubble.visible = false;
   // a speech bubble with the picture he's describing
   const bub = W.reading ? smooth(Math.min((W.pageT - 0.9) / 0.4, (4.3 - W.pageT) / 0.4)) : 0;
@@ -2850,7 +2919,7 @@ function pose(t) {
   });
   // New Year fireworks
   fireworks.forEach((f, i) => {
-    f.visible = W.midnight;
+    f.visible = W.midnight || (ceo.visible && D.ceoEndAt != null && t - D.ceoEndAt < 12);   // (and for Oompha's verdict)
     if (!f.visible) return;
     const burst = Math.floor(i / 16), period = 2.4, phase = (t + burst * 0.8) % period, n = Math.floor((t + burst * 0.8) / period);
     const r = (k) => { const x = Math.sin((n * 7 + burst) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -3244,13 +3313,30 @@ function pose(t) {
   else if (mood === 'giggle' || mood === 'sleepy' || afterSip || us > 0.3 || params.get('expr') === 'content') setMouth('smile');
   else setMouth('open');
 }
+// Thursday 10 December: the office replaces the usual scene
+function ceoPose(t) {
+  const on = isCeoDay(today()); ceo.visible = on;
+  if (!on) return;
+  for (const o of [bear, alien, puedco, tree, tv, lamp, pumpkin, ...gifts]) o.visible = false;
+  if (oompha.parent !== ceo) { ceo.add(oompha); oompha.position.set(0, 0.58, -0.2); oompha.scale.setScalar(1.12); oompha.rotation.set(0, 0, 0); }
+  oompha.visible = true;
+  const since = t - (D.ceoLineAt || 0), talking = D.ceoStep >= 0 && since < 1.2, cheer = D.ceoEndAt != null && t - D.ceoEndAt < 6 ? Math.sin(Math.PI * Math.min(1, (t - D.ceoEndAt) / 6)) : 0;
+  oomphaBody.scale.set(1, 1 + 0.012 * Math.sin(t * 1.8), 1);                       // (breathing)
+  oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6) + (talking ? 0.06 * Math.sin(since * 9) * (1.2 - since) : 0), 0.08 * Math.sin(t * 0.37), 0);   // (a CEO's slow survey of the room; a firm nod on each point)
+  oompha.position.y = 0.58 + 0.12 * cheer * Math.abs(Math.sin(t * 8));             // (bouncing for the verdict)
+  const label = D.ceoStep < 0 ? "I'm ready" : D.ceoStep >= CEO_REVIEW.length - 1 ? '' : 'Continue ▸';
+  ceoButton.visible = !!label;
+  if (label) ceoLabelSprite.material.map = ceoLabel(label);
+  ceoLabelSprite.position.y = 0.62 + 0.03 * Math.sin(t * 3);
+  ceoButton.userData.cap.position.y = 0.32 - (D.ceoNext ? 0.03 : 0);
+}
 
 // ?solo&turn=<degrees> shows the bear on his own, turned, for checking him against the turnaround sheet
 if (params.has('soloalien')) { bear.visible = false; alien.position.set(-0.45, 0, 0); alien.scale.setScalar(1.2); alien.rotation.y = THREE.MathUtils.degToRad(+params.get('turn') || 0); if (params.has('nomug')) alienMug.visible = false; }
 if (params.has('greg')) { bear.visible = false; alien.visible = false; scene.add(croc); croc.position.set(-0.4, 1.0, 0.8); croc.scale.setScalar(1.75); croc.rotation.y = -0.3; }   // Greg on his own
 if (params.has('solo')) { if (params.has('nomug')) bearMug.visible = false; alien.visible = false; bear.position.x = -0.45; bear.rotation.y = THREE.MathUtils.degToRad(+params.get('turn') || 0); }
 const outline = STYLE === 'toon' ? new OutlineEffect(renderer, { defaultThickness: 0.0045, defaultColor: [0.16, 0.11, 0.08] }) : null;
-function renderAt(t) { pose(t); (outline || renderer).render(scene, camera); }
+function renderAt(t) { pose(t); ceoPose(t); (outline || renderer).render(scene, camera); }
 window.renderAt = renderAt;
 window.__params = params;   // (for test stills)
 window.__pose = pose; window.__D = D; window.__dbg = { bearScarf, nomScarf, scene };       // (for stepping through time in tests without drawing)
