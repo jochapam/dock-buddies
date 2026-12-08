@@ -1029,7 +1029,7 @@ let CEO_REVIEW = [
   'Of the Intern Department. Of the Intern Division. Mikey is still an intern.',
   'You lifted the whole team. Trunk and all.',
   'Agenda item three: customer satisfaction. Oompha means your students.',
-  'Oompha commissioned a survey. The results were… unusual.',
+  'Oompha\'s tusk force did a survey. The results were… unusual.',
   'Your students do not like you.',
   'They looooove you.',
   'When they moved to another class, they complained. Loudly.',
