@@ -2632,7 +2632,8 @@ function direct(t) {
   let act = null, actT = Infinity;
   if (params.has('act')) { act = params.get('act'); actT = +(params.get('at') || 0); }
   else {
-    if (D.pendingAct) { D.act = D.pendingAct; D.actStart = t; D.pendingAct = null; }
+    if (ceoOn()) { D.act = D.pendingAct = null; D.pendingVisit = false; }   // (nothing goes on behind Oompha's office: no story, movie or visit)
+    else if (D.pendingAct) { D.act = D.pendingAct; D.actStart = t; D.pendingAct = null; }
     else if (!params.has('preview') && !params.has('rest') && D.sleep < 0.01 && bdayT === Infinity && wakeT > 8 && !MUSIC.on) {
       const a = lastStart(t, ACT_TIMES);
       if (a.since < 0.1 && D.act === null) {
@@ -3016,7 +3017,7 @@ function pose(t) {
     chatBubble.material.map = chatTexture(c.who, c.text); chatBubble.material.opacity = a;
     const sz = 1.0 * (0.85 + 0.15 * smooth(c.lineT / 0.25));
     chatBubble.scale.set(1.7 * sz, 1.7 * sz * 300 / 640, 1);
-    chatBubble.position.set(c.who === 'P' ? 1.05 : c.who === 'O' ? 0.55 : -1.35, c.who === 'P' ? 1.75 : c.who === 'O' ? 2.55 : 2.42, 1.6);
+    chatBubble.position.set(c.who === 'P' ? 1.05 : c.who === 'O' ? 0.55 + camera.position.x - CAM_POS.x : -1.35, c.who === 'P' ? 1.75 : c.who === 'O' ? 2.55 : 2.42, 1.6);
   } else chatBubble.visible = false;
   // a speech bubble with the picture he's describing
   const bub = W.reading ? smooth(Math.min((W.pageT - 0.9) / 0.4, (4.3 - W.pageT) / 0.4)) : 0;
