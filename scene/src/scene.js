@@ -1103,9 +1103,9 @@ const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(0.02 + CEO_OFF, 
   const toon = (c) => new THREE.MeshToonMaterial({ color: c, gradientMap: TOON_BANDS.cel });
   const wood = toon(0x7a3b24), woodDark = toon(0x5c2a18), leather = toon(0x2f6a4c), brass = gloss(0xd9a84a, 0.3), chairM = toon(0x6e2629);
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; ceo.add(m); return m; };
-  box(1.5, 1.5, 0.18, chairM, 0, 1.28, -0.62);                                  // the big leather chair's back
-  box(1.62, 0.16, 0.24, chairM, 0, 2.02, -0.62);                                // (its rolled top)
-  for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), woodDark); b.position.set(-0.54 + k * 0.36 + (r % 2) * 0.18, 1.55 + r * 0.17, -0.52); if (Math.abs(b.position.x) < 0.7) ceo.add(b); }   // (tufting buttons)
+  box(1.6, 1.5, 0.18, chairM, 0, 1.28, -0.9);                                  // the big leather chair's back
+  box(1.72, 0.16, 0.24, chairM, 0, 2.02, -0.9);                                // (its rolled top)
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), woodDark); b.position.set(-0.54 + k * 0.36 + (r % 2) * 0.18, 1.55 + r * 0.17, -0.8); if (Math.abs(b.position.x) < 0.7) ceo.add(b); }   // (tufting buttons)
   box(2.76, 0.1, 1.08, wood, 0, 1.0, 0.25);                                     // desk top
   box(2.3, 0.012, 0.72, leather, 0, 1.055, 0.25);                                // green leather writing surface
   box(2.74, 0.03, 0.03, brass, 0, 1.0, 0.79);                                    // brass edge along the front
@@ -1183,15 +1183,15 @@ function drawSlide(step) {
     text('OOMPHA CORP', W / 2, 120, 34, gold); text('Annual', W / 2, 205, 64, '#fff'); text('Performance Review', W / 2, 275, 52, '#fff');
     peanut(W / 2, 370, 1.2); text(name === 'waiting' ? 'Press the button to begin' : 'Strictly confidential', W / 2, 445, 24, '#c9d4ee', 'center', '600');
   } else if (name === 'results') {
-    title('1. Results'); text('Profits (in peanuts)', 100, 130, 32, navy, 'left');
-    // stacks of peanuts, up every quarter; Q4 goes right off the chart (peanuts are good news, whatever Oompha's face says)
-    [2, 3, 5, 9].forEach((n, i) => { const x = 150 + i * 115;
-      for (let k = 0; k < n; k++) { const y = 380 - k * 36; if (y < 112) break; g.save(); g.translate(x, y); g.rotate(k % 2 ? 0.35 : -0.35); peanut(0, 0, 0.5); g.restore(); }
-      text(['Q1', 'Q2', 'Q3', 'Q4'][i], x, 430, 30); });
-    g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(90, 160); g.lineTo(90, 402); g.lineTo(590, 402); g.stroke();
-    text('Off the', 516, 128, 26, green, 'left'); text('chart! ↑', 516, 158, 26, green, 'left');
-    if (reached(/studied why/i, step)) { g.fillStyle = gold; g.beginPath(); g.roundRect(310, 160, 124, 60, 14); g.fill(); text('YOU', 372, 191, 38, '#fff');
-      g.strokeStyle = gold; g.lineWidth = 6; g.beginPath(); g.moveTo(432, 190); g.lineTo(470, 190); g.moveTo(458, 178); g.lineTo(472, 190); g.lineTo(458, 202); g.stroke(); }
+    title('1. Results'); text('Peanuts.', 40, 140, 40, navy, 'left');
+    // one big pile of peanuts (good news, whatever Oompha's face says)
+    let k = 0;
+    for (let row = 0; row < 10; row++) for (let i = 0; i < 12 - row; i++, k++) {
+      const x = 345 + (i - (11 - row) / 2) * 33 + 5 * Math.sin(k * 2.7), y = 412 - row * 25 + 3 * Math.cos(k * 1.9);
+      g.save(); g.translate(x, y); g.rotate(1.2 * Math.sin(k * 4.1)); peanut(0, 0, 0.55); g.restore();
+    }
+    if (reached(/studied why/i, step)) { g.fillStyle = gold; g.beginPath(); g.roundRect(40, 220, 124, 60, 14); g.fill(); text('YOU', 102, 251, 38, '#fff');
+      g.strokeStyle = gold; g.lineWidth = 6; g.beginPath(); g.moveTo(168, 250); g.lineTo(196, 250); g.moveTo(184, 238); g.lineTo(198, 250); g.lineTo(184, 262); g.stroke(); }
   } else if (name === 'team') {
     title('2. Teamwork'); const box = (t, x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, 60, 14); g.fill(); text(t, x, y, 30, '#fff'); };
     g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, 170); g.lineTo(W / 2, 220); g.moveTo(W / 2, 280); g.lineTo(W / 2, 310); g.moveTo(170, 310); g.lineTo(470, 310); g.moveTo(170, 310); g.lineTo(170, 340); g.moveTo(470, 310); g.lineTo(470, 340); g.stroke();
