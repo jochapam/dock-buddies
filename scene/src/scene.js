@@ -1051,7 +1051,7 @@ let CEO_REVIEW = [
   'Your bonus: Oompha Corp will agree to a 5% discount on one boba in a milk tea.',
   'One boba. Not the drink. Do not get greedy.',
   'Oompha Corp made peanuts. Lots and lots of peanuts.',
-  'This meeting is adjourned. Oompha is very proud. Do not tell anyone.'];
+  'An acceptable result. You can consider yourself lucky and continue being an employee of Oompha.'];
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
 window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
