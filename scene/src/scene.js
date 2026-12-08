@@ -1143,12 +1143,15 @@ function drawSlide(step) {
     text('OOMPHA CORP', W / 2, 120, 34, gold); text('Annual', W / 2, 205, 64, '#fff'); text('Performance Review', W / 2, 275, 52, '#fff');
     peanut(W / 2, 370, 1.2); text(name === 'waiting' ? 'Press the button to begin' : 'Strictly confidential', W / 2, 445, 24, '#c9d4ee', 'center', '600');
   } else if (name === 'results') {
-    title('1. Results'); text('Profits (in peanuts)', W / 2, 130, 26, navy);
-    const bars = [70, 95, 120, reached(/concerning/i, step) ? 40 : 150];
-    bars.forEach((h, i) => { const x = 110 + i * 120; g.fillStyle = i === 3 && h < 60 ? red : green; g.fillRect(x, 400 - h * 1.6, 80, h * 1.6); text(['Q1', 'Q2', 'Q3', 'Q4'][i], x + 40, 425, 22); });
+    title('1. Results'); text('Profits (in peanuts)', 250, 130, 26, navy);
+    // stacks of peanuts, up every quarter; Q4 goes right off the chart (peanuts are good news, whatever Oompha's face says)
+    [2, 3, 5, 9].forEach((n, i) => { const x = 150 + i * 115;
+      for (let k = 0; k < n; k++) { const y = 380 - k * 36; if (y < 112) break; g.save(); g.translate(x, y); g.rotate(k % 2 ? 0.35 : -0.35); peanut(0, 0, 0.5); g.restore(); }
+      text(['Q1', 'Q2', 'Q3', 'Q4'][i], x, 425, 22); });
     g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(90, 160); g.lineTo(90, 402); g.lineTo(590, 402); g.stroke();
-    if (reached(/concerning/i, step)) text('CONCERNING', 470, 190, 30, red);
-    if (reached(/studied why/i, step)) { g.strokeStyle = red; g.lineWidth = 6; g.beginPath(); g.ellipse(510, 340, 80, 70, 0, 0, Math.PI * 2); g.stroke(); }
+    text('↑ off', 522, 130, 22, green, 'left'); text('the chart', 522, 156, 22, green, 'left');
+    if (reached(/studied why/i, step)) { g.fillStyle = gold; g.beginPath(); g.roundRect(330, 165, 100, 50, 12); g.fill(); text('YOU', 380, 191, 28, '#fff');
+      g.strokeStyle = gold; g.lineWidth = 6; g.beginPath(); g.moveTo(432, 190); g.lineTo(470, 190); g.moveTo(458, 178); g.lineTo(472, 190); g.lineTo(458, 202); g.stroke(); }
   } else if (name === 'team') {
     title('2. Teamwork'); const box = (t, x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, 60, 14); g.fill(); text(t, x, y, 24, '#fff'); };
     g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, 170); g.lineTo(W / 2, 220); g.moveTo(W / 2, 280); g.lineTo(W / 2, 310); g.moveTo(170, 310); g.lineTo(470, 310); g.moveTo(170, 310); g.lineTo(170, 340); g.moveTo(470, 310); g.lineTo(470, 340); g.stroke();
