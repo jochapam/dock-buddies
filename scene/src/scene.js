@@ -1026,7 +1026,7 @@ let CEO_REVIEW = [
   'Request denied. Oompha is a businessman.',
   'We work for peanuts, but not that many.',
   'Under your mentorship, Mikey has grown. Mikey is now Senior Executive Vice President of Junior Internships.',
-  'Of the Intern Department. Of the Intern Division. Mikey is still an intern. Mikey is a rabbit.',
+  'Of the Intern Department. Of the Intern Division. Mikey is still an intern.',
   'You lifted the whole team. Trunk and all.',
   'Agenda item three: customer satisfaction. Oompha means your students.',
   'Oompha commissioned a survey. The results were… unusual.',
