@@ -1093,10 +1093,10 @@ const CEO_OFF = -5, CEO_PAN = 3.5, CEO_DONE_KEY = 'buddies.ceoDone';
 const ceoDayKey = () => { const n = today(); return `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`; };
 const ceoDoneToday = () => { try { return !params.has('ceo') && localStorage.getItem(CEO_DONE_KEY) === ceoDayKey(); } catch (e) { return false; } };
 const ceoOn = () => isCeoDay(today()) && !D.ceoGone && !ceoDoneToday();
-const CEO_AFTER = { lines: [['N', 'Is he gone?', 'normal', 'o'], ['B', 'Barry thinks he is gone.', 'normal', 'curious'],
-  ['N', 'We heard everything!', 'happy', 'happy'], ['B', 'Barry was not on a trunk call.', 'normal', 'curious'],
-  ['B', 'Barry was behind the door.', 'normal', 'giggle'],
-  ['B', 'Barry is very proud of you.', 'happy', 'happy'], ['N', 'Me too!! Peanuts for everyone!', 'happy', 'giggle']] };
+const CEO_AFTER = { lines: [['B', 'Barry and Nom are back.', 'happy', 'happy'], ['B', 'Barry went out for cookies.', 'normal', 'normal'],
+  ['B', 'Not because of Oompha.', 'normal', 'normal'], ['B', 'Barry was not scared.', 'normal', 'curious'], ['N', 'I was.', 'normal', 'o'],
+  ['N', 'But Greg heard it was a great review!', 'normal', 'happy'], ['B', 'Congratulations on your excellent performance.', 'happy', 'happy'],
+  ['B', 'Barry is very proud of you.', 'happy', 'giggle']] };
 const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(0.02 + CEO_OFF, 0, 0.2); ceo.scale.setScalar(0.85); ceo.visible = false;   // (sized so desk, easel and button all fit the window)
 {
   // a proper executive desk: dark mahogany, a green leather top, brass trim, panelled front, plinth; a tufted oxblood chair
