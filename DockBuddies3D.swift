@@ -148,6 +148,7 @@ final class SettingsModel: ObservableObject {
     @Published var birthdayLength: Int { didSet { save() } }
     @Published var title: String { didSet { save() } }
     @Published var message: String { didSet { save() } }
+    @Published var review: String { didSet { save() } }   // (Oompha's performance review: private, on this Mac only)
     @Published var thanked: Bool
     @Published var openAtLogin: Bool { didSet { if openAtLogin != oldValue { setOpenAtLogin(openAtLogin) } } }
     @Published var loginNote = ""
@@ -200,6 +201,7 @@ final class SettingsModel: ObservableObject {
         title = d.string(forKey: Birthday.titleKey) ?? Birthday.defaultTitle
         message = d.string(forKey: Birthday.messageKey) ?? Birthday.defaultMessage
         thanked = d.bool(forKey: Birthday.thanksKey)
+        review = d.string(forKey: AppDelegate.reviewKey) ?? ""
         if #available(macOS 13.0, *) { openAtLogin = SMAppService.mainApp.status == .enabled } else { openAtLogin = false }
         screenID = AppDelegate.displayID(app.targetScreen())
         onDock = d.bool(forKey: AppDelegate.onDockKey)
@@ -220,6 +222,7 @@ final class SettingsModel: ObservableObject {
         d.set(title, forKey: Birthday.titleKey)
         d.set(message, forKey: Birthday.messageKey)
         d.set(true, forKey: Birthday.setUpKey)
+        d.set(review, forKey: AppDelegate.reviewKey)
         app?.checkBirthday()
     }
 
@@ -342,6 +345,19 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     Toggle("Sit at Dock height (when they're over the Dock)", isOn: $model.onDock)
                     Text("They start in the bottom-right corner. You can also drag them along, or onto another screen, with ☕ > Move with Mouse.")
+                        .font(.caption).foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(8)
+            }
+
+            GroupBox(label: Text("Oompha's performance review").font(.headline)) {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextEditor(text: $model.review)
+                        .font(.body)
+                        .frame(height: 110)
+                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+                    Text("One line per speech bubble; each press of the button shows the next. Stays on this Mac only. Leave empty for the standard review.")
                         .font(.caption).foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -918,7 +934,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         return b.days.contains { $0.month == c.month && $0.day == c.day }
     }
 
+    /// Oompha's review (private, from Settings): one line per bubble, handed to the scene.
+    static let reviewKey = "ceoReview"
+    func sendReview() {
+        let lines = (UserDefaults.standard.string(forKey: AppDelegate.reviewKey) ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !lines.isEmpty, let data = try? JSONSerialization.data(withJSONObject: lines), let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.setReview && window.setReview(\(json))", completionHandler: nil)
+    }
+
     @objc func checkBirthday() {
+        sendReview()
         let today = isBirthdayToday()
         if today != hatsOn {                                   // party hats all day on the birthday dates
             hatsOn = today

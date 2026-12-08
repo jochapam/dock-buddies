@@ -30,6 +30,13 @@
   canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') window.setMouse(e.clientX, innerHeight - e.clientY); });
   document.addEventListener('gesturestart', (e) => e.preventDefault());   // no pinch zoom on iOS
 
+  // Oompha's review, for testing on the phone (only with ?ceo in the address): one line per bubble, kept on this device
+  if (new URLSearchParams(location.search).has('ceo')) {
+    const box = $('#ceoBox'), ta = $('#ceoReview'); box.hidden = false; ta.value = store.get('ceoReview', '');
+    const apply = () => { const lines = ta.value.split('\n').map(l => l.trim()).filter(Boolean); store.set('ceoReview', ta.value); if (lines.length) window.setReview(lines); };
+    ta.addEventListener('change', apply); apply();
+  }
+
   // the ☕ menu
   const sheet = $('#sheet');
   const openSheet = () => { const f = sheet.querySelector('[data-act="visit"]'); if (f) f.hidden = !(window.friendReady && window.friendReady()); sheet.classList.add('open'); }, closeSheet = () => { saveChat(); document.activeElement && document.activeElement.blur(); sheet.classList.remove('open'); };

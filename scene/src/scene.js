@@ -974,7 +974,6 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
     const b = body(x, y, z), a = min2(arms, x, y, z), rib = Math.min(collar(x, y, z), hem(x, y, z)) + (trunk(x, y, z) < 0.03 ? 1 : 0);
     let c = cBody.clone();
     if (tail(x, y, z) < 0.02 || (min2(feet, x, y, z) < 0.02 && z > 0.45)) c = cCream.clone();   // (pom-pom tail, pale soles)
-    if (trunk(x, y, z) < 0.015 && y < 0.95) c.lerp(cPale, 0.5);                                // (paler towards the tip)
     const knit = Math.max(smooth01((0.02 - rib) / 0.015), (a < b ? sleeve(x, y, z) : vestBody(x, y, z)) * smooth01((trunk(x, y, z) - 0.03) / 0.02))
                * smooth01((min2(feet, x, y, z) - 0.01) / 0.02);
     const stripe = Math.abs(y - 0.58) < 0.045 || Math.abs(y - 0.8) < 0.045;                    // (two cream bands round the blue)
@@ -1017,6 +1016,8 @@ let CEO_REVIEW = ['Good. Let us begin your annual performance review.', 'Agenda 
   'Oompha has studied why. It was you.', 'Agenda item two: teamwork.', 'Puedco reports you are wonderful to look after.',
   'Agenda item three: areas for development.', 'Oompha looked very hard.', 'Oompha found none.', 'Final rating…',
   'EXCEEDS ALL EXPECTATIONS.', 'Bonus approved. Meeting adjourned.'];
+// the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
+const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
 window.setReview = (lines) => { if (Array.isArray(lines) && lines.length) CEO_REVIEW = lines.map(String); };
 const ceo = new THREE.Group(); scene.add(ceo); ceo.position.set(-0.45, 0, 0.2); ceo.visible = false;
 {
@@ -2616,7 +2617,7 @@ function direct(t) {
   if (isCeoDay(today())) {   // Oompha's office: his lines, held until the button is pressed
     D.chat = null; chat = null; D.pendingTalk = null;
     if (D.ceoStep == null) { D.ceoStep = params.has('ceostep') ? +params.get('ceostep') : -1; D.ceoLineAt = t; }
-    if (D.ceoNext) { D.ceoNext = false; if (D.ceoStep < CEO_REVIEW.length - 1) { D.ceoStep++; D.ceoLineAt = t; if (D.ceoStep === CEO_REVIEW.length - 2) D.ceoEndAt = t; } }
+    if (D.ceoNext) { D.ceoNext = false; if (D.ceoStep < CEO_REVIEW.length - 1) { D.ceoStep++; D.ceoLineAt = t; if (D.ceoStep === ceoVerdictStep()) D.ceoEndAt = t; } }
     const waiting = D.ceoStep < 0, k = Math.floor((t - D.ceoLineAt) / 10);
     const text = waiting ? (((t - D.ceoLineAt) % 10) < 6.5 ? CEO_WAIT[k % CEO_WAIT.length] : '') : CEO_REVIEW[D.ceoStep];
     if (text) chat = { who: 'O', text, bFace: 'normal', nFace: 'normal', lineT: waiting ? (t - D.ceoLineAt) % 10 : t - D.ceoLineAt, len: waiting ? 6.5 : 1e9, fx: null, line: 0 };
