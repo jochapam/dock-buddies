@@ -1049,8 +1049,7 @@ let CEO_REVIEW = [
   'Final rating…',
   'EXCEEDS ALL EXPECTATIONS.',
   'Your bonus: Oompha Corp will agree to a 5% discount on one boba in a milk tea.',
-  'Peanuts. Lots and lots of peanuts. Exactly how Oompha likes it.',
-  'And a promotion. You are now Vice President of Oompha Corp.',
+  'Oompha Corp made peanuts. Lots and lots of peanuts.',
   'This meeting is adjourned. Oompha is very proud. Do not tell anyone.'];
 // the celebration goes off on the verdict: the line that says it "exceeds" (or, failing that, the last line)
 const ceoVerdictStep = () => { const i = CEO_REVIEW.findIndex(l => /exceed/i.test(l)); return i >= 0 ? i : CEO_REVIEW.length - 1; };
