@@ -1190,8 +1190,6 @@ function drawSlide(step) {
       const x = 345 + (i - (11 - row) / 2) * 33 + 5 * Math.sin(k * 2.7), y = 412 - row * 25 + 3 * Math.cos(k * 1.9);
       g.save(); g.translate(x, y); g.rotate(1.2 * Math.sin(k * 4.1)); peanut(0, 0, 0.55); g.restore();
     }
-    if (reached(/studied why/i, step)) { g.fillStyle = gold; g.beginPath(); g.roundRect(40, 220, 124, 60, 14); g.fill(); text('YOU', 102, 251, 38, '#fff');
-      g.strokeStyle = gold; g.lineWidth = 6; g.beginPath(); g.moveTo(168, 250); g.lineTo(196, 250); g.moveTo(184, 238); g.lineTo(198, 250); g.lineTo(184, 262); g.stroke(); }
   } else if (name === 'team') {
     title('2. Teamwork'); const box = (t, x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, 60, 14); g.fill(); text(t, x, y, 30, '#fff'); };
     g.strokeStyle = navy; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, 170); g.lineTo(W / 2, 220); g.moveTo(W / 2, 280); g.lineTo(W / 2, 310); g.moveTo(170, 310); g.lineTo(470, 310); g.moveTo(170, 310); g.lineTo(170, 340); g.moveTo(470, 310); g.lineTo(470, 340); g.stroke();
