@@ -1030,6 +1030,108 @@ if (params.has('oompha')) {   // (test: Oompha on his own, in the middle)
   bear.visible = alien.visible = false; oompha.visible = true; oompha.position.set(-0.45, 0, 0.3); oompha.scale.setScalar(1.4);
 }
 
+// =====================================================================
+// The Vampire Nativity: four little crocheted nativity figures with white paper fangs taped over their mouths
+// (from the user's photos): Mary (pink hood), Joseph (green robe, headband, staff), an angel (halo) and the baby
+// in the manger. A running joke at home: they get hidden around the house to surprise each other. Sculpted after Oompha.
+// Test them all in a row: ?vamps
+// =====================================================================
+const VAMP_COLS = { skin: 0xf4dfb6, pink: 0xf2a9c3, hairLight: 0xb08a68, green: 0x6fbf8e, ginger: 0xc0703a, beard: 0x8a5230,
+                    staff: 0x4a2a18, white: 0xf5f1e6, hairBrown: 0x8c6a4c, swaddle: 0xd9a93f, manger: 0x8a4a35 };
+/** Two paper fangs under a strip of sticky tape, on a head (centre c, radius r), pointing down from the mouth. */
+function vampFangs(g, c, r, { y = -0.035, w = 0.03, h = 0.07, gap = 0.032, tilt = 0.12 } = {}) {
+  const paper = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_BANDS.cel, side: THREE.DoubleSide });
+  const fz = c[2] + Math.sqrt(Math.max(0, r * r - (c[1] + y - c[1]) ** 2 - (gap / 2) ** 2)) + 0.004;
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(s * w * 0.15, -h); sh.lineTo(-w / 2, 0);
+    const f = new THREE.Mesh(new THREE.ShapeGeometry(sh), paper);
+    f.position.set(c[0] + s * gap / 2, c[1] + y + 0.012, fz); f.rotation.set(-0.15, s * 0.25, s * tilt); g.add(f);   // (a little crooked, like real paper)
+  }
+  // the tape: a translucent strip round the lower face
+  const tape = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.045, 24, 1, true, -0.75, 1.5),
+                              new THREE.MeshBasicMaterial({ color: 0xf6f2e8, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
+  tape.position.set(c[0], c[1] + y + 0.008, c[2]); g.add(tape);
+}
+function vampEyes(g, c, r, { y = 0.02, gap = 0.1 } = {}) {
+  for (const s of [-1, 1]) { const ex = s * gap / 2, ey = y; solid(M.black, [c[0] + ex, c[1] + ey, c[2] + Math.sqrt(r * r - ex * ex - ey * ey) - 0.004], [0.02, 0.022, 0.014], g); }
+}
+const vampSculpt = (g, parts, bounds) => {   // parts: [[sdf, colour or (x,y,z)=>colour]], unioned softly; each point painted by its nearest part
+  const sdf = (x, y, z) => { let d = 1e9; for (const [f] of parts) d = S.smin(d, f(x, y, z), 0.015); return d; };
+  const paint = (x, y, z) => { let best = 1e9, col = 0xffffff; for (const [f, c] of parts) { const d = f(x, y, z); if (d < best) { best = d; col = c; } }
+    const cc = new THREE.Color(typeof col === 'function' ? col(x, y, z) : col); cc.multiplyScalar(0.75 + 0.25 * smooth01(y / 0.12)); return [cc.r, cc.g, cc.b]; };
+  const m = new THREE.Mesh(S.sculpt(sdf, bounds, 0.008, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0xf2a9c3));
+  m.castShadow = m.receiveShadow = true; g.add(m); return m;
+};
+const vU = (f, h, k) => (x, y, z) => S.smin(f(x, y, z), h(x, y, z), k);   // (soft union of two shapes)
+const flatBottom = (f) => (x, y, z) => Math.max(f(x, y, z), -y);
+const faceOval = (c, rx, ry) => (x, y, z) => z > c[2] && ((x - c[0]) / rx) ** 2 + ((y - c[1]) / ry) ** 2 < 1;   // (looking from the front)
+const vamps = {};
+{ // Mary: pink robe and hood, light brown hair framing her face
+  const g = new THREE.Group(), C = VAMP_COLS, head = [0, 0.53, 0.02], R = 0.165;
+  const body = flatBottom(S.ellipsoid([0, 0.2, 0], [0.18, 0.25, 0.16]));
+  const face = faceOval([0, 0.52, 0], 0.105, 0.12);
+  const hd = S.ellipsoid(head, [R, R, R]);
+  const hoodS = vU(S.ellipsoid([0, 0.55, -0.01], [0.19, 0.195, 0.18]), S.ellipsoid([0, 0.38, -0.06], [0.2, 0.18, 0.13]), 0.05);
+  const cut = S.ellipsoid([0, 0.52, 0.19], [0.14, 0.165, 0.14]);
+  const hood = (x, y, z) => Math.max(hoodS(x, y, z), -cut(x, y, z));
+  const arms = [-1, 1].map(s => S.roundCone([s * 0.14, 0.34, 0.03], [s * 0.2, 0.2, 0.1], 0.045, 0.055));
+  const hands = [-1, 1].map(s => S.ellipsoid([s * 0.21, 0.165, 0.13], [0.03, 0.03, 0.03]));
+  vampSculpt(g, [[body, C.pink], [hood, C.pink], [hd, (x, y, z) => face(x, y, z) ? C.skin : C.hairLight], ...arms.map(a => [a, C.pink]), ...hands.map(h => [h, C.skin])],
+             [[-0.3, -0.02, -0.25], [0.3, 0.72, 0.25]]);
+  vampEyes(g, head, R, { y: 0.025, gap: 0.1 }); vampFangs(g, head, R, { y: -0.045 });
+  vamps.mary = g;
+}
+{ // Joseph: green robe, ginger hair falling to his shoulders under a green headband, brown beard, a dark staff
+  const g = new THREE.Group(), C = VAMP_COLS, head = [0, 0.55, 0.02], R = 0.165;
+  const body = flatBottom(S.ellipsoid([0, 0.21, 0], [0.17, 0.27, 0.15]));
+  const upper = faceOval([0, 0.585, 0], 0.1, 0.075);
+  const hd = S.ellipsoid(head, [R, R, R]);
+  const hairS = vU(S.ellipsoid([0, 0.58, -0.005], [0.185, 0.175, 0.18]), vU(S.ellipsoid([-0.15, 0.42, -0.01], [0.065, 0.17, 0.09]), S.ellipsoid([0.15, 0.42, -0.01], [0.065, 0.17, 0.09]), 0.02), 0.04);
+  const cut = S.ellipsoid([0, 0.53, 0.2], [0.135, 0.19, 0.14]);
+  const hair = (x, y, z) => Math.max(hairS(x, y, z), -cut(x, y, z));
+  const band = (x, y, z) => Math.hypot(Math.hypot(x, (z + 0.005) * 0.185 / 0.18) - 0.19, y - 0.635) - 0.024;
+  const arms = [-1, 1].map(s => S.roundCone([s * 0.13, 0.36, 0.03], [s * 0.19, 0.24, 0.1], 0.045, 0.05));
+  const hands = [-1, 1].map(s => S.ellipsoid([s * 0.2, 0.21, 0.13], [0.028, 0.028, 0.028]));
+  vampSculpt(g, [[body, C.green], [hair, C.ginger], [band, C.green], [hd, (x, y, z) => upper(x, y, z) ? C.skin : C.beard], ...arms.map(a => [a, C.green]), ...hands.map(h => [h, C.skin])],
+             [[-0.36, -0.02, -0.25], [0.3, 0.72, 0.25]]);
+  const staffM = new THREE.MeshToonMaterial({ color: C.staff, gradientMap: TOON_BANDS.cel });
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 10), staffM); rod.position.set(-0.22, 0.25, 0.15); g.add(rod);
+  const crook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.02, 8, 16, Math.PI), staffM); crook.position.set(-0.265, 0.5, 0.15); g.add(crook);   // (the crook, bending away)
+  vampEyes(g, head, R, { y: 0.04, gap: 0.1 }); vampFangs(g, head, R, { y: -0.02, h: 0.08 });
+  vamps.joseph = g;
+}
+{ // the angel: white robe, brown hair, a silver halo
+  const g = new THREE.Group(), C = VAMP_COLS, head = [0, 0.54, 0.02], R = 0.17;
+  const body = flatBottom(S.ellipsoid([0, 0.21, 0], [0.18, 0.27, 0.16]));
+  const face = faceOval([0, 0.52, 0], 0.115, 0.115);
+  const hd = S.ellipsoid(head, [R, R, R]);
+  const sleeves = [-1, 1].map(s => S.roundCone([s * 0.14, 0.38, 0.02], [s * 0.21, 0.2, 0.08], 0.05, 0.075));
+  const hands = [-1, 1].map(s => S.ellipsoid([s * 0.21, 0.16, 0.1], [0.03, 0.03, 0.03]));
+  vampSculpt(g, [[body, C.white], [hd, (x, y, z) => face(x, y, z) || y < 0.44 ? C.skin : C.hairBrown], ...sleeves.map(a => [a, C.white]), ...hands.map(h => [h, C.skin])],
+             [[-0.32, -0.02, -0.25], [0.32, 0.7, 0.25]]);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 10, 32), gloss(0xc9ccd4, 0.35)); halo.rotation.x = Math.PI / 2 - 0.25; halo.position.set(0, 0.75, 0); halo.scale.setScalar(1.1); g.add(halo);
+  vampEyes(g, head, R, { y: 0.025, gap: 0.11 }); vampFangs(g, head, R, { y: -0.045 });
+  vamps.angel = g;
+}
+{ // the baby: in a golden swaddle, lying back on a brown oval of manger straw
+  const g = new THREE.Group(), inner = new THREE.Group(), C = VAMP_COLS, head = [0, 0.47, 0.07], R = 0.1;
+  g.add(inner); inner.rotation.x = -0.55; inner.position.set(0, 0.07, 0.05);
+  const manger = S.ellipsoid([0, 0.3, -0.04], [0.25, 0.3, 0.06]);
+  const swaddle = S.ellipsoid([0, 0.24, 0.05], [0.15, 0.2, 0.09]);
+  const hd = S.ellipsoid(head, [R, R, R]);
+  const hands = [-1, 1].map(s => S.ellipsoid([s * 0.15, 0.3, 0.07], [0.04, 0.035, 0.035]));
+  vampSculpt(inner, [[manger, C.manger], [swaddle, C.swaddle], [hd, C.skin], ...hands.map(h => [h, C.skin])], [[-0.3, -0.02, -0.14], [0.3, 0.64, 0.2]]);
+  vampEyes(inner, head, R, { y: 0.03, gap: 0.08 }); vampFangs(inner, head, R, { y: -0.03, h: 0.1, w: 0.035, gap: 0.04 });
+  vamps.baby = g;
+}
+const VAMP_SCALE = 1.4;   // (about Greg's size beside them)
+for (const v of Object.values(vamps)) { v.scale.setScalar(VAMP_SCALE); v.visible = false; scene.add(v); }
+window.__vamps = vamps;
+if (params.has('vamps')) {   // (test: all four in a row)
+  bear.visible = alien.visible = false;
+  [['mary', -1.85], ['joseph', -0.95], ['angel', -0.05], ['baby', 0.85]].forEach(([k, x]) => { const v = vamps[k]; v.visible = true; v.position.set(x, 0, 0.6); v.scale.setScalar(2.2); });
+}
+
 // ---------- Oompha's office: Thursday 10 December 2026, his annual performance review ----------
 // All day Oompha sits behind his CEO desk (Barry and Nom are nowhere to be seen). He mutters while he waits; a big button in
 // front of the desk says "I'm ready", and from then on each press moves the review on to the next line, ending with the
