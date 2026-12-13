@@ -1038,9 +1038,9 @@ if (params.has('oompha')) {   // (test: Oompha on his own, in the middle)
 // =====================================================================
 const VAMP_COLS = { skin: 0xf4dfb6, pink: 0xf2a9c3, hairLight: 0xb08a68, green: 0x6fbf8e, ginger: 0xc0703a, beard: 0x8a5230,
                     staff: 0x4a2a18, white: 0xf5f1e6, hairBrown: 0x8c6a4c, swaddle: 0xd9a93f, manger: 0x8a4a35 };
-/** Two paper fangs under a strip of sticky tape, on a head (centre c, radius r), pointing down from the mouth. */
+/** Two outlined paper fangs on a head (centre c, radius r), pointing down from the mouth. */
 function vampFangs(g, c, r, { y = -0.035, w = 0.03, h = 0.07, gap = 0.032, tilt = 0.12 } = {}) {
-  w *= 1.5; h *= 1.6; gap *= 1.35;   // (long, like the real ones that hang down past the chin, so they read at a glance)
+  w *= 1.1; h *= 1.15; gap *= 1.15;   // (small paper fangs, kept readable by their dark outline)
   const paper = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
   const edge = new THREE.MeshBasicMaterial({ color: 0x3a2420, side: THREE.DoubleSide });
   const fz = c[2] + Math.sqrt(Math.max(0, r * r - y * y - (gap / 2) ** 2)) + 0.006;
@@ -1050,13 +1050,9 @@ function vampFangs(g, c, r, { y = -0.035, w = 0.03, h = 0.07, gap = 0.032, tilt 
   mouth.scale.set(gap * 1.25, gap * 0.55, 1); mouth.position.set(c[0], c[1] + y + 0.012, fz - 0.002); g.add(mouth);
   for (const s of [-1, 1]) {
     const f = new THREE.Group(); f.position.set(c[0] + s * gap / 2, c[1] + y + 0.012, fz); f.rotation.set(-0.12, s * 0.2, s * tilt); g.add(f);   // (a little crooked, like real paper)
-    const out = new THREE.Mesh(tri(w + 0.014, h + 0.016), edge); out.position.set(0, 0.004, -0.001); f.add(out);
+    const out = new THREE.Mesh(tri(w + 0.012, h + 0.014), edge); out.position.set(0, 0.0035, -0.001); f.add(out);
     const fang = new THREE.Mesh(tri(w, h), paper); f.add(fang);
   }
-  // the tape: a faint translucent strip round the lower face
-  const tape = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.045, 24, 1, true, -0.75, 1.5),
-                              new THREE.MeshBasicMaterial({ color: 0xf6f2e8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
-  tape.position.set(c[0], c[1] + y + 0.008, c[2]); g.add(tape);
 }
 function vampEyes(g, c, r, { y = 0.02, gap = 0.1 } = {}) {
   for (const s of [-1, 1]) { const ex = s * gap / 2, ey = y; solid(M.black, [c[0] + ex, c[1] + ey, c[2] + Math.sqrt(r * r - ex * ex - ey * ey) - 0.004], [0.02, 0.022, 0.014], g); }
