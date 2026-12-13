@@ -223,14 +223,23 @@ export const BOOS = [
 // pork, so it's always "soy"; his person's oldest friend and night-time guardian, the household's food tester; best friends
 // with Pulgoso, who never appears): 'P' lines. He says hello when he turns up and goodbye before he leaves; while he's here,
 // the PUEDCO chats that fit the moment join the usual ones.
+// (lines marked xmas are picked first on Christmas Day, when he comes over for Christmas)
 export const PUEDCO_HELLO = [
+  { xmas: true, when: xmasDay, lines: [['P', 'Merry Christmas! I brought a present!', 'happy', 'giggle'], ['N', 'Yay! What is it?', 'happy', 'wonder'],
+            ['P', 'It was cookies. Sorry.', 'curious', 'giggle'], ['B', 'Barry appreciates the thought.', 'happy', 'happy']] },
+  { xmas: true, when: xmasDay, lines: [['N', 'PUEDCO! On Christmas!', 'wonder', 'wonder'], ['P', 'Merry Christmas! Is there pudding?', 'happy', 'giggle'],
+            ['B', 'Barry saved Puedco a big piece.', 'happy', 'happy']] },
+  { xmas: true, when: xmasDay, lines: [['P', 'Merry Christmas! Pulgoso says Merry Christmas too!', 'happy', 'happy'], ['N', 'Merry Christmas, Pulgoso!', 'happy', 'giggle']] },
   { lines: [['P', 'Hi! Sorry. Tripped on the way in.', 'curious', 'wonder'], ['N', 'PUEDCO!', 'happy', 'giggle'], ['B', 'Barry is pleased.', 'happy', 'happy']] },
   { lines: [['P', 'Hello! Is that coffee? Is there pizza?', 'curious', 'giggle'], ['B', 'Barry has biscuits somewhere.', 'happy', 'happy']] },
   { lines: [['N', 'Look who it is!', 'wonder', 'wonder'], ['P', 'Surprise! I brought nothing. Sorry.', 'happy', 'giggle'], ['B', 'Puedco is enough.', 'happy', 'happy']] },
   { lines: [['P', 'Hi! Pulgoso says hello.', 'happy', 'happy'], ['N', 'Hello Pulgoso, wherever you are!', 'happy', 'giggle']] },
-  { lines: [['P', "It's Tuesday! I'm here!", 'happy', 'giggle'], ['B', 'Barry noticed.', 'happy', 'happy'], ['N', 'Best day of the week!', 'happy', 'giggle']] },
+  { when: (c) => c.day === 2, lines: [['P', "It's Tuesday! I'm here!", 'happy', 'giggle'], ['B', 'Barry noticed.', 'happy', 'happy'], ['N', 'Best day of the week!', 'happy', 'giggle']] },
 ];
 export const PUEDCO_BYE = [
+  { xmas: true, when: xmasDay, lines: [['P', 'Best Christmas ever. I have to go home now.', 'happy', 'happy'], ['N', 'Merry Christmas, Puedco!', 'happy', 'giggle'],
+            ['B', 'Barry packed Puedco some leftovers.', 'happy', 'happy'], ['P', 'Soy leftovers?', 'curious', 'curious'], ['B', 'All soy.', 'happy', 'happy']] },
+  { xmas: true, when: xmasDay, lines: [['P', "I'm so full. I have to roll home.", 'curious', 'giggle'], ['B', 'Merry Christmas, Puedco.', 'happy', 'happy']] },
   { lines: [['P', 'I should go. Thank you for having me.', 'happy', 'happy'], ['N', 'Come back soon!', 'happy', 'happy']] },
   { lines: [['P', 'Bye! Oh, I left crumbs. Sorry.', 'curious', 'giggle'], ['B', 'Barry will deal with crumbs.', 'happy', 'happy']] },
   { lines: [['P', "I have to get back. She'll need me tonight.", 'normal', 'normal'], ['B', 'Important job.', 'happy', 'happy'], ['N', 'Bye, Puedco!', 'happy', 'happy']] },
@@ -238,6 +247,11 @@ export const PUEDCO_BYE = [
 ];
 const pEvening = (c) => c.hour >= 18 || c.hour < 5, pMorning = (c) => c.hour >= 5 && c.hour < 11;
 export const PUEDCO = [
+  { xmas: true, when: xmasDay, lines: [['P', 'Is that a Christmas ham?', 'curious', 'o'], ['B', 'Barry checked. Is soy.', 'happy', 'normal'], ['P', 'Phew! Merry Christmas!', 'happy', 'giggle']] },
+  { xmas: true, when: xmasDay, lines: [['P', 'Official food tester. I tested all the Christmas food.', 'happy', 'curious'], ['N', 'All of it?', 'curious', 'wonder'],
+            ['P', 'All of it. Sorry.', 'curious', 'giggle']] },
+  { xmas: true, when: xmasDay, lines: [['N', 'What did you get for Christmas?', 'curious', 'curious'], ['P', 'Pizza socks! Pulgoso got me pizza socks!', 'happy', 'giggle'],
+            ['B', 'Very good socks.', 'happy', 'happy']] },
   { lines: [['P', 'Is anyone eating that?', 'curious', 'curious'], ['N', 'Eating what?', 'curious', 'curious'], ['P', 'Anything.', 'happy', 'giggle']] },
   { lines: [['N', 'How was your trip, Puedco?', 'curious', 'curious'], ['P', 'I fell over twice.', 'curious', 'o'], ['P', 'But I met a nice snail.', 'happy', 'happy']] },
   { lines: [['P', 'Nom, you look nice today.', 'happy', 'happy'], ['N', 'Aww, thank you!', 'happy', 'giggle']] },

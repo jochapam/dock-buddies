@@ -2627,6 +2627,9 @@ function booSway(W, who, t) {
 const BOO_TIMES = sipSchedule(31337, 90, 180, 360);   // ghost day: a spooky noise every 3-6 minutes   // a hiccup, sneeze or lost Greg every 40-90 minutes
 /** how long a line stays up: long enough to read it */
 const lineLength = (ln) => ln[1] ? 1.6 + 0.065 * ln[1].length : 1.6;
+const chatCtx = () => { const n = today(); return { hour: n.getHours(), day: n.getDay(), month: n.getMonth(), date: n.getDate() }; };
+/** one of Puedco's hellos or byes that fits the day (the Christmas ones on Christmas Day) */
+const pickFit = (list) => { const c = chatCtx(), fits = list.filter(x => !x.when || x.when(c)), xm = fits.filter(x => x.xmas), from = xm.length ? xm : fits; return from[Math.floor(Math.random() * from.length)]; };
 /** a chat that fits the moment, not one heard recently (time-of-day ones get first go) */
 function pickChat() {
   const n = today();
@@ -2634,6 +2637,8 @@ function pickChat() {
               activeMin: D.activeSince == null ? 0 : (performance.now() - D.activeSince) / 60000 };
   D.heard = D.heard || [];
   const pig = D.visiting ? PUEDCO.filter(x => (!x.when || x.when(c)) && !D.heard.includes(x)) : [];
+  const pigX = pig.filter(x => x.xmas);   // (on Christmas Day, his Christmas chats first)
+  if (pigX.length) { const pick = pigX[Math.floor(Math.random() * pigX.length)]; D.heard.push(pick); return pick; }
   if (pig.length && Math.random() < 0.85) { const pick = pig[Math.floor(Math.random() * pig.length)]; D.heard.push(pick); return pick; }   // (while he's here, mostly his chats)
   const fits = CHATS.filter(x => !x.when || x.when(c));   // (Puedco's chats come up more while he's here)
   let fresh = fits.filter(x => !D.heard.includes(x));
@@ -2650,7 +2655,8 @@ const PUEDCO_FROM = new Date(2026, 11, 8);   // (a surprise: he first turns up o
 window.friendReady = () => params.has('visit') || today() >= PUEDCO_FROM;
 function visitDueNow(n) {
   if (n < PUEDCO_FROM) return false;
-  if (n.getDay() !== 2 || n.getHours() >= 21) return false;
+  const xmas = n.getMonth() === 11 && n.getDate() === 25;   // (Tuesdays, and Christmas Day: he comes over for Christmas)
+  if ((n.getDay() !== 2 && !xmas) || n.getHours() >= 21) return false;
   const key = n.toDateString(), dueMin = 600 + ((n.getFullYear() * 53 + n.getMonth() * 31 + n.getDate() * 17) % 480);
   if (n.getHours() * 60 + n.getMinutes() < dueMin) return false;
   try { return localStorage.getItem('dbPuedco') !== key; } catch { return !D.visitedToday; }
@@ -2889,9 +2895,9 @@ function direct(t) {
   D.visiting = visitT < VISIT_LEN;
   if (D.visiting && !params.has('visit')) for (const at of [4.5 * 60, 11 * 60]) if (visitT > at && D.pigChatAt !== at && (D.pigChatAt ?? 0) < at) { D.pigChatAt = at; D.chatNow = true; }   // (a couple of chats while he's here)
   if (visitT < 1) D.pigChatAt = 0;
-  if (visitT > PIG_IN && visitT < VISIT_LEN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: PUEDCO_HELLO[Math.floor(Math.random() * PUEDCO_HELLO.length)], start: t }; }
+  if (visitT > PIG_IN && visitT < VISIT_LEN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: pickFit(PUEDCO_HELLO), start: t }; }
   if (visitT > VISIT_LEN - PIG_OUT - 9 && visitT < VISIT_LEN && !D.saidBye && !params.has('visit'))   // (only while he's actually here)
-    { D.saidBye = true; if (!D.chat) D.chat = { conv: PUEDCO_BYE[Math.floor(Math.random() * PUEDCO_BYE.length)], start: t }; }
+    { D.saidBye = true; if (!D.chat) D.chat = { conv: pickFit(PUEDCO_BYE), start: t }; }
   if (D.pendingTalk && D.sleep < 0.1) {                          // you said something: their answer comes first
     if (D.chat && D.chat.conv.talk) { D.chat.conv.lines.push(...D.pendingTalk.lines); D.chat.conv.then = D.pendingTalk.then || D.chat.conv.then; }
     else D.chat = { conv: { lines: D.pendingTalk.lines.slice(), then: D.pendingTalk.then, talk: true }, start: t };
