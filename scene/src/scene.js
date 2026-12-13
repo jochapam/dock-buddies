@@ -1047,12 +1047,15 @@ function vampFangs(g, c, r, { y = -0.035, w = 0.03, h = 0.07, gap = 0.032, tilt 
   const tri = (ww, hh) => { const sh = new THREE.Shape(); sh.moveTo(-ww / 2, 0); sh.lineTo(ww / 2, 0); sh.lineTo(0, -hh); sh.lineTo(-ww / 2, 0); return new THREE.ShapeGeometry(sh); };
   // a dark little mouth behind them
   const mouth = new THREE.Mesh(new THREE.CircleGeometry(1, 20, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0x5a1a1e, side: THREE.DoubleSide }));
-  mouth.scale.set(gap * 1.25, gap * 0.55, 1); mouth.position.set(c[0], c[1] + y + 0.012, fz - 0.002); g.add(mouth);
+  mouth.scale.set(gap * 1.25, gap * 0.55, 1); mouth.position.set(c[0], c[1] + y + 0.012, fz - 0.002); mouth.rotation.x = -0.12; g.add(mouth);
+  const fangs = [];
   for (const s of [-1, 1]) {
-    const f = new THREE.Group(); f.position.set(c[0] + s * gap / 2, c[1] + y + 0.012, fz); f.rotation.set(-0.12, s * 0.2, s * tilt); g.add(f);   // (a little crooked, like real paper)
+    const f = new THREE.Group(); fangs.push([f, s]); f.position.set(c[0] + s * gap / 2, c[1] + y + 0.012, fz); f.rotation.set(-0.12, s * 0.2, s * tilt); g.add(f);   // (a little crooked, like real paper)
     const out = new THREE.Mesh(tri(w + 0.012, h + 0.014), edge); out.position.set(0, 0.0035, -0.001); f.add(out);
     const fang = new THREE.Mesh(tri(w, h), paper); f.add(fang);
   }
+  // open (0..1): the mouth gapes wide below the fangs, which splay a little
+  g.userData.mouth = (o) => { mouth.scale.set(gap * (1.25 + 0.5 * o), gap * (0.55 + 2.6 * o), 1); for (const [f, s] of fangs) f.rotation.z = s * (tilt + 0.3 * o); };
 }
 function vampEyes(g, c, r, { y = 0.02, gap = 0.1 } = {}) {
   for (const s of [-1, 1]) { const ex = s * gap / 2, ey = y; solid(M.black, [c[0] + ex, c[1] + ey, c[2] + Math.sqrt(r * r - ex * ex - ey * ey) - 0.004], [0.02, 0.022, 0.014], g); }
@@ -1063,6 +1066,14 @@ const vampSculpt = (g, parts, bounds) => {   // parts: [[sdf, colour or (x,y,z)=
     const cc = new THREE.Color(typeof col === 'function' ? col(x, y, z) : col); cc.multiplyScalar(0.75 + 0.25 * smooth01(y / 0.12)); return [cc.r, cc.g, cc.b]; };
   const m = new THREE.Mesh(S.sculpt(sdf, bounds, 0.008, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0xf2a9c3));
   m.castShadow = m.receiveShadow = true; g.add(m); return m;
+};
+// an arm (with its hand) as its own piece, pivoting at the shoulder, so it can lift its claws
+const vampArm = (g, parts, s, shoulder) => {
+  const p = new THREE.Group(), inner = new THREE.Group(); p.position.set(...shoulder); inner.position.set(-shoulder[0], -shoulder[1], -shoulder[2]);
+  p.add(inner); g.add(p);
+  const xs = [s * 0.05, s * 0.3].sort((a, b) => a - b);
+  vampSculpt(inner, parts, [[xs[0], 0.1, -0.06], [xs[1], 0.46, 0.2]]);
+  p.userData.s = s; (g.userData.arms ||= []).push(p); return p;
 };
 const vU = (f, h, k) => (x, y, z) => S.smin(f(x, y, z), h(x, y, z), k);   // (soft union of two shapes)
 const flatBottom = (f) => (x, y, z) => Math.max(f(x, y, z), -y);
@@ -1078,7 +1089,8 @@ const vamps = {};
   const hood = (x, y, z) => Math.max(hoodS(x, y, z), -cut(x, y, z));
   const arms = [-1, 1].map(s => S.roundCone([s * 0.14, 0.34, 0.03], [s * 0.2, 0.2, 0.1], 0.045, 0.055));
   const hands = [-1, 1].map(s => S.ellipsoid([s * 0.21, 0.165, 0.13], [0.03, 0.03, 0.03]));
-  vampSculpt(g, [[body, C.pink], [hood, C.pink], [hd, (x, y, z) => face(x, y, z) ? C.skin : C.hairLight], ...arms.map(a => [a, C.pink]), ...hands.map(h => [h, C.skin])],
+  [-1, 1].forEach((s, i) => vampArm(g, [[arms[i], C.pink], [hands[i], C.skin]], s, [s * 0.14, 0.34, 0.03]));
+  vampSculpt(g, [[body, C.pink], [hood, C.pink], [hd, (x, y, z) => face(x, y, z) ? C.skin : C.hairLight]],
              [[-0.3, -0.02, -0.25], [0.3, 0.72, 0.25]]);
   vampEyes(g, head, R, { y: 0.025, gap: 0.1 }); vampFangs(g, head, R, { y: -0.045 });
   vamps.mary = g;
@@ -1094,11 +1106,13 @@ const vamps = {};
   const band = (x, y, z) => Math.hypot(Math.hypot(x, (z + 0.005) * 0.185 / 0.18) - 0.19, y - 0.635) - 0.024;
   const arms = [-1, 1].map(s => S.roundCone([s * 0.13, 0.36, 0.03], [s * 0.19, 0.24, 0.1], 0.045, 0.05));
   const hands = [-1, 1].map(s => S.ellipsoid([s * 0.2, 0.21, 0.13], [0.028, 0.028, 0.028]));
-  vampSculpt(g, [[body, C.green], [hair, C.ginger], [band, C.green], [hd, (x, y, z) => upper(x, y, z) ? C.skin : C.beard], ...arms.map(a => [a, C.green]), ...hands.map(h => [h, C.skin])],
+  [-1, 1].forEach((s, i) => vampArm(g, [[arms[i], C.green], [hands[i], C.skin]], s, [s * 0.13, 0.36, 0.03]));
+  vampSculpt(g, [[body, C.green], [hair, C.ginger], [band, C.green], [hd, (x, y, z) => upper(x, y, z) ? C.skin : C.beard]],
              [[-0.36, -0.02, -0.25], [0.3, 0.72, 0.25]]);
   const staffM = new THREE.MeshToonMaterial({ color: C.staff, gradientMap: TOON_BANDS.cel });
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 10), staffM); rod.position.set(-0.22, 0.25, 0.15); g.add(rod);
-  const crook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.02, 8, 16, Math.PI), staffM); crook.position.set(-0.265, 0.5, 0.15); g.add(crook);   // (the crook, bending away)
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 10), staffM); rod.position.set(-0.22, 0.25, 0.15);
+  const crook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.02, 8, 16, Math.PI), staffM); crook.position.set(-0.265, 0.5, 0.15);   // (the crook, bending away)
+  g.add(rod, crook);   // (left standing on the floor when his claws go up)
   vampEyes(g, head, R, { y: 0.04, gap: 0.1 }); vampFangs(g, head, R, { y: -0.02, h: 0.08 });
   vamps.joseph = g;
 }
@@ -1109,7 +1123,8 @@ const vamps = {};
   const hd = S.ellipsoid(head, [R, R, R]);
   const sleeves = [-1, 1].map(s => S.roundCone([s * 0.14, 0.38, 0.02], [s * 0.21, 0.2, 0.08], 0.05, 0.075));
   const hands = [-1, 1].map(s => S.ellipsoid([s * 0.21, 0.16, 0.1], [0.03, 0.03, 0.03]));
-  vampSculpt(g, [[body, C.white], [hd, (x, y, z) => face(x, y, z) || y < 0.44 ? C.skin : C.hairBrown], ...sleeves.map(a => [a, C.white]), ...hands.map(h => [h, C.skin])],
+  [-1, 1].forEach((s, i) => vampArm(g, [[sleeves[i], C.white], [hands[i], C.skin]], s, [s * 0.14, 0.38, 0.02]));
+  vampSculpt(g, [[body, C.white], [hd, (x, y, z) => face(x, y, z) || y < 0.44 ? C.skin : C.hairBrown]],
              [[-0.32, -0.02, -0.25], [0.32, 0.7, 0.25]]);
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 10, 32), gloss(0xc9ccd4, 0.35)); halo.rotation.x = Math.PI / 2 - 0.25; halo.position.set(0, 0.75, 0); halo.scale.setScalar(1.1); g.add(halo);
   vampEyes(g, head, R, { y: 0.025, gap: 0.11 }); vampFangs(g, head, R, { y: -0.045 });
@@ -1122,8 +1137,9 @@ const vamps = {};
   const swaddle = S.ellipsoid([0, 0.24, 0.05], [0.15, 0.2, 0.09]);
   const hd = S.ellipsoid(head, [R, R, R]);
   const hands = [-1, 1].map(s => S.ellipsoid([s * 0.15, 0.3, 0.07], [0.04, 0.035, 0.035]));
-  vampSculpt(inner, [[manger, C.manger], [swaddle, C.swaddle], [hd, C.skin], ...hands.map(h => [h, C.skin])], [[-0.3, -0.02, -0.14], [0.3, 0.64, 0.2]]);
-  vampEyes(inner, head, R, { y: 0.03, gap: 0.08 }); vampFangs(inner, head, R, { y: -0.03, h: 0.1, w: 0.035, gap: 0.04 });
+  vampSculpt(inner, [[manger, C.manger], [swaddle, C.swaddle], [hd, C.skin]], [[-0.3, -0.02, -0.14], [0.3, 0.64, 0.2]]);
+  g.userData.hands = [-1, 1].map((s, i) => { const p = new THREE.Group(); inner.add(p); vampSculpt(p, [[hands[i], C.skin]], [[s * 0.15 - 0.06, 0.24, 0.01], [s * 0.15 + 0.06, 0.36, 0.13]]); p.userData.s = s; return p; });
+  vampEyes(inner, head, R, { y: 0.03, gap: 0.08 }); vampFangs(inner, head, R, { y: -0.03, h: 0.1, w: 0.035, gap: 0.04 }); g.userData.mouth = inner.userData.mouth;
   vamps.baby = g;
 }
 const VAMP_SCALE = 1.4;   // (about Greg's size beside them)
@@ -3684,7 +3700,19 @@ function vampTick(t) {
   D.vamp = { k, spot: Math.floor(Math.random() * VAMP_SPOTS.length), start: t, scareAt: t + 40 + Math.random() * 140 };
 }
 const _vh = new THREE.Vector3();
+// claws (0..1): lurking they just twitch now and then; jumping out, the mouth gapes and the claws go up and down
+function vampClaws(g, t, claws) {
+  const lurk = 0.5 + 0.5 * Math.sin(t * 0.9);
+  for (const a of g.userData.arms || []) {
+    const s = a.userData.s, bob = Math.sin(t * 13 + (s > 0 ? Math.PI : 0));
+    a.rotation.set(-(0.1 * lurk + claws * (1.75 + 0.4 * bob)), 0, s * (0.05 * lurk + claws * 0.35));
+  }
+  for (const h of g.userData.hands || []) { const s = h.userData.s, bob = Math.sin(t * 13 + (s > 0 ? Math.PI : 0));
+    h.position.set(s * 0.03 * claws, (0.1 + 0.05 * bob) * claws, 0.04 * claws); }
+  g.userData.mouth?.(claws);
+}
 function vampPose(t) {
+  if (params.has('vamps')) for (const g of Object.values(vamps)) vampClaws(g, t, params.has('claws') ? 1 : 0);
   for (const [k, g] of Object.entries(vamps)) if (!params.has('vamps')) g.visible = !!(D.vamp && D.vamp.k === k);
   vampBats.forEach(b => (b.visible = false));
   const v = D.vamp; if (!v) return;
@@ -3694,6 +3722,7 @@ function vampPose(t) {
   g.position.set(x, 0.32 * jump, z);
   g.rotation.set(0, turn * (1 - glare) + 0.12 * Math.sin(t * 0.7) * (1 - glare), (st >= 0 ? 0.05 * Math.sin(t * 30) * glare : 0.06 * Math.sin(t * 1.3)));   // (a creepy little sway while it lurks; facing us to jump)
   g.scale.setScalar(VAMP_SCALE * Math.max(0.001, pop) * (1 + 0.25 * glare * (st < 0.5 ? st / 0.5 : 1)));
+  vampClaws(g, t, st >= 0 ? smooth(Math.min(st / 0.25, 1)) * glare : 0);
   // the household's reaction: Nom jumps out of his skin, Barry jolts
   const fright = st >= 0 ? Math.max(0, Math.sin(Math.PI * Math.min(1, st / 0.9))) : 0;
   alien.position.y += 0.32 * fright; bear.position.y += 0.05 * fright;
