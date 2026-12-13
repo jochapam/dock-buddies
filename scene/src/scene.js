@@ -3692,6 +3692,7 @@ const vampBats = [0, 1, 2, 3].map(() => {
   b.visible = false; scene.add(b); return b;
 });
 const vampLine = (conv, k) => ({ ...conv, lines: conv.lines.map(([w, txt, ...f]) => [w, txt.replace('%s', VAMP_NAMES[k]).replace(/(^|[.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase()), ...f]) });
+const vampSeason = (n) => n.getMonth() === 11 && n.getDate() <= 24;   // (1-24 Dec: they're put away on Christmas Eve night)
 function vampTick(t) {
   D.vampNow = t;
   const v = D.vamp;
@@ -3710,7 +3711,7 @@ function vampTick(t) {
     D.vampTested = true; const k = params.get('vamp') in vamps ? params.get('vamp') : 'mary';
     D.vamp = { k, spot: +(params.get('spot') || 0) % VAMP_SPOTS.length, start: t, scareAt: t + +(params.get('scare') || 6) }; return;
   }
-  if (params.has('vamps') || params.has('preview') || !isFestive(today()) || ceoOn()) return;
+  if (params.has('vamps') || params.has('preview') || !vampSeason(today()) || ceoOn()) return;
   if (D.vampDueAt == null) D.vampDueAt = t + 60 * (10 + Math.random() * 20);                // (the first one turns up 10-30 min in)
   if (t < D.vampDueAt || D.sleep > 0.05 || D.act || D.chat || puedco.visible) return;
   const ks = Object.keys(vamps), k = ks[Math.floor(Math.random() * ks.length)];
