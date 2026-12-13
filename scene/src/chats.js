@@ -285,3 +285,21 @@ export const PUEDCO = [
   { when: (c) => c.costume === 'santa', lines: [['P', 'Nom, can Santa bring pizza?', 'curious', 'curious'], ['N', 'Ho ho ho! Extra cheese!', 'normal', 'giggle']] },
   { when: (c) => c.costume === 'captain', lines: [['P', 'Captain, permission to eat?', 'curious', 'curious'], ['B', 'Make it so.', 'happy', 'giggle']] },
 ];
+
+// The Vampire Nativity (festive season): little crocheted nativity figures with paper fangs keep turning up and
+// terrorising everyone. %s is the one that did it (Mary, Joseph, the angel, Baby Jesus).
+// VAMP_SCARES: straight after one jumps out at them. VAMP_CAUGHT: you spotted it and sent it packing first.
+export const VAMP_SHRIEKS = ['AAAAAH!', 'EEEEEK!', 'AAAH! FANGS!', 'NOOOO! Not again!'];   // (Nom, the moment it jumps out)
+export const VAMP_SCARES = [
+  { lines: [['B', 'Barry is not scared.', 'wonder', 'o'], ['N', 'It\'s %s again!', 'normal', 'groan'], ['B', 'Barry saw nothing.', 'normal', 'normal']] },
+  { lines: [['B', 'Barry noticed the fangs.', 'wonder', 'o'], ['B', 'Barry is choosing to stay calm.', 'normal', 'groan']] },
+  { lines: [['N', 'Who keeps hiding them?!', 'normal', 'curious'], ['B', 'Not Barry.', 'normal', 'curious'], ['B', 'Barry was with Bernard.', 'normal', 'curious']] },
+  { lines: [['N', 'You screamed!', 'normal', 'giggle'], ['B', 'That was a yawn.', 'normal', 'giggle'], ['N', 'A very high yawn.', 'normal', 'giggle']] },
+  { lines: [['N', 'Make %s stop looking at me!', 'normal', 'o'], ['B', 'Barry has seen worse. In Vegas.', 'wonder', 'curious']] },
+  { lines: [['B', 'Barry is hiding behind his coffee.', 'normal', 'o'], ['B', 'For warmth.', 'normal', 'groan']] },
+];
+export const VAMP_CAUGHT = [
+  { lines: [['N', 'Got you! Bye, %s!', 'happy', 'happy'], ['B', 'Barry is relieved.', 'normal', 'normal']] },
+  { lines: [['B', 'Thank you. Barry was not worried.', 'happy', 'normal'], ['N', 'Your paws are shaking.', 'normal', 'giggle']] },
+  { lines: [['N', 'Phew! %s is gone.', 'normal', 'happy'], ['B', 'For now.', 'wonder', 'o']] },
+];

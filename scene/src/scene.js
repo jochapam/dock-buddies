@@ -1,7 +1,7 @@
 // Dock Buddies 3D — plush bear and bunny, measured from the reference renders, with tufted shell fur.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { CHATS, SURPRISES, BOOS, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE } from './chats.js';
+import { CHATS, SURPRISES, BOOS, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE, VAMP_SCARES, VAMP_CAUGHT, VAMP_SHRIEKS } from './chats.js';
 import * as S from './sculpt.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 
@@ -2654,6 +2654,7 @@ window.pat = (x, y) => {
   raycaster.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, y / window.innerHeight * 2 - 1), camera);
   const shown = (o) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   if (ceo.visible && raycaster.intersectObject(ceoButton, true).length) { D.ceoNext = true; lastActivityMs = performance.now(); return true; }   // (the review's button)
+  if (D.vamp && !D.vamp.tapped && vamps[D.vamp.k].visible && raycaster.intersectObject(vamps[D.vamp.k], true).length) { D.vamp.tapped = D.vampNow; lastActivityMs = performance.now(); return true; }   // (caught one!)
   const hit = raycaster.intersectObjects([bear, alien, puedco], true).find(h => h.object.isMesh && shown(h.object) && !(h.object.material && h.object.material.transparent));
   if (!hit) return false;
   let who = 'B';
@@ -2870,8 +2871,9 @@ function direct(t) {
   D.visiting = visitT < VISIT_LEN;
   if (D.visiting && !params.has('visit')) for (const at of [4.5 * 60, 11 * 60]) if (visitT > at && D.pigChatAt !== at && (D.pigChatAt ?? 0) < at) { D.pigChatAt = at; D.chatNow = true; }   // (a couple of chats while he's here)
   if (visitT < 1) D.pigChatAt = 0;
-  if (visitT > PIG_IN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: PUEDCO_HELLO[Math.floor(Math.random() * PUEDCO_HELLO.length)], start: t }; }
-  if (visitT > VISIT_LEN - PIG_OUT - 9 && !D.saidBye && !params.has('visit')) { D.saidBye = true; if (!D.chat) D.chat = { conv: PUEDCO_BYE[Math.floor(Math.random() * PUEDCO_BYE.length)], start: t }; }
+  if (visitT > PIG_IN && visitT < VISIT_LEN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: PUEDCO_HELLO[Math.floor(Math.random() * PUEDCO_HELLO.length)], start: t }; }
+  if (visitT > VISIT_LEN - PIG_OUT - 9 && visitT < VISIT_LEN && !D.saidBye && !params.has('visit'))   // (only while he's actually here)
+    { D.saidBye = true; if (!D.chat) D.chat = { conv: PUEDCO_BYE[Math.floor(Math.random() * PUEDCO_BYE.length)], start: t }; }
   if (D.pendingTalk && D.sleep < 0.1) {                          // you said something: their answer comes first
     if (D.chat && D.chat.conv.talk) { D.chat.conv.lines.push(...D.pendingTalk.lines); D.chat.conv.then = D.pendingTalk.then || D.chat.conv.then; }
     else D.chat = { conv: { lines: D.pendingTalk.lines.slice(), then: D.pendingTalk.then, talk: true }, start: t };
@@ -2917,7 +2919,7 @@ function direct(t) {
            hats: D.hats || bdayT < BDAY_LEN || thanksT < 4 || params.has('bday') || params.has('hats') || nyeEvening || midnight, presentsT, midnight,
            stretch, yawn, nomYawn, nomStretch: nomStretchAmt, bMug: D.bMug, nMug: D.nMug, croc: D.croc, beamIn, beamSpark,
            toastTurn, toastRaise, clink, bookOut, bookOpen, reading, page, pageT, doze,
-           pot: D.pot || 0, pourBarry, pourNom, holdOut, chat, movieT, tvOn, bowl, scary, watching, jamIn: D.jamIn || 0, jamSet: D.jamSet || 'party', waveN, waveB, waveT, dt };
+           pot: D.pot || 0, pourBarry, pourNom, holdOut, chat, movieT, tvOn, bowl, scary: Math.max(scary, D.vampScare || 0), watching, jamIn: D.jamIn || 0, jamSet: D.jamSet || 'party', waveN, waveB, waveT, dt };
 }
 const BDAY_LEN = 22;
 
@@ -3638,15 +3640,85 @@ function ceoPose(t) {
   oomQuestion.position.y = 2.05 + 0.04 * Math.sin(t * 4);
 }
 
+// ---------- The Vampire Nativity, terrorising the household (festive season) ----------
+// Every hour or two one of the four turns up somewhere half-hidden (popping in with a bat), lurks a while, then jumps out
+// at Barry and Nom: bats burst out, Nom shrieks and shivers, Barry's jaw drops (and he was never scared). Tap or click it
+// before then and it ducks away with a bat. Tests: ?vamp=mary (or joseph, angel, baby) &spot=n &scare=seconds until it jumps.
+const VAMP_NAMES = { mary: 'Mary', joseph: 'Joseph', angel: 'the angel', baby: 'Baby Jesus' };
+const VAMP_SPOTS = [   // [x, z, turn]: peeking out behind the tree, at Barry's feet, in front of the tree, beside Nom, right out in front
+  [1.85, 0.45, -0.55], [0.2, 2.0, -0.05], [1.4, 2.1, -0.4], [-2.35, 1.0, 0.45], [-0.7, 1.8, 0.15]];
+const VAMP_POP = 0.5, VAMP_AFTER = 18;   // (seconds to pop in or out; how long it stays to gloat after the scare)
+const vampBats = [0, 1, 2, 3].map(() => {
+  const b = new THREE.Group(); b.add(new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), batMat));
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(s * 0.13, 0.05); sh.lineTo(s * 0.105, -0.01); sh.lineTo(s * 0.08, 0.016); sh.lineTo(s * 0.05, -0.025); sh.lineTo(0, 0);
+    const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), batMat); b.add(w); b.userData[s] = w;
+  }
+  b.visible = false; scene.add(b); return b;
+});
+const vampLine = (conv, k) => ({ ...conv, lines: conv.lines.map(([w, txt, ...f]) => [w, txt.replace('%s', VAMP_NAMES[k]).replace(/(^|[.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase()), ...f]) });
+function vampTick(t) {
+  D.vampNow = t;
+  const v = D.vamp;
+  if (v) {
+    const scareT = t - v.scareAt, outAt = v.tapped != null ? v.tapped : v.scareAt + VAMP_AFTER;
+    if (v.tapped != null && v.tapped < v.scareAt) v.scareAt = Infinity;                    // (caught before it could jump)
+    if (scareT >= 0 && !v.scared) { v.scared = true; const c = vampLine(VAMP_SCARES[Math.floor(Math.random() * VAMP_SCARES.length)], v.k);
+      D.chat = { conv: { ...c, lines: [['N', VAMP_SHRIEKS[Math.floor(Math.random() * VAMP_SHRIEKS.length)], 'wonder', 'o'], ...c.lines] }, start: t }; }
+    if (v.tapped != null && !v.caughtSaid) { v.caughtSaid = true; if (!v.scared) D.chat = { conv: vampLine(VAMP_CAUGHT[Math.floor(Math.random() * VAMP_CAUGHT.length)], v.k), start: t }; }
+    D.vampScare = isFinite(v.scareAt) ? smooth(Math.min(Math.max(0, scareT) / 0.15, (4.5 - scareT) / 1.2)) * (scareT >= 0 ? 1 : 0) : 0;
+    if (t > outAt + VAMP_POP + 0.1) { D.vamp = null; D.vampScare = 0; D.vampDueAt = t + 60 * (50 + Math.random() * 60); }
+    return;
+  }
+  D.vampScare = 0;
+  if (params.has('vamp') && !D.vampTested) {   // (test: straight away)
+    D.vampTested = true; const k = params.get('vamp') in vamps ? params.get('vamp') : 'mary';
+    D.vamp = { k, spot: +(params.get('spot') || 0) % VAMP_SPOTS.length, start: t, scareAt: t + +(params.get('scare') || 6) }; return;
+  }
+  if (params.has('vamps') || params.has('preview') || !isFestive(today()) || ceoOn()) return;
+  if (D.vampDueAt == null) D.vampDueAt = t + 60 * (10 + Math.random() * 20);                // (the first one turns up 10-30 min in)
+  if (t < D.vampDueAt || D.sleep > 0.05 || D.act || D.chat || puedco.visible) return;
+  const ks = Object.keys(vamps), k = ks[Math.floor(Math.random() * ks.length)];
+  D.vamp = { k, spot: Math.floor(Math.random() * VAMP_SPOTS.length), start: t, scareAt: t + 40 + Math.random() * 140 };
+}
+const _vh = new THREE.Vector3();
+function vampPose(t) {
+  for (const [k, g] of Object.entries(vamps)) if (!params.has('vamps')) g.visible = !!(D.vamp && D.vamp.k === k);
+  vampBats.forEach(b => (b.visible = false));
+  const v = D.vamp; if (!v) return;
+  const g = vamps[v.k], [x, z, turn] = VAMP_SPOTS[v.spot], age = t - v.start, outAt = v.tapped != null ? v.tapped : v.scareAt + VAMP_AFTER;
+  const pop = smooth(Math.min(age / VAMP_POP, (outAt + VAMP_POP - t) / VAMP_POP));
+  const st = t - v.scareAt, jump = st >= 0 && st < 0.9 ? Math.sin(Math.PI * st / 0.9) : 0, glare = st >= 0 ? Math.max(0, 1 - Math.max(0, st - 3) / 2) : 0;
+  g.position.set(x, 0.32 * jump, z);
+  g.rotation.set(0, turn * (1 - glare) + 0.12 * Math.sin(t * 0.7) * (1 - glare), (st >= 0 ? 0.05 * Math.sin(t * 30) * glare : 0.06 * Math.sin(t * 1.3)));   // (a creepy little sway while it lurks; facing us to jump)
+  g.scale.setScalar(VAMP_SCALE * Math.max(0.001, pop) * (1 + 0.25 * glare * (st < 0.5 ? st / 0.5 : 1)));
+  // the household's reaction: Nom jumps out of his skin, Barry jolts
+  const fright = st >= 0 ? Math.max(0, Math.sin(Math.PI * Math.min(1, st / 0.9))) : 0;
+  alien.position.y += 0.32 * fright; bear.position.y += 0.05 * fright;
+  // bats: a puff as it pops in or out, and a burst when it jumps
+  g.updateMatrixWorld(true); g.localToWorld(_vh.set(0, 0.55, 0));
+  const flights = [];
+  if (age < 1.6) flights.push([age, 1]);
+  if (t > outAt && t - outAt < 1.6) flights.push([t - outAt, 1]);
+  if (st >= 0 && st < 2.2) flights.push([st, 4]);
+  for (const [ft, n] of flights) for (let i = 0; i < n; i++) {
+    const b = vampBats.find(bb => !bb.visible); if (!b) break;
+    const u = ft / (n > 1 ? 2.2 : 1.6), ang = -0.6 + i * 0.85 + v.spot;
+    b.visible = true; b.position.set(_vh.x + Math.cos(ang) * 1.6 * u, _vh.y + 0.2 + 1.3 * u + 0.1 * Math.sin(ft * 9 + i), _vh.z + 0.4 * u);
+    b.scale.setScalar(1.3 * Math.min(1, ft * 5) * (1 - 0.3 * u));
+    const flap = Math.sin(t * 24 + i * 2) * 0.8; b.userData[-1].rotation.y = flap; b.userData[1].rotation.y = -flap;
+  }
+}
+
 // ?solo&turn=<degrees> shows the bear on his own, turned, for checking him against the turnaround sheet
 if (params.has('soloalien')) { bear.visible = false; alien.position.set(-0.45, 0, 0); alien.scale.setScalar(1.2); alien.rotation.y = THREE.MathUtils.degToRad(+params.get('turn') || 0); if (params.has('nomug')) alienMug.visible = false; }
 if (params.has('greg')) { bear.visible = false; alien.visible = false; scene.add(croc); croc.position.set(-0.4, 1.0, 0.8); croc.scale.setScalar(1.75); croc.rotation.y = -0.3; }   // Greg on his own
 if (params.has('solo')) { if (params.has('nomug')) bearMug.visible = false; alien.visible = false; bear.position.x = -0.45; bear.rotation.y = THREE.MathUtils.degToRad(+params.get('turn') || 0); }
 const outline = STYLE === 'toon' ? new OutlineEffect(renderer, { defaultThickness: 0.0045, defaultColor: [0.16, 0.11, 0.08] }) : null;
-function renderAt(t) { pose(t); ceoPose(t); (outline || renderer).render(scene, camera); }
+function renderAt(t) { vampTick(t); pose(t); ceoPose(t); vampPose(t); (outline || renderer).render(scene, camera); }
 window.renderAt = renderAt;
 window.__params = params;   // (for test stills)
-window.__pose = pose; window.__D = D; window.__dbg = { bearScarf, nomScarf, scene };       // (for stepping through time in tests without drawing)
+window.__camera = camera; window.__pose = pose; window.__D = D; window.__dbg = { bearScarf, nomScarf, scene };       // (for stepping through time in tests without drawing)
 
 if (!params.has('preview')) {
   const start = performance.now();
