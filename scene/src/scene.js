@@ -2655,14 +2655,18 @@ const PUEDCO_FROM = new Date(2026, 11, 8);   // (a surprise: he first turns up o
 window.friendReady = () => params.has('visit') || today() >= PUEDCO_FROM;
 function visitDueNow(n) {
   if (n < PUEDCO_FROM) return false;
-  const xmas = n.getMonth() === 11 && n.getDate() === 25;   // (Tuesdays, and Christmas Day: he comes over for Christmas)
-  if ((n.getDay() !== 2 && !xmas) || n.getHours() >= 21) return false;
+  if (isXmasDay(n)) return n.getHours() >= 7 && n.getHours() * 60 + n.getMinutes() < XMAS_LEAVE - 30;   // (Christmas Day: from 7 am, all day, even after a restart)
+  if (n.getDay() !== 2 || n.getHours() >= 21) return false;
   const key = n.toDateString(), dueMin = 600 + ((n.getFullYear() * 53 + n.getMonth() * 31 + n.getDate() * 17) % 480);
   if (n.getHours() * 60 + n.getMinutes() < dueMin) return false;
   try { return localStorage.getItem('dbPuedco') !== key; } catch { return !D.visitedToday; }
 }
+const visitedToday = (n) => { try { return localStorage.getItem('dbPuedco') === n.toDateString(); } catch { return !!D.visitedToday; } };
 function markVisited(n) { D.visitedToday = true; try { localStorage.setItem('dbPuedco', n.toDateString()); } catch {} }
 const VISIT_LEN = 20 * 60, PIG_IN = 2.6, PIG_OUT = 2.6;               // he stays about 20 minutes; hopping in and out takes a moment
+// On Christmas Day he comes over for the whole day: he stays until 9:30 pm, when he heads home to look after his person
+const isXmasDay = (n) => n.getMonth() === 11 && n.getDate() === 25, XMAS_LEAVE = 21 * 60 + 30;
+const visitLen = () => D.visitLen || VISIT_LEN;
 // Music: the app listens (only if you allow it in Settings) and tells us roughly how loud it is and when the beats land
 const MUSIC = { on: false, level: 0, lastBeat: -1e9, bpm: 110, bass: false };
 window.setMusic = (on, level, beat, bpm, bass) => {
@@ -2888,15 +2892,22 @@ function direct(t) {
   }
   if (params.has('chat')) D.chat = { conv: CHATS[+params.get('chat')], start: t - +(params.get('ct') || 0) };
   // Puedco drops in now and then (or when asked): hops in from the right, says hello, stays a while, says goodbye, hops off
-  if (!params.has('preview') && !params.has('rest') && D.sleep < 0.05 && D.visitStart == null && !act && visitDueNow(today())) { D.pendingVisit = true; markVisited(today()); }
-  if (D.pendingVisit) { D.visitStart = t; D.pendingVisit = false; D.saidHello = D.saidBye = false; }
+  if (!params.has('preview') && !params.has('rest') && D.sleep < 0.05 && D.visitStart == null && !act && visitDueNow(today())) {
+    const n = today(), back = isXmasDay(n) && visitedToday(n);   // (Christmas, after a restart: he's already here, no second hello)
+    D.pendingVisit = true; D.visitBack = back; markVisited(n);
+  }
+  if (D.pendingVisit) {
+    const n = today(), xmas = isXmasDay(n) && !params.has('visit');
+    D.visitLen = xmas ? Math.max(VISIT_LEN, (XMAS_LEAVE - n.getHours() * 60 - n.getMinutes()) * 60 - n.getSeconds()) : VISIT_LEN;
+    D.visitStart = D.visitBack ? t - PIG_IN - 0.7 : t; D.saidHello = !!D.visitBack; D.saidBye = false; D.pendingVisit = D.visitBack = false;
+  }
   let visitT = params.has('visit') ? +params.get('visit') : D.visitStart == null ? Infinity : t - D.visitStart;
-  if (visitT > VISIT_LEN) { visitT = Infinity; D.visitStart = null; }
-  D.visiting = visitT < VISIT_LEN;
+  if (visitT > visitLen()) { visitT = Infinity; D.visitStart = null; }
+  D.visiting = visitT < visitLen();
   if (D.visiting && !params.has('visit')) for (const at of [4.5 * 60, 11 * 60]) if (visitT > at && D.pigChatAt !== at && (D.pigChatAt ?? 0) < at) { D.pigChatAt = at; D.chatNow = true; }   // (a couple of chats while he's here)
   if (visitT < 1) D.pigChatAt = 0;
-  if (visitT > PIG_IN && visitT < VISIT_LEN && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: pickFit(PUEDCO_HELLO), start: t }; }
-  if (visitT > VISIT_LEN - PIG_OUT - 9 && visitT < VISIT_LEN && !D.saidBye && !params.has('visit'))   // (only while he's actually here)
+  if (visitT > PIG_IN && visitT < visitLen() && !D.saidHello && !params.has('visit')) { D.saidHello = true; D.chat = { conv: pickFit(PUEDCO_HELLO), start: t }; }
+  if (visitT > visitLen() - PIG_OUT - 9 && visitT < visitLen() && !D.saidBye && !params.has('visit'))   // (only while he's actually here)
     { D.saidBye = true; if (!D.chat) D.chat = { conv: pickFit(PUEDCO_BYE), start: t }; }
   if (D.pendingTalk && D.sleep < 0.1) {                          // you said something: their answer comes first
     if (D.chat && D.chat.conv.talk) { D.chat.conv.lines.push(...D.pendingTalk.lines); D.chat.conv.then = D.pendingTalk.then || D.chat.conv.then; }
@@ -3202,7 +3213,7 @@ function pose(t) {
   nomScarf.visible = cold;
   gregSanta.visible = !!(festive && (D.giftHat || params.has("gifthat")));
   tree.visible = festive && !tv.visible;
-  tree.position.set(...(W.visitT < VISIT_LEN ? [1.72, 0, -0.15] : [1.4, 0, 1.45]));   // (stepped aside for Puedco)
+  tree.position.set(...(W.visitT < visitLen() ? [1.72, 0, -0.15] : [1.4, 0, 1.45]));   // (stepped aside for Puedco)
   if (tree.visible) treeLights.forEach((b, i) => b.material.color.copy(b.userData.col).multiplyScalar(0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))));
   const xmas = now.getMonth() === 11 && now.getDate() === 25;
   gifts.forEach((g, i) => {
@@ -3447,17 +3458,17 @@ function pose(t) {
   // Puedco: hops in from the right, sits beside Barry, and hops away again at the end of his visit
   if (!params.has('puedco') && !params.has('pigsize')) {
     const vt = W.visitT;
-    puedco.visible = vt < VISIT_LEN; pigNotes.forEach(n => (n.visible = false));
+    puedco.visible = vt < visitLen(); pigNotes.forEach(n => (n.visible = false));
     if (puedco.visible) {
-      const inK = smooth(Math.min(1, vt / PIG_IN)), outK = smooth(Math.max(0, (vt - (VISIT_LEN - PIG_OUT)) / PIG_OUT)), away = Math.max(1 - inK, outK);
-      const moving = (vt < PIG_IN || vt > VISIT_LEN - PIG_OUT) ? 1 : 0;
+      const inK = smooth(Math.min(1, vt / PIG_IN)), outK = smooth(Math.max(0, (vt - (visitLen() - PIG_OUT)) / PIG_OUT)), away = Math.max(1 - inK, outK);
+      const moving = (vt < PIG_IN || vt > visitLen() - PIG_OUT) ? 1 : 0;
       puedco.scale.setScalar(PIG_SCALE);
       // on movie night he toddles round to sit on the floor in front, between them, where everyone can still see the TV
       const mv = smooth(W.watching), mvMove = W.watching > 0.02 && W.watching < 0.98 ? 1 : 0;
       puedco.position.set(PIG_SPOT[0] + (MOVIE_SPOT[0] - PIG_SPOT[0]) * mv + 2.2 * away, Math.abs(Math.sin(t * 7)) * 0.06 * Math.max(moving, mvMove),
                           PIG_SPOT[2] + (MOVIE_SPOT[2] - PIG_SPOT[2]) * mv);   // (little bobs as he walks)
       // up on his feet to walk in and out, and for a stretch; legs stepping in turn while he walks
-      const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, VISIT_LEN - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
+      const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, visitLen() - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
       puedco.position.y += pigLegs.set(pigStand);
       pigLegs.bones.forEach((b, i) => (b.rotation.x += 0.45 * Math.sin(t * 7 + i * Math.PI) * Math.max(moving, mvMove)));
       puedcoBlob.position.y = -puedco.position.y / puedco.scale.y;   // (his shadow stays on the floor)
