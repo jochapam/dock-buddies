@@ -3699,7 +3699,8 @@ function vampTick(t) {
   if (v) {
     const scareT = t - v.scareAt, outAt = v.tapped != null ? v.tapped : v.scareAt + VAMP_AFTER;
     if (v.tapped != null && v.tapped < v.scareAt) v.scareAt = Infinity;                    // (caught before it could jump)
-    if (scareT >= 0 && !v.scared) { v.scared = true; const c = vampLine(VAMP_SCARES[Math.floor(Math.random() * VAMP_SCARES.length)], v.k);
+    if (scareT >= 0 && !v.scared) { v.scared = true; if (D.sleep > 0) { D.sleep = 0; D.napUntil = 0; lastActivityMs = performance.now(); }   // (jolted awake!)
+      const c = vampLine(VAMP_SCARES[Math.floor(Math.random() * VAMP_SCARES.length)], v.k);
       D.chat = { conv: { ...c, lines: [['N', VAMP_SHRIEKS[Math.floor(Math.random() * VAMP_SHRIEKS.length)], 'wonder', 'o'], ...c.lines] }, start: t }; }
     if (v.tapped != null && !v.caughtSaid) { v.caughtSaid = true; if (!v.scared) D.chat = { conv: vampLine(VAMP_CAUGHT[Math.floor(Math.random() * VAMP_CAUGHT.length)], v.k), start: t }; }
     D.vampScare = isFinite(v.scareAt) ? smooth(Math.min(Math.max(0, scareT) / 0.15, (4.5 - scareT) / 1.2)) * (scareT >= 0 ? 1 : 0) : 0;
@@ -3713,7 +3714,9 @@ function vampTick(t) {
   }
   if (params.has('vamps') || params.has('preview') || !vampSeason(today()) || ceoOn()) return;
   if (D.vampDueAt == null) D.vampDueAt = t + 60 * (3 + Math.random() * 7);                  // (the first one turns up 3-10 min in)
-  if (t < D.vampDueAt || D.sleep > 0.05 || D.act || D.chat || puedco.visible) return;
+  // (they'll happily sneak up on a nap and wake everyone up, but not at night: then they wait till the pair are up)
+  const h = today().getHours() + today().getMinutes() / 60, night = h >= 22 || h < 6.5;
+  if (t < D.vampDueAt || (night && D.sleep > 0.05) || D.act || D.chat || puedco.visible) return;
   const ks = Object.keys(vamps), k = ks[Math.floor(Math.random() * ks.length)];
   D.vamp = { k, spot: Math.floor(Math.random() * VAMP_SPOTS.length), start: t, scareAt: t + 30 + Math.random() * 90 };
 }
