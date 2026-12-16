@@ -3703,7 +3703,7 @@ function vampTick(t) {
       D.chat = { conv: { ...c, lines: [['N', VAMP_SHRIEKS[Math.floor(Math.random() * VAMP_SHRIEKS.length)], 'wonder', 'o'], ...c.lines] }, start: t }; }
     if (v.tapped != null && !v.caughtSaid) { v.caughtSaid = true; if (!v.scared) D.chat = { conv: vampLine(VAMP_CAUGHT[Math.floor(Math.random() * VAMP_CAUGHT.length)], v.k), start: t }; }
     D.vampScare = isFinite(v.scareAt) ? smooth(Math.min(Math.max(0, scareT) / 0.15, (4.5 - scareT) / 1.2)) * (scareT >= 0 ? 1 : 0) : 0;
-    if (t > outAt + VAMP_POP + 0.1) { D.vamp = null; D.vampScare = 0; D.vampDueAt = t + 60 * (50 + Math.random() * 60); }
+    if (t > outAt + VAMP_POP + 0.1) { D.vamp = null; D.vampScare = 0; D.vampDueAt = t + 60 * (15 + Math.random() * 20); }
     return;
   }
   D.vampScare = 0;
@@ -3712,10 +3712,10 @@ function vampTick(t) {
     D.vamp = { k, spot: +(params.get('spot') || 0) % VAMP_SPOTS.length, start: t, scareAt: t + +(params.get('scare') || 6) }; return;
   }
   if (params.has('vamps') || params.has('preview') || !vampSeason(today()) || ceoOn()) return;
-  if (D.vampDueAt == null) D.vampDueAt = t + 60 * (10 + Math.random() * 20);                // (the first one turns up 10-30 min in)
+  if (D.vampDueAt == null) D.vampDueAt = t + 60 * (3 + Math.random() * 7);                  // (the first one turns up 3-10 min in)
   if (t < D.vampDueAt || D.sleep > 0.05 || D.act || D.chat || puedco.visible) return;
   const ks = Object.keys(vamps), k = ks[Math.floor(Math.random() * ks.length)];
-  D.vamp = { k, spot: Math.floor(Math.random() * VAMP_SPOTS.length), start: t, scareAt: t + 40 + Math.random() * 140 };
+  D.vamp = { k, spot: Math.floor(Math.random() * VAMP_SPOTS.length), start: t, scareAt: t + 30 + Math.random() * 90 };
 }
 const _vh = new THREE.Vector3();
 // claws (0..1): lurking they just twitch now and then; jumping out, the mouth gapes and the claws go up and down
