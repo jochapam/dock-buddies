@@ -307,7 +307,8 @@ export const VAMP_SHRIEKS = ['AAAAAH!', 'EEEEEK!', 'AAAH! FANGS!', 'NOOOO! Not a
 export const VAMP_SCARES = [
   { lines: [['B', 'Barry is not scared.', 'wonder', 'o'], ['N', 'It\'s %s again!', 'normal', 'groan'], ['B', 'Barry saw nothing.', 'normal', 'normal']] },
   { lines: [['B', 'Barry noticed the fangs.', 'wonder', 'o'], ['B', 'Barry is choosing to stay calm.', 'normal', 'groan']] },
-  { lines: [['N', 'Who keeps hiding them?!', 'normal', 'curious'], ['B', 'Not Barry.', 'normal', 'curious'], ['B', 'Barry was with Bernard.', 'normal', 'curious']] },
+  { lines: [['N', 'Who keeps hiding them?!', 'normal', 'curious'], ['B', 'Not Barry.', 'normal', 'curious'], ['B', 'Barry thinks it might be Bernard.', 'wonder', 'curious'],
+            ['N', "WHO'S BERNARD?!", 'wonder', 'wonder'], ['B', 'Barry would rather not say.', 'normal', 'o']] },
   { lines: [['N', 'You screamed!', 'normal', 'giggle'], ['B', 'That was a yawn.', 'normal', 'giggle'], ['N', 'A very high yawn.', 'normal', 'giggle']] },
   { lines: [['N', 'Make %s stop looking at me!', 'normal', 'o'], ['B', 'Barry has seen worse. In Vegas.', 'wonder', 'curious']] },
   { lines: [['B', 'Barry is hiding behind his coffee.', 'normal', 'o'], ['B', 'For warmth.', 'normal', 'groan']] },
