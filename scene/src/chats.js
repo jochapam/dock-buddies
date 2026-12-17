@@ -312,6 +312,7 @@ export const VAMP_SCARES = [
   { lines: [['N', 'You screamed!', 'normal', 'giggle'], ['B', 'That was a yawn.', 'normal', 'giggle'], ['N', 'A very high yawn.', 'normal', 'giggle']] },
   { lines: [['N', 'Make %s stop looking at me!', 'normal', 'o'], ['B', 'Barry has seen worse. In Vegas.', 'wonder', 'curious']] },
   { lines: [['B', 'Barry is hiding behind his coffee.', 'normal', 'o'], ['B', 'For warmth.', 'normal', 'groan']] },
+  { lines: [['B', 'Bernard has fangs too.', 'wonder', 'curious'], ['N', 'WHAT?', 'wonder', 'o'], ['B', 'Barry has said too much.', 'normal', 'o']] },
 ];
 export const VAMP_CAUGHT = [
   { lines: [['N', 'Got you! Bye, %s!', 'happy', 'happy'], ['B', 'Barry is relieved.', 'normal', 'normal']] },
