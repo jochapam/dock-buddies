@@ -1,7 +1,7 @@
 # Dock Buddies 3D
 
 > **Animation review branch** · [Review guide and stills](scene/blender/README.md) · [Standalone viewer](scene/blender/Dock%20Buddies.html)
-> Download the viewer and open it locally. The normal app build still runs the original scene.
+> Both app builds use the new rigs. See [build and test instructions](scene/blender/Integration.md). The installer and latest release below still point to the published version.
 
 Barry the plush bear and Nom the alien sit on top of your Mac's Dock, drinking coffee. Now and then they sip, Nom pulls faces and follows your mouse with his eyes, and if you leave the Mac alone for a while they put their mugs down and nod off.
 
@@ -28,7 +28,7 @@ Use the ☕ in the menu bar for Settings (open at login, size, screen and positi
 | `scene/src/` | Scene source: `sculpt.js` (the characters, sculpted from signed-distance shapes) and `scene.js` (look, animation, and the director that decides when they sip, doze off or celebrate). |
 | `scene/build-scene.sh` | Rebuilds `buddies.html` after a scene change, reusing the baked meshes in `scene/baked-meshes.b64`. |
 | `build.sh` | Builds `Dock Buddies 3D.app` locally (needs Xcode Command Line Tools). |
-| `.github/workflows/release.yml` | Builds the app on GitHub's Macs on every push. |
+| `.github/workflows/release.yml` | Builds the app on GitHub's Macs on pushes to main. |
 
 ## Releasing a new version
 

@@ -1,4 +1,27 @@
-# Dock Buddies 3.82 • Ear and shoulder comparison
+# Reviewing the integrated apps
+
+Run these commands from `scene/` with Node 24 and Python 3.
+
+```sh
+npm ci
+bash build-scene.sh
+node build-web.mjs
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 test_scene.py
+node blender/test-cast.cjs
+node blender/test-wave.cjs
+```
+
+The browser test serves the generated Mac resource and the web app on a temporary loopback port. Set CHROMIUM to use a system Chromium executable. For interactive web review run `python3 -m http.server 8080 --directory ../site` and open http://localhost:8080/. Append `?classic` to compare the original models. Use `?wave=2.3&rest`, `?wake=3&mug=1`, `?croc=1`, `?visit=30` or `?expr=curious&rest` for spot checks.
+
+On a Mac, run `bash build.sh` at the repository root and launch the resulting Dock Buddies 3D.app directly. Quit the installed copy first. Before release, check cold and offline launch, Dock alignment, transparent click-through, moving across screens, activity and settings menus, sleep and wake, speech bubbles, weather, audio input permissions, and CPU and memory on an actual Mac. Check installed Safari on iPad for rotation, touch, chat keyboard, background resume and offline launch. Use a test chat key only on a trusted build. Keep VERSION unchanged during review.
+
+## Runtime
+
+Both builds embed compressed Barry, NomSoft and Greg models using rig-assets.mjs. src/cast.js converts the director's activity weights to joint motion and shape keys. Existing actor groups still own the gaze, props, hit tests, costume effects and guest visits. The skinned meshes replace the old pose sets together after decoding. A failed import retains the classic cast. In preview mode await window.__rigReady before calling renderAt. A false result means classic mode. Puedco, Oompha and seasonal visitors still use their app-specific animation systems. All 55 sculpted meshes are baked, including guest assets. Re-bake if changing their geometry or order.
+
+## Standalone comparisons
 
 Open Shoulders.html and choose Nom · Ears to compare NomPrevious.glb and NomSoft.glb with identical shoulder shading. In Nom-ears.blend the crown and both ears share vertices. The bridge follows Head and each ear gradually picks up the three existing ear bones. To regenerate from Teddy.blend run blender -b -t 4 --python-exit-code 1 -P blender/ears.py from scene. This overwrites Nom-ears.blend and NomSoft.glb.
 
@@ -9,13 +32,6 @@ For the full character comparisons, Current is the previous Blender study. The s
 From scene/ run npm ci and node blender/study.cjs. This creates two local HTML files. It leaves the app's buddies.html, VERSION and Swift source untouched.
 
 RigPreview.html is a diagnostic build of the actual scene with both rigs embedded. It opens on Hello. Add ?rig=Idle, ?rig=Hello, ?rig=Stand%20up, ?rig=Coffee%20break, ?rig=Stretch or ?rig=Dozing%20off to view one loop. The test switches to a separate Three.js scene after the two GLBs load. The original activities and mouse interactions don't run in that loop. The demo uses the app camera, lights, renderer and roomAbove framing, and excludes the old assets and activity director to keep startup small.
-
-## Path to a Mac beta
-
-1. In a development build, use the existing WKWebView and transparent renderer. Bundle the models offline in scene/build.mjs alongside the existing baked data. Import load-rig.js from src/scene.js directly for production. Keep the source injection in study.cjs confined to this test.
-2. Start with Hello. In pose(t), feed the existing waveN and waveB timing to the two rigs. Map Nom's 3.2 seconds and Barry's delayed 3 seconds onto the 4.6 second study. Retain the existing cursor gaze, blink and mug state. Blend at the start and end and keep one set of characters visible. Align the wrist and prop anchors before shipping.
-3. Add the stand and Greg pickup through the current activity director. Keep only one Greg and synchronize his attachment with paw contact. Move hats, cups and other accessories to bone anchors. Test sleep, interruptions, seasonal outfits and guests before retiring old assets.
-4. Rebuild using scene/build-scene.sh and build.sh on macOS. Test offline startup, frame times at 30 fps and 15 fps asleep, memory, transparency, Dock positioning and click-through in WKWebView. Keep the release version unchanged during testing.
 
 ## Nom's doze
 

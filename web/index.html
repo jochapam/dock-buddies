@@ -113,7 +113,7 @@
   (async () => {
     const bar = document.querySelector('#loading i');
     try {
-      const res = await fetch('meshes.bin?v=%VERSION%');
+      const res = await fetch('meshes.bin?v=%REVISION%');
       const total = +res.headers.get('content-length') || 0, chunks = []; let got = 0;
       const reader = res.body.getReader();
       for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; if (total) bar.style.width = Math.min(100, got / total * 100) + '%'; }
@@ -123,7 +123,11 @@
       document.querySelector('#loading div').firstChild.textContent = 'They need the internet the first time. Please check the connection and try again.';
       return;
     }
-    for (const src of ['scene.js?v=%VERSION%', 'chat.js?v=%VERSION%', 'shell.js?v=%VERSION%']) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
+    try {
+      for (const src of ['scene.js?v=%REVISION%', 'chat.js?v=%REVISION%', 'shell.js?v=%REVISION%']) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
+    } catch {
+      document.querySelector('#loading div').firstChild.textContent = 'Could not load the buddies. Check the connection and reload.';
+    }
   })();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   // A home-screen app can stay open in the background for days, so whenever it comes back to the front (and every few
@@ -135,7 +139,7 @@
     try {
       const v = (await (await fetch('version.txt', { cache: 'no-store' })).text()).trim();
       const typing = document.activeElement === document.getElementById('talkIn') || document.getElementById('talkIn').value;
-      if (v && v !== '%VERSION%' && !typing) location.reload();
+      if (v && v !== '%REVISION%' && !typing) location.reload();
     } catch { /* offline: try again next time */ }
   }
   document.addEventListener('visibilitychange', checkForUpdate);

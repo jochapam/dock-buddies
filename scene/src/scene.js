@@ -662,6 +662,8 @@ bearStretch.meshes.forEach(m => (m.visible = false));
 // Greg, Nom's plush crocodile (sculpted last too): big grin, cream jaw and belly, spots, a curly tail,
 // wonky golden horns and a little bow. Lies across Nom's tummy when hugged, head towards Barry.
 // =====================================================================
+import { loadCast } from './cast.js';
+let cast;
 const croc = new THREE.Group();
 alienBody.add(croc);
 {
@@ -733,6 +735,7 @@ alienBody.add(croc);
   bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), bowMat));
 }
 croc.visible = false;
+const originalGreg = croc.children.slice();
 const nomStretch = makeNomStretch();          // sculpted after Greg, so the stored order stays the same
 nomStretch.meshes.forEach(m => (m.visible = false));
 const nomWave = makeNomWave(), bearWave = makeBearWave();   // waving hello (sculpted last)
@@ -2254,7 +2257,7 @@ function patchUniforms() {
             .replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvPosed = transformed;')   // (Nom standing: his shape once the legs have swung down)
             .replace('#include <begin_vertex>',
             '#include <begin_vertex>\nvUni = position; vRest = uniRest.xyz; vArm = 1.0 - uniRest.w;\n' +   // (w is 1 where there's no uniRest)
-            '#ifdef USE_SKINNING\nvLeg = skinIndex.y > 0.5 ? skinWeight.y : 0.0;\n#else\nvLeg = 0.0;\n#endif');   // (Nom's leg bones: how much this is leg)
+            '#ifdef RIG_LEG\nvLeg = RIG_LEG;\n#elif defined(USE_SKINNING)\nvLeg = skinIndex.y > 0.5 ? skinWeight.y : 0.0;\n#else\nvLeg = 0.0;\n#endif');   // (Nom's leg bones: how much this is leg)
           sh.fragmentShader = 'uniform float uUni, uTug, uSanta, uStand, uStandHem; uniform vec4 uCut; uniform vec3 uCol; uniform vec4 uPaw; uniform vec3 uSantaRed; varying vec3 vUni, vRest, vPosed; varying float vArm, vLeg;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
             { float y = vPosed.y + uTug;                                                 // a tug pulls the whole top down a touch (and the hem stays level when Nom stands)
               float collar = uCut.y - 0.06 * smoothstep(0.0, 0.5, vUni.z) * (1.0 - abs(vUni.x));   // dips a little at the front
@@ -3057,7 +3060,7 @@ function pose(t) {
   // Bear: breathes; sips now and then; on birthdays he raises his mug for a toast.
   let bs = params.has('preview') ? sip(t, 9, 4.8) : sipAt(t, BEAR_SIPS);
   const munch = W.bowl > 0.9 && W.watching > 0.9 && W.scary < 0.1 ? smooth(Math.min(((W.movieT + 2) % 7) / 0.5, (1.6 - ((W.movieT + 2) % 7)) / 0.5)) : 0;
-  bs = Math.max(bs * (1 - bearDown), W.cheer * 0.6, W.toastRaise * 0.8, W.bookOut * 0.35,
+  bs = Math.max(bs * (1 - bearDown) * (1 - W.waveB), W.cheer * 0.6, W.toastRaise * 0.8, W.bookOut * 0.35,
                 W.bowl * 0.25 + 0.5 * munch, W.jamSet === 'party' ? W.jamIn * (0.22 + 0.3 * beat) : 0);   // book / popcorn bowl / tambourine held up
   const breath = 1 + (0.012 + 0.014 * zz) * Math.sin(t * (1.6 - 0.8 * zz));   // slower, deeper breaths when asleep
   const tall = 1 + 0.045 * W.stretch;          // stretching up tall
@@ -3075,25 +3078,31 @@ function pose(t) {
   }
   pivotAbout(bearBody, BEAR_BEND_AT);
   bearArms.rotation.x = -BEAR_ARM_LIFT * bs;
-  bear.position.y = bearLegs.set(params.has('barrystand') ? +params.get('barrystand') : smooth01(W.stretch * 1.6));   // up on his feet for his stretch
+  const bearStand = params.has('barrystand') ? +params.get('barrystand') : smooth01(W.stretch * 1.6);
+  bear.position.y = cast ? cast.bear.stand(bearStand) : bearLegs.set(bearStand);   // up on his feet for his stretch
   bearBlob.position.y = -bear.position.y / bear.scale.y;   // (his shadow stays on the floor)
-  UNIFORM.bearStand.value = bearLegs.rise ? bear.position.y / bearLegs.rise : 0;
+  UNIFORM.bearStand.value = bearStand;
   roomAbove(bear.position.y);                                // (and the view eases back to keep his head in)
-  bearPoses.show(bs);
-  if (W.stretch > 0.06) {                       // arms up in a big Y
-    bearPoses.meshes.forEach(m => (m.visible = false));
-    bearStretch.showExtra(Math.min(BEAR_STRETCH.length - 1, Math.round(W.stretch * BEAR_STRETCH.length - 0.5)));
-  } else bearStretch.meshes.forEach(m => (m.visible = false));
-  if (W.waveB > 0.06 && W.stretch <= 0.06) {          // waving hello
-    bearPoses.meshes.forEach(m => (m.visible = false));
-    bearWave.showExtra(Math.floor(W.waveT * 4) % 2);
-  } else bearWave.meshes.forEach(m => (m.visible = false));
-  // bongos: a paw comes down on each beat (left, right, left…); half as often for a bass groove
   const tapHit = W.jamSet === 'groove' ? ((D.beatN || 0) % 2 === 0) : true;
-  if (W.jamIn > 0.3 && drums && W.waveB <= 0.06 && (beatPhase > 0.3 || !tapHit)) {
-    bearPoses.meshes.forEach(m => (m.visible = false));
-    bearTap.showExtra((D.beatN || 0) % 2);
-  } else bearTap.meshes.forEach(m => (m.visible = false));
+  if (cast) {
+    cast.bear.arms(bearArms.rotation.x, W.stretch, W.waveB ? W.waveT : Infinity,
+      drums && W.jamIn > .3, D.beatN || 0, tapHit ? smooth((beatPhase-.3)/.5) : 1, 1-bearDown);
+  } else {
+    bearPoses.show(bs);
+    if (W.stretch > 0.06) {                       // arms up in a big Y
+      bearPoses.meshes.forEach(m => (m.visible = false));
+      bearStretch.showExtra(Math.min(BEAR_STRETCH.length - 1, Math.round(W.stretch * BEAR_STRETCH.length - 0.5)));
+    } else bearStretch.meshes.forEach(m => (m.visible = false));
+    if (W.waveB > 0.06 && W.stretch <= 0.06) {          // waving hello
+      bearPoses.meshes.forEach(m => (m.visible = false));
+      bearWave.showExtra(Math.floor(W.waveT * 4) % 2);
+    } else bearWave.meshes.forEach(m => (m.visible = false));
+    // bongos: a paw comes down on each beat (left, right, left…); half as often for a bass groove
+    if (W.jamIn > 0.3 && drums && W.waveB <= 0.06 && (beatPhase > 0.3 || !tapHit)) {
+      bearPoses.meshes.forEach(m => (m.visible = false));
+      bearTap.showExtra((D.beatN || 0) % 2);
+    } else bearTap.meshes.forEach(m => (m.visible = false));
+  }
   bearMug.rotation.set((MUG_TILT + BEAR_ARM_LIFT * bs - (0.5 + MUG_TILT) * smooth((bs - 0.6) / 0.4)), 0, 0);
   // for a refill, Barry sets his mug down by Nom (and it stays there until he picks it up again)
   if (W.pot > 0 || W.pourBarry > 0) D.bSide = 1; else if (bearDown < 0.02) D.bSide = 0;
@@ -3323,7 +3332,8 @@ function pose(t) {
 
   // Alien: sways, hops every 5 s, drinks every 7 s, blinks, glances over at the bear.
   let us = params.has('preview') ? sip(t, 7, 6.3) : sipAt(t, ALIEN_SIPS);
-  us = Math.max(us * (1 - nomDown), W.cheer * 0.7, W.toastRaise * 0.85, 0.5 * Math.max(W.pourBarry, W.pourNom), W.jamSet !== 'band' ? W.jamIn * (0.15 + (W.jamSet === 'groove' ? 0.25 : 0.45) * beat) : 0);   // lifts the pot a little to pour
+  const drink = us * (1 - nomDown) * (1 - W.waveN);
+  us = Math.max(drink, W.cheer * 0.7, W.toastRaise * 0.85, 0.5 * Math.max(W.pourBarry, W.pourNom), W.jamSet !== 'band' ? W.jamIn * (0.15 + (W.jamSet === 'groove' ? 0.25 : 0.45) * beat) : 0);   // lifts the pot a little to pour
   // how long since its last sip began (for the contented "mmm" afterwards)
   const sinceSip = params.has('preview') ? (((t + 6.3) % 7) >= 3.8 ? ((t + 6.3) % 7) - 3.8 : ((t + 6.3) % 7) + 3.2)
                                          : lastStart(t, ALIEN_SIPS).since;
@@ -3353,7 +3363,7 @@ function pose(t) {
   F.stand = Math.max(F.stand, smooth01(W.nomStretch * 1.6));
   UNIFORM.stand.value = F.stand; placeBuckle(smooth01((F.stand - 0.2) / 0.6));
   alien.position.y = (hopping ? Math.sin(Math.PI * hp / 0.45) * 0.12 : 0) + 0.16 * W.pourBarry;   // up on tiptoes to reach Barry's mug
-  alien.position.y += nomLegs.set(F.stand) + 0.09 * F.hop + tiptoe;   // up on his feet (and hopping round) to fetch Greg, or to stretch
+  alien.position.y += (cast ? cast.alien.stand(F.stand) : nomLegs.set(F.stand)) + 0.09 * F.hop + tiptoe;   // up on his feet (and hopping round) to fetch Greg, or to stretch
   if (mood === 'giggle') alien.position.y += Math.abs(Math.sin(moodT * 16)) * 0.035 * ease;   // little giggly bounce
   const fx = W.chat && W.chat.fx;
   if (fx === 'hiccup' && /hic/.test(W.chat.text) && W.chat.lineT < 0.35) alien.position.y += 0.09 * Math.sin(Math.PI * W.chat.lineT / 0.35);   // hic!
@@ -3401,19 +3411,25 @@ function pose(t) {
   const STAND_ARMS = params.has('standarms') ? +params.get('standarms') : 0.5;
   us = Math.max(us, 0.3 * F.grab + 0.12 * F.held * (1 - F.sit), STAND_ARMS * F.stand);   // arms out to pick Greg (or the pot) up, and round him to carry him
   alienArms.rotation.x = -ALIEN_ARM_LIFT * us;
-  alienPoses.show(us);
-  if (W.nomStretch > 0.06) {                    // arms up for a big yawn
-    alienPoses.meshes.forEach(m => (m.visible = false));
-    nomStretch.showExtra(Math.min(NOM_STRETCH.length - 1, Math.round(W.nomStretch * NOM_STRETCH.length - 0.5)));
-  } else nomStretch.meshes.forEach(m => (m.visible = false));
-  if (W.waveN > 0.06 && W.nomStretch <= 0.06) {        // waving hello
-    alienPoses.meshes.forEach(m => (m.visible = false));
-    nomWave.showExtra(Math.floor(W.waveT * 4) % 2);
-  } else nomWave.meshes.forEach(m => (m.visible = false));
-  if (W.jamIn > 0.3 && strum && W.waveN <= 0.06) {     // strumming: down on the beat, up on the off-beat
-    alienPoses.meshes.forEach(m => (m.visible = false));
-    nomStrum.showExtra(beatPhase < 0.5 ? 0 : 1);
-  } else nomStrum.meshes.forEach(m => (m.visible = false));
+  if (cast) {
+    cast.alien.arms(alienArms.rotation.x, W.nomStretch, W.waveN ? W.waveT : Infinity,
+      strum && W.jamIn > .3, D.beatN || 0, beatPhase, 1-nomDown);
+    cast.toy.sway(.09 * F.hop + (patG ? .16 * Math.sin(patAge*12) * Math.exp(-patAge*2) : 0));
+  } else {
+    alienPoses.show(us);
+    if (W.nomStretch > 0.06) {                    // arms up for a big yawn
+      alienPoses.meshes.forEach(m => (m.visible = false));
+      nomStretch.showExtra(Math.min(NOM_STRETCH.length - 1, Math.round(W.nomStretch * NOM_STRETCH.length - 0.5)));
+    } else nomStretch.meshes.forEach(m => (m.visible = false));
+    if (W.waveN > 0.06 && W.nomStretch <= 0.06) {        // waving hello
+      alienPoses.meshes.forEach(m => (m.visible = false));
+      nomWave.showExtra(Math.floor(W.waveT * 4) % 2);
+    } else nomWave.meshes.forEach(m => (m.visible = false));
+    if (W.jamIn > 0.3 && strum && W.waveN <= 0.06) {     // strumming: down on the beat, up on the off-beat
+      alienPoses.meshes.forEach(m => (m.visible = false));
+      nomStrum.showExtra(beatPhase < 0.5 ? 0 : 1);
+    } else nomStrum.meshes.forEach(m => (m.visible = false));
+  }
   alienMug.rotation.set((MUG_TILT + ALIEN_ARM_LIFT * us - (0.4 + MUG_TILT) * smooth((us - 0.6) / 0.4)), 0, 0);
   nomFloor.position.set(...lerp3(NOM_FLOOR, NOM_SIDE, smooth(Math.max(W.croc * 3, W.jamSet === 'band' ? W.jamIn * 3 : 0, D.crocSide || 0))));
   nomFloor.position.applyAxisAngle(_yAxis, -F.turn); nomFloor.rotation.y = -F.turn;   // (stays where it is while Nom turns round)
@@ -3627,6 +3643,11 @@ function pose(t) {
   else if (mood === 'curious') setMouth('o');
   else if (mood === 'giggle' || mood === 'sleepy' || afterSip || us > 0.3 || params.get('expr') === 'content') setMouth('smile');
   else setMouth('open');
+  if (cast) {
+    cast.alien.face(EAR.value, mouthSmile.visible, mouthO.visible, nz, W.nomYawn,
+      smooth((drink-.3)/.5), W.waveN ? W.waveT : Infinity, mood === 'curious' && !nomTalking ? ease : 1);
+    mouthOpen.visible = mouthSmile.visible = mouthO.visible = false;
+  }
 }
 // Thursday 10 December: the office replaces the usual scene
 function ceoPose(t) {
@@ -3772,7 +3793,28 @@ window.renderAt = renderAt;
 window.__params = params;   // (for test stills)
 window.__camera = camera; window.__pose = pose; window.__D = D; window.__dbg = { bearScarf, nomScarf, scene };       // (for stepping through time in tests without drawing)
 
-if (!params.has('preview')) {
+// Install all three together. Keep classic geometry for fur, diagnostics and
+// a failed decode. Existing actor roots own hit testing, props and costumes.
+async function installCast() {
+  if (params.has('classic') || params.has('fur') || !TOON_BANDS[STYLE]) return false;
+  let loaded;
+  try {
+    loaded = await loadCast(TOON_BANDS[STYLE]);
+  } catch (error) {
+    console.warn('Using classic buddies', error);
+    return false;
+  }
+  for (const poses of [bearPoses, bearStretch, bearWave, bearTap, alienPoses, nomStretch, nomWave, nomStrum])
+    for (const mesh of poses.meshes) mesh.removeFromParent();
+  for (const part of originalGreg) part.removeFromParent();
+  bearBody.add(loaded.bear.model);
+  alienBody.add(loaded.alien.model);
+  croc.add(loaded.toy.model);
+  cast = loaded;
+  return true;
+}
+window.__rigReady = installCast();
+if (!params.has('preview')) window.__rigReady.then(() => {
   const start = performance.now();
   let last = 0;
   const loop = (now) => {
@@ -3784,4 +3826,4 @@ if (!params.has('preview')) {
     renderAt((now - start) / 1000);
   };
   requestAnimationFrame(loop);
-}
+});

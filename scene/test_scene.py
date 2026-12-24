@@ -1,0 +1,130 @@
+"""Exercise both built apps in Chromium. Run from scene after building both targets."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import os
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/favicon.ico':
+            self.send_response(204)
+            self.end_headers()
+            return
+        super().do_GET()
+
+    def log_message(self, *args):
+        pass
+
+
+def exercise(page, url, web):
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
+    page.goto(url + '?preview&date=5-20', timeout=90000)
+    page.wait_for_function('!!window.__rigReady', timeout=90000)
+    assert page.evaluate('window.__rigReady'), 'Rigs failed to load'
+    assert page.evaluate('exportBaked()') == 'AAAAAA==', 'Unbaked sculpt on startup'
+    page.evaluate("""() => {
+      const check = (ok, label) => { if (!ok) throw Error(label) };
+      const get = name => __dbg.scene.getObjectByName(name);
+      const mouth = get('Nom_mouth4');
+      const weight = key => mouth.morphTargetInfluences[mouth.morphTargetDictionary[key]];
+      const frame = (params, time=0) => {
+        for (const k of [...__params.keys()]) if (!['preview','date'].includes(k)) __params.delete(k);
+        for (const [k,v] of Object.entries(params)) __params.set(k,v);
+        __pose(time);
+      };
+      for (const api of ['setMouse','nudge','setWeather','doActivity','sceneState','pat','sayLines',
+        'wearCostume','playBirthday','setBirthdayDay','birthdayThanks','friendReady','setReview','setMusic'])
+        check(typeof window[api] === 'function', api);
+      frame({expr:'curious'},2);
+      check(weight('Curious') > .95, 'curious O');
+      frame({wave:.73});
+      check(weight('Hello E') > .95, 'hello E');
+      frame({wave:1.23});
+      check(weight('Hello O') > .95, 'hello O');
+      frame({wake:3,mug:1});
+      check(weight('Yawn') > .95, 'yawn');
+      for (const name of ['Nom_Body','Barry_Body']) {
+        const m = get(name);
+        check(m.morphTargetInfluences[m.morphTargetDictionary.Standing] > .95, 'standing '+name);
+      }
+      frame({sleep:1,mug:1});
+      check(weight('Sleep smile') > .95, 'sleep');
+      __D.sleep = 0;
+      __D.deep = false;
+      let sip = 0;
+      for (let i=0; i<14; i++) { frame({mug:0},i/2); sip = Math.max(sip,weight('Sip')); }
+      check(sip > .95,'sip');
+      frame({visit:20});
+      check(__puedco.visible && __pigTea().visible, 'Puedco and tea');
+      frame({croc:1});
+      check(__W.croc === 1 && get('Greg_detail0').parent.parent.visible, 'Greg');
+      for (const [act,len] of Object.entries({toast:5,croc:19,stretch:10,story:48,refill:17,movie:62,presents:15})) {
+        for (let at=0;at<=len;at+=.5) {
+          frame({act,at},at);
+          for (const name of ['Barry_ArmL','Nom_ArmR','Greg_detail0']) {
+            const m = get(name);
+            m.updateWorldMatrix(true,false);
+            check(m.matrixWorld.elements.every(Number.isFinite),act+' '+at);
+            for (const b of m.skeleton.bones) check(b.quaternion.toArray().every(Number.isFinite), b.name);
+          }
+        }
+      }
+      frame({croc:0, mug:0, rest:1});
+      renderAt(2);
+      for (const [name,who] of [['Barry_Body','B'],['Nom_Body','N']]) {
+        const m = get(name), pt = m.position.clone().set(0,who==='B'?1.8:1,0);
+        m.localToWorld(pt).project(__camera);
+        check(pat((pt.x+1)*innerWidth/2,(pt.y+1)*innerHeight/2) && __D.pat.who===who, 'pat '+who);
+      }
+      setMouse(200,120);
+      setWeather(61,8,true);
+      check(sceneState().weather.temp===8,'weather');
+      setWeather(null);
+      setBirthdayDay(true); playBirthday(); birthdayThanks(); nudge();
+      sayLines([['N','Hello!',null,'curious']]);
+      frame({});
+      check(__W.party >= 0 && __W.thanks >= 0,'birthday');
+    }""")
+    if web:
+        page.wait_for_selector('#menuBtn')
+        page.locator('#menuBtn').click()
+        page.locator('[data-act="story"]').click()
+        assert page.evaluate("__D.pendingAct === 'story'")
+        page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        page.context.set_offline(True)
+        page.reload(timeout=90000)
+        page.wait_for_function('!!window.__rigReady', timeout=90000)
+        assert page.evaluate('window.__rigReady')
+        page.wait_for_function('!!window.buddyChat && !document.querySelector("#loading")')
+        page.context.set_offline(False)
+    else:
+        for costume in ('captain', 'ghost', 'santa', 'witch', 'pirate', 'mummy', 'traveller', 'devil', 'vampire'):
+            page.evaluate("""name=>{__params.set('costume',name); renderAt(1);
+              document.getElementById('c').toDataURL()}""", costume)
+        page.evaluate("""()=>{__params.delete('costume'); __params.set('jam','1');
+          for(const mode of ['party','band','groove']) {__params.set('jamset',mode); renderAt(2)}}""")
+        page.evaluate("document.getElementById('c').toDataURL()")
+    assert not errors, errors
+    print('PASS', url, flush=True)
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1',0), partial(Handler,directory=str(ROOT))) as server, sync_playwright() as p:
+        Thread(target=server.serve_forever,daemon=True).start()
+        base = f'http://127.0.0.1:{server.server_port}/'
+        browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--enable-unsafe-swiftshader'])
+        for web in (True, False):
+            page = browser.new_page(viewport={'width':390 if web else 460,'height':700 if web else 340})
+            page.add_init_script("localStorage.setItem('buddies.weather', JSON.stringify({on:false}))")
+            exercise(page, base + ('site/' if web else 'buddies.html'), web)
+            page.close()
+        browser.close()
+        server.shutdown()

@@ -1,8 +1,9 @@
 // Bundles three.js + the scene into one self-contained HTML file.
 import { build } from 'esbuild';
+import { rigAssets } from './rig-assets.mjs';
 import { writeFileSync } from 'fs';
 
-const out = await build({ entryPoints: ['src/scene.js'], bundle: true, minify: true, format: 'iife', write: false });
+const out = await build({ plugins: [rigAssets], entryPoints: ['src/scene.js'], bundle: true, minify: true, format: 'iife', write: false });
 const js = out.outputFiles[0].text;
 const html = `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

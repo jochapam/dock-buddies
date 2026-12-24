@@ -1,0 +1,158 @@
+import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { gunzipSync } from 'fflate';
+import { soften } from '../blender/shoulders.js';
+import barry from '../blender/Barry.glb';
+import nom from '../blender/NomSoft.glb';
+import greg from '../blender/Greg.glb';
+
+const smooth = (x, a = 0, b = 1) => T.MathUtils.smoothstep(x, a, b);
+const gate = (x, a, b, c, d) => smooth(x, a, b) * (1 - smooth(x, c, d));
+const sides = [['R', -1], ['L', 1]];
+const zAxis = new T.Vector3(0, 0, 1);
+
+async function character(name, data, bands) {
+  const raw = atob(data), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const { scene: model } = await new GLTFLoader().parseAsync(gunzipSync(bytes).buffer, '');
+  const big = name === 'Barry', toy = name === 'Greg';
+  const joints = {}, morphs = new Map(), redundant = [];
+  model.updateMatrixWorld(true);
+  model.traverse(m => {
+    if (m.isBone) {
+      const parent = m.parent.getWorldQuaternion(new T.Quaternion()).normalize();
+      joints[m.name] = { bone: m, parent, inverse: parent.clone().invert(), rest: m.quaternion.clone(), origin: m.position.clone() };
+    }
+    if (!m.isSkinnedMesh) return;
+    // Preserve the director's gaze, blink, talking muzzle and facial accessories.
+    if (/_eye/.test(m.name) || (big && /_(detail|mouth)/.test(m.name))) {
+      redundant.push(m);
+      return;
+    }
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    m.material = new T.MeshToonMaterial({ gradientMap: bands, vertexColors: true, side: T.DoubleSide });
+    if (!toy && !m.name.includes('_mouth')) {
+      m.material.userData.plush = true;
+      m.material.defines = { ...m.material.defines, RIG_LEG: /_(Foot|Leg|Pad)/.test(m.name) ? '1.0' : '0.0' };
+      if (m.name.includes('_Arm')) {
+        const p = m.geometry.attributes.position;
+        const rest = new T.BufferAttribute(new Float32Array(4 * p.count), 4);
+        for (let i = 0; i < p.count; i++) rest.setXYZW(i, p.getX(i), p.getY(i), p.getZ(i), 0);
+        m.geometry.setAttribute('uniRest', rest);
+      }
+    }
+    for (const [key, i] of Object.entries(m.morphTargetDictionary || {})) {
+      if (!morphs.has(key)) morphs.set(key, []);
+      morphs.get(key).push(value => { m.morphTargetInfluences[i] = value; });
+    }
+  });
+  for (const m of redundant) m.removeFromParent();
+  if (!toy) soften(name, model, { value: 1 });
+  function shape(key, value) {
+    for (const set of morphs.get(key) || []) set(value);
+  }
+  // Convert model-space rotations into the Blender bone's rest frame.
+  const q = new T.Quaternion(), euler = new T.Euler(), delta = new T.Vector3();
+  function turn(key, x, y = 0, z = 0) {
+    const j = joints[key];
+    q.setFromEuler(euler.set(x, y, z, 'ZYX'));
+    j.bone.quaternion.copy(j.inverse).multiply(q).multiply(j.parent).multiply(j.rest);
+    j.bone.position.copy(j.origin);
+    return j;
+  }
+  if (toy) return { model, sway: amount => turn('Curl', 0, 0, amount) };
+
+  // Use the same shoulder/elbow targets as the Hello study, solved once
+  // before parenting. The moving camera and torso must not steer the wrist.
+  const side = big ? 'L' : 'R', sign = big ? 1 : -1;
+  function aim(key, x, y, z, tx, ty, tz) {
+    const j = joints[key + side], parent = j.bone.parent.getWorldQuaternion(new T.Quaternion()).normalize();
+    const from = new T.Vector3(sign*x, y, z).normalize().applyQuaternion(parent.clone().multiply(j.inverse));
+    const rotation = new T.Quaternion().setFromUnitVectors(from, new T.Vector3(sign*tx, ty, tz).normalize());
+    j.bone.quaternion.premultiply(parent.clone().invert().multiply(rotation).multiply(parent));
+    return { target: j.bone.quaternion.clone(), parent };
+  }
+  const upper = aim('Arm', ...(big ? [-.01,-.36,.55] : [0,-.27,.22]), .79,.24,.53);
+  const lower = aim('Forearm', ...(big ? [-.39,-.11,.42] : [-.17,-.11,.16]), .19,1,.2);
+  const axis = zAxis.clone().applyQuaternion(lower.parent.invert());
+  const pivot = big ? new T.Vector3(0,-.1128,.2228) : new T.Vector3(0,-.0912,.0912);
+  function arms(angle, stretch, waveTime, instrument, beat, phase, hold) {
+    shape('Grip', .35 * hold);
+    const u = (waveTime - (big ? 1.2 : 0)) * 4.02 / (big ? 3 : 3.2);
+    const lift = gate(u, 0, 1.15, 2.91, 4.02) * (1 - stretch);
+    for (const [k,s] of sides) {
+      let pitch = angle;
+      if (instrument) pitch = big ? (beat % 2 === (s > 0 ? 1 : 0) ? -.3 * phase : 0)
+                                 : (s > 0 ? -.225 + .175 * Math.cos(phase * 2 * Math.PI) : 0);
+      const arm = turn('Arm'+k, T.MathUtils.lerp(pitch, big ? -1.22 : -1.7, stretch),
+                       s*1.25*stretch, s*(big ? .18 : -.24)*stretch);
+      // The shortened arm rotates about a lower socket. Match the old mug arc.
+      delta.copy(pivot).applyQuaternion(q).sub(pivot);
+      delta.x -= s * (big ? .085 : .035) * hold;
+      delta.multiplyScalar((1-stretch)*(k === side ? 1-lift : 1));
+      arm.bone.position.add(delta.applyQuaternion(arm.inverse));
+      if (k !== side) continue;
+      const fore = turn('Forearm'+k, 0);
+      if (lift > 0) {
+        arm.bone.quaternion.slerp(upper.target, lift);
+        fore.bone.quaternion.slerp(lower.target, lift);
+        const swing = Math.sin(2*Math.PI*(u-1.12)*(big ? 1.18 : 1.43))*gate(u,1.12,1.41,2.63,2.91);
+        fore.bone.quaternion.premultiply(q.setFromAxisAngle(axis, sign*.46*swing));
+      }
+    }
+  }
+
+  // Blend floor contact from the rotating pads to the flattened standing sole.
+  const foot = model.getObjectByName(name + '_FootL');
+  const p = foot.geometry.attributes.position, d = foot.geometry.morphAttributes.position[foot.morphTargetDictionary.Standing];
+  const rise = big ? .54 : .31;
+  let lastStand, height;
+  function stand(k) {
+    if (lastStand === k) return height;
+    lastStand = k;
+    shape('Standing', k);
+    const angle = k*Math.PI/2, c = Math.cos(angle), sn = Math.sin(angle);
+    const h = big ? .4 : .29, z = big ? .1764 : .0828;
+    let low = 0;
+    for (let i = 0; i < p.count; i++) {
+      low = Math.min(low, h+c*(p.getY(i)+k*d.getY(i)-h)-sn*(p.getZ(i)+k*d.getZ(i)-z));
+    }
+    const support = -low - (big ? .01 : .005)*(1-k);
+    height = T.MathUtils.lerp(support, k*rise, smooth(k,.16,.72));
+    for (const [side] of sides) {
+      const thigh = turn('Thigh'+side, angle);
+      delta.set(0, support-height, -(big ? .28 : .14)*Math.sin(Math.PI*k)**2);
+      thigh.bone.position.add(delta.applyQuaternion(thigh.inverse));
+    }
+    return height;
+  }
+  function face(ears, smile, round, sleep, yawn, sip, wave, curious) {
+    for (const [k,s] of sides) {
+      const lean = -(ears.x+s*ears.y);
+      turn('EarMid'+k,0,0,.7*lean);
+      turn('EarTip'+k,0,0,.45*lean);
+    }
+    const u = wave * 4.02 / 3.2;
+    const helloE = gate(u,.63,.88,1.02,1.23), helloO = gate(u,1.23,1.48,1.77,2.13);
+    const greeting = gate(u,.22,.46,2.37,2.72);
+    const quiet = (1-greeting)*(1-yawn);
+    const doze = smooth(sleep,.05,.85);
+    shape('Hello E', helloE);
+    shape('Hello O', helloO);
+    shape('Sleep smile', Math.max(0, greeting-helloE-helloO) + quiet*doze);
+    shape('Yawn', yawn);
+    const awake = quiet*(1-doze);
+    shape('Sip', awake*sip);
+    shape('Curious', awake*(1-sip)*(round ? curious : 0));
+    shape('Smile', awake*(1-sip)*(smile ? 1 : 0));
+  }
+  return { model, stand, arms, face };
+}
+
+export async function loadCast(bands) {
+  const [bear, alien, toy] = await Promise.all([
+    character('Barry', barry, bands), character('Nom', nom, bands), character('Greg', greg, bands)
+  ]);
+  return { bear, alien, toy };
+}

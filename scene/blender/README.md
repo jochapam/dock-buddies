@@ -1,6 +1,6 @@
 # Dock Buddies rig review
 
-Download [Dock Buddies.html](Dock%20Buddies.html) using GitHub's **Download raw file** button. Open it in a desktop WebGL 2 browser. Everything needed for playback is embedded. The Mac app and installed web app are unchanged.
+Download [Dock Buddies.html](Dock%20Buddies.html) using GitHub's **Download raw file** button. Open it in a desktop WebGL 2 browser. Everything needed for playback is embedded. The standalone viewer loops individual motions. The [app builds](Integration.md) run the regular activity schedule and interactions.
 
 | Idle | Hello | Coffee break |
 | --- | --- | --- |
@@ -34,6 +34,6 @@ The first build regenerates the standalone viewer. The second creates two additi
 
 ## Source
 
-The latest editable cast is in **Nom-ears.blend**. Select Nom's mouth or eyes to inspect the shape keys. **Stretch** is baked. The other actions are driven by **motion.js**. The shoulder treatment in **shoulders.js** is specific to the two additional pages. See [Integration.md](Integration.md) for the proposed Mac integration and its remaining checks.
+The latest editable cast is in **Nom-ears.blend**. Select Nom's mouth or eyes to inspect the shape keys. **Stretch** is baked. The other actions are driven by **motion.js**. The app and comparison pages share the shoulder treatment in **shoulders.js**. See [Integration.md](Integration.md) for the shared app integration and release checks.
 
 The optional Blender pipeline starts at Cast-smooth.blend. Run teddy.py and then ears.py with Blender 4.3.2 to rebuild the later stages. These scripts overwrite the derived models, so preserve manual edits first.
