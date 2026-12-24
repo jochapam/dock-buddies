@@ -89,8 +89,12 @@ def exercise(page, url, web):
       setWeather(null);
       setBirthdayDay(true); playBirthday(); birthdayThanks(); nudge();
       sayLines([['N','Hello!',null,'curious']]);
-      frame({});
-      check(__W.party >= 0 && __W.thanks >= 0,'birthday');
+      frame({},3);
+      frame({},4);
+      check(__W.party > .9 && __W.thanks > .9 && __W.hats,'birthday');
+      check(__W.chat?.who === 'N' && __W.chat.text === 'Hello!', 'chat reply');
+      frame({fireworks:1},5);
+      check(__W.midnight, 'New Year');
     }""")
     if web:
         page.wait_for_selector('#menuBtn')
@@ -100,10 +104,11 @@ def exercise(page, url, web):
         page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
         page.wait_for_function('!!navigator.serviceWorker.controller')
         page.context.set_offline(True)
-        page.reload(timeout=90000)
+        page.goto(url, timeout=90000)
         page.wait_for_function('!!window.__rigReady', timeout=90000)
         assert page.evaluate('window.__rigReady')
         page.wait_for_function('!!window.buddyChat && !document.querySelector("#loading")')
+        page.wait_for_function('window.__D?.lastT > 0', timeout=60000)
         page.context.set_offline(False)
     else:
         for costume in ('captain', 'ghost', 'santa', 'witch', 'pirate', 'mummy', 'traveller', 'devil', 'vampire'):
@@ -112,6 +117,12 @@ def exercise(page, url, web):
         page.evaluate("""()=>{__params.delete('costume'); __params.set('jam','1');
           for(const mode of ['party','band','groove']) {__params.set('jamset',mode); renderAt(2)}}""")
         page.evaluate("document.getElementById('c').toDataURL()")
+        page.evaluate("""()=>{__params.delete('jam'); __params.set('ceo','1');
+          setReview(['Test line']); renderAt(3); __D.ceoNext=true; renderAt(4)}""")
+        assert page.evaluate("__W.chat?.who === 'O' && __W.chat.text === 'Test line'")
+        page.goto(url + '?preview&classic', timeout=90000)
+        assert page.evaluate('window.__rigReady') is False
+        assert page.evaluate('()=>{renderAt(1); return !__dbg.scene.getObjectByName("Nom_Body")}')
     assert not errors, errors
     print('PASS', url, flush=True)
 

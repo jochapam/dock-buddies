@@ -13,7 +13,7 @@ node blender/test-cast.cjs
 node blender/test-wave.cjs
 ```
 
-The browser test serves the generated Mac resource and the web app on a temporary loopback port. Set CHROMIUM to use a system Chromium executable. For interactive web review run `python3 -m http.server 8080 --directory ../site` and open http://localhost:8080/. Append `?classic` to compare the original models. Use `?wave=2.3&rest`, `?wake=3&mug=1`, `?croc=1`, `?visit=30` or `?expr=curious&rest` for spot checks.
+The browser test serves the generated Mac resource and the web app on a temporary loopback port. Set CHROMIUM to use a system Chromium executable. For interactive web review run `python3 -m http.server 3000 --directory ../site` and open http://localhost:3000/. Append `?classic` to compare the original models. Use `?wave=2.3&rest`, `?wake=3&mug=1`, `?croc=1`, `?visit=30` or `?expr=curious&rest` for spot checks.
 
 On a Mac, run `bash build.sh` at the repository root and launch the resulting Dock Buddies 3D.app directly. Quit the installed copy first. Before release, check cold and offline launch, Dock alignment, transparent click-through, moving across screens, activity and settings menus, sleep and wake, speech bubbles, weather, audio input permissions, and CPU and memory on an actual Mac. Check installed Safari on iPad for rotation, touch, chat keyboard, background resume and offline launch. Use a test chat key only on a trusted build. Keep VERSION unchanged during review.
 
