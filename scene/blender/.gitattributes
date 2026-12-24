@@ -1,0 +1,4 @@
+*.blend binary
+*.glb binary
+hold.json linguist-generated=true -diff
+Dock[[:space:]]Buddies.html linguist-generated=true -diff

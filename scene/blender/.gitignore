@@ -1,0 +1,4 @@
+*.blend[0-9]*
+__pycache__/
+Shoulders.html
+RigPreview.html

@@ -1,5 +1,8 @@
 # Dock Buddies 3D
 
+> **Animation review branch** · [Review guide and stills](scene/blender/README.md) · [Standalone viewer](scene/blender/Dock%20Buddies.html)
+> Download the viewer and open it locally. The normal app build still runs the original scene.
+
 Barry the plush bear and Nom the alien sit on top of your Mac's Dock, drinking coffee. Now and then they sip, Nom pulls faces and follows your mouse with his eyes, and if you leave the Mac alone for a while they put their mugs down and nod off.
 
 ## Install
