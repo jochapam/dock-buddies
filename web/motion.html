@@ -26,6 +26,9 @@ p{position:fixed;top:42%;width:100%;text-align:center}
 // Review the same scene with a manual clock. No chat, settings or saved state.
 const $ = key => document.querySelector(key);
 const select = $('select'), play = $('button'), scrub = $('input');
+const ramp = (t,start,end,span) => Math.max(0,Math.min(1,(t-start)/span,(end-t)/span));
+const story = at => ({act:'story',at,mug:1,croc:1});
+const band = (jamset,t) => ({jam:1,jamset,entry:ramp(t,.35,6,1.12),mug:1});
 const clips = [
   ['Ghosts · Hello and boo',10,t=>({costume:'ghost', wave:t, ...(t>=4.6 ? {boo:2,ct:t-4.6} : {})})],
   ['Copycat · Caught looking',6.5,t=>({moment:'copy',mt:t})],
@@ -37,11 +40,23 @@ const clips = [
   ['Coffee break',9,()=>({rest:null})],
   ['Head pats',4,t=>({pat:t<2?'N':'B',pt:t%2})],
   ['Drifting off',13,t=>({sleep:Math.min(1,.0001+t/7),mug:1,croc:1})],
-  ['Quiet moments',17,t=>({idleLife:1})]
+  ['Quiet moments',19,()=>({idleLife:1})],
+  ['Barry pats Nom',5,t=>({moment:'pat',mt:t})],
+  ['Nom tugs Barry’s arm',5,t=>({moment:'tug',mt:t})],
+  ['Nom offers Greg',6,t=>({act:'croc',at:t+8.7,croc:1})],
+  ['Leaning in and waking up',19,t=>story(26+t)],
+  ['Puedco checks his tea',5.5,t=>({visit:26+t,inspect:t})],
+  ['Set down and lift mugs',5,t=>({mug:ramp(t,.3,4.7,1.6)})],
+  ['Pouring coffee',17,t=>({act:'refill',at:t,mug:ramp(t,0,16.4,1.6),
+    ...(t>1.6 && t<14.8 ? {pot:ramp(t,1.6,14.8,3.4)} : {})})],
+  ['Opening the book',10,t=>story(t+1.7)],
+  ['Bongos and ukulele',6.5,t=>band('band',t)],
+  ['Tambourine and maracas',6.5,t=>band('party',t)]
 ];
 for (const [name] of clips) select.add(new Option(name));
 const start = async () => {
   if (location.hash==='#greg') select.selectedIndex=3;
+  if (location.hash==='#pat') select.selectedIndex=11;
   history.replaceState(null,'','?preview'+location.hash);
   window.__WEB = true;
   Object.defineProperty(window,'__WEB_BOTTOM',{get:()=>$('footer').offsetHeight+8});
@@ -67,7 +82,7 @@ const start = async () => {
     for(const key of [...p.keys()]) p.delete(key);
     const options={preview:1,rest:1,date:'5-20',mug:0,sleep:.0001,...pose(t)};
     for(const [key,value] of Object.entries(options)) if(value!=null) p.set(key,value);
-    Object.assign(window.__D,{chat:null,deep:false,wakeStart:null,waveStart:null,pigHold:1,croc:0});
+    Object.assign(window.__D,{chat:null,deep:false,wakeStart:null,waveStart:null,pigHold:1,croc:0,pot:0,jamIn:0,gregCup:null,bSide:0,crocSide:0});
     window.renderAt(t+offset);
   }
   function toggle(on){
