@@ -6,6 +6,7 @@ import barry from '../blender/Barry.glb';
 import nom from '../blender/NomSoft.glb';
 import greg from '../blender/Greg.glb';
 import puedco from '../blender/Puedco.glb';
+import oompha from '../blender/Oompha.glb';
 
 const smooth = (x, a = 0, b = 1) => T.MathUtils.smoothstep(x, a, b);
 const gate = (x, a, b, c, d) => smooth(x, a, b) * (1 - smooth(x, c, d));
@@ -151,10 +152,11 @@ async function character(name, data, bands) {
   return { model, stand, arms, face };
 }
 
-// Puedco on his Blender rig: body, sleeves and legs. The scene keeps his eyes,
-// bubble tea (and the curled arms that hold it), Santa hat and shadow, and
-// passes in his material, which paints the Christmas sweater.
-async function pig(data, material) {
+// The guests on their Blender rigs: body, sleeves (and Puedco's legs). The
+// scene keeps their eyes and little extras (Puedco's bubble tea, the curled
+// arms that hold it, his Santa hat; Oompha's buttons and lapel pin) and
+// passes in the material (Puedco's paints the Christmas sweater).
+async function guest(name, data, material) {
   const raw = atob(data), bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   const { scene: model } = await new GLTFLoader().parseAsync(gunzipSync(bytes).buffer, '');
@@ -168,7 +170,7 @@ async function pig(data, material) {
       joints[m.name] = { bone: m, parent, inverse: parent.clone().invert(), rest: m.quaternion.clone(), origin: m.position.clone() };
     }
     if (!m.isSkinnedMesh) return;
-    if (/_eye/.test(m.name)) { eyes.push(m); return; }
+    if (/_eye|_detail(?!0$)/.test(m.name)) { eyes.push(m); return; }
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = true;
     m.material = material;
@@ -176,6 +178,20 @@ async function pig(data, material) {
     else sleeves.push(m);
   });
   for (const m of eyes) m.removeFromParent();
+  const q = new T.Quaternion(), euler = new T.Euler();
+  function turn(key, x, y = 0, z = 0) {
+    const j = joints[key];
+    q.setFromEuler(euler.set(x, y, z, 'ZYX'));
+    j.bone.quaternion.copy(j.inverse).multiply(q).multiply(j.parent).multiply(j.rest);
+    j.bone.position.copy(j.origin);
+    return j;
+  }
+  function ears(bend, sway) {
+    turn('EarL', bend, 0, sway - .5 * bend); turn('EarR', bend, 0, sway + .5 * bend);
+  }
+  // Oompha sits behind his desk: the scene turns his arms (the same angles as
+  // his old arm pieces, about the shoulder), ears and trunk.
+  if (name === 'Oompha') return { model, turn, ears };
   // Bind the underside of each foot to that foot, away from the belly seam
   // (as the viewer does), and keep the soles for floor contact.
   const id = k => skeleton.bones.indexOf(joints[k].bone);
@@ -192,14 +208,6 @@ async function pig(data, material) {
     w.setXYZW(i, 1 - leg, leg * (1 - foot), leg * foot, 0);
   }
   idx.needsUpdate = w.needsUpdate = true;
-  const q = new T.Quaternion(), euler = new T.Euler();
-  function turn(key, x, y = 0, z = 0) {
-    const j = joints[key];
-    q.setFromEuler(euler.set(x, y, z, 'ZYX'));
-    j.bone.quaternion.copy(j.inverse).multiply(q).multiply(j.parent).multiply(j.rest);
-    j.bone.position.copy(j.origin);
-    return j;
-  }
   // k: 0 sitting, 1 standing; steps: extra swing of each leg (walking).
   // Returns how far he rises, in his own units.
   let lastStand, height;
@@ -227,16 +235,15 @@ async function pig(data, material) {
     turn('ForearmL', 0, 0, wag); turn('ForearmR', 0, 0, 0);
     for (const m of sleeves) m.visible = show;
   }
-  function ears(bend, sway) {
-    turn('EarL', bend, 0, sway - .5 * bend); turn('EarR', bend, 0, sway + .5 * bend);
-  }
   return { model, stand, arms, ears };
 }
 
 export async function loadCast(bands, pigMaterial) {
-  const [bear, alien, toy, guest] = await Promise.all([
+  const oomMaterial = new T.MeshToonMaterial({ gradientMap: bands, vertexColors: true, side: T.DoubleSide });
+  oomMaterial.userData.plush = true;
+  const [bear, alien, toy, pig, oom] = await Promise.all([
     character('Barry', barry, bands), character('Nom', nom, bands), character('Greg', greg, bands),
-    pigMaterial ? pig(puedco, pigMaterial) : null
+    guest('Puedco', puedco, pigMaterial), guest('Oompha', oompha, oomMaterial)
   ]);
-  return { bear, alien, toy, pig: guest };
+  return { bear, alien, toy, pig, oom };
 }

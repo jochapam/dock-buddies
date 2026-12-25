@@ -992,6 +992,7 @@ const oomphaBlob = groundShadow(1.5, 1.3, oompha); oomphaBlob.position.z = 0.1;
   };
   const mesh = new THREE.Mesh(S.sculpt(sdf, [[-1.0, -0.1, -0.7], [1.0, 1.85, 0.85]], 0.014, () => 0, paint), plushMaterial(0xffffff, 0, true, true, 0x8f8f97));
   mesh.castShadow = mesh.receiveShadow = true; oomphaBody.add(mesh);
+  var oomMesh = mesh;   // (swapped for his rig in installCast)
   // each arm is its own piece, swinging from the shoulder (pointing at the slides, waving a point home, cheering):
   // a suit sleeve, a white shirt cuff, and his grey paw
   var oomArms = [-1, 1].map((s, i) => {
@@ -3696,6 +3697,16 @@ function ceoPose(t) {
   const gesture = talking ? Math.sin(Math.PI * Math.min(1, since / 1.2)) * (0.6 + 0.4 * Math.sin(since * 7)) : 0;
   oomArms[0].rotation.set(-0.5 * point, 0, -(0.08 + 1.05 * point + 1.9 * cheer) - 0.05 * Math.sin(t * 1.8));
   oomArms[1].rotation.set(-0.45 * gesture, 0, 0.08 + 0.55 * gesture + 1.9 * cheer + 0.05 * Math.sin(t * 1.8));
+  if (cast) {
+    const [r, l] = oomArms.map(a => a.rotation);
+    cast.oom.turn('ArmR', r.x, 0, r.z); cast.oom.turn('ArmL', l.x, 0, l.z);
+    // his trunk: raised for the verdict, a firm flick on each point, a slow curl while he waits; ears back when he's pleased
+    const flick = talking ? Math.sin(Math.PI * Math.min(1, since / 1.2)) : 0;
+    cast.oom.turn('Trunk', -0.25 * cheer - 0.08 * flick + 0.03 * Math.sin(t * 0.7), 0, 0.04 * Math.sin(t * 0.5));
+    cast.oom.turn('TrunkMid', -0.35 * cheer - 0.1 * flick, 0, 0.08 * Math.sin(t * 0.5 - 0.6) + 0.1 * flick * Math.sin(since * 7));
+    cast.oom.turn('TrunkTip', -0.3 * cheer, 0, 0.1 * Math.sin(t * 0.5 - 1.2));
+    cast.oom.ears(0.03 * Math.sin(t * 0.9) - 0.1 * cheer, 0.05 * gesture * Math.sin(since * 7));
+  }
   // his face, from what he's saying (and a blink every few seconds)
   const line = D.ceoStep >= 0 ? CEO_REVIEW[D.ceoStep] : '';
   const face = /looooove|impressed|exception|exceed|lucky|kind|proud|lifted/i.test(line) ? 'happy'
@@ -3824,6 +3835,10 @@ async function installCast() {
   for (const m of pigPoses.meshes) m.removeFromParent();
   for (const a of pigArms) a.children.forEach(m => (m.visible = false));
   puedcoBody.add(loaded.pig.model);
+  // Oompha: body and sleeves from the rig; eyes, buttons and lapel pin stay
+  oomMesh.removeFromParent();
+  for (const a of oomArms) a.children.forEach(m => (m.visible = false));
+  oomphaBody.add(loaded.oom.model);
   cast = loaded;
   return true;
 }
