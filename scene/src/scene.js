@@ -535,8 +535,12 @@ alien.position.set(-1.64, 0, 0.75);   // a little gap so it doesn't press into t
 alien.scale.setScalar(0.85);   // about half his height, ears reaching his eyes
 scene.add(alien);
 const nomBlob = groundShadow(1.8, 1.3, alien); nomBlob.position.z = 0.15;
+// The face, arms, Greg and costume follow the upper-body turn. The seat
+// and mug stay in the base frame.
+const alienTwist = new THREE.Group();
+alien.add(alienTwist);
 const alienBody = new THREE.Group();
-alien.add(alienBody);
+alienTwist.add(alienBody);
 // One soft body: tube ears, feet and arms all melt smoothly into it.
 const ALI_PIVOT = [0, 0.84, 0.05];   // the arms swing from here when it drinks
 const ALIEN_ARM_LIFT = 0.8;   // enough to bring the mug up to its mouth
@@ -2526,10 +2530,12 @@ function gregFetch(c) {
   const carry = pulse(c,.42,.61,.79,.97);
   return {
     stand:0, hop:0, sit:1,
-    turn:-1.68*pulse(c,.055,.35,.49,.88),
+    turn:-1.10*pulse(c,.055,.35,.49,.88),
+    right:pulse(c,.095,.31,.51,.83),
+    left:pulse(c,.22,.40,.58,.93),
     glance:pulse(c,0,.095,.43,.78),
     grab:gather, held:phase(.30,.58), carry,
-    lean:.09*pulse(c,.03,.19,.28,.45)-.068*pulse(c,.54,.68,.72,.89),
+    lean:.054*pulse(c,.03,.19,.28,.45)-.068*pulse(c,.54,.68,.72,.89),
     plop:.65*gather+.42*pulse(c,.81,.92,.94,1),
   };
 }
@@ -3517,7 +3523,9 @@ function pose(t) {
     + .068*hug.nuzzle - (patN ? .11*patSide*patLean : 0);
   alienBody.rotation.z = tilt * (1 - nz) - 0.205 * nz + .024*sleepN.twitch;   // asleep: leans over onto Barry
   { const k = booSway(W, 'N', t); alienBody.rotation.z += 0.09 * k; alien.position.y += 0.05 * Math.abs(k); }   // floaty ghost wobble
-  if (!params.has('soloalien')) alien.rotation.y = 0.3 * W.toastTurn + 0.35 * W.watching + F.turn + .22*pair.look - .23*pair.away;
+  alienTwist.rotation.y = pickup.turn;
+  const baseTurn = F.turn - pickup.turn;
+  if (!params.has('soloalien')) alien.rotation.y = 0.3 * W.toastTurn + 0.35 * W.watching + baseTurn + .22*pair.look - .23*pair.away;
   const nomTall = 1 + 0.06 * W.nomYawn + .012*nz*Math.sin(.95*t);
   const nSquash = (1 - .06*slumpN - .04*sipN.exhale - .045*hug.squeeze - (patN ? .08*patLean : 0) - 0.09 * Math.sin(Math.PI * W.nMug)) * (1 - 0.07 * F.plop);
   alienBody.scale.set(1 / Math.sqrt(nomTall * nSquash), nomTall * nSquash, 1);
@@ -3540,13 +3548,14 @@ function pose(t) {
     EAR.value.set(0.12 * Math.tanh(E.x / 0.12), 0.1 * Math.tanh(E.s / 0.1), 0); }   // never more than a soft flop
   if (params.has('ears')) { const [ex, es] = params.get('ears').split(',').map(Number); EAR.value.set(ex, es, 0); }   // (test stills: ?ears=sideways,splay)
   // bending down for the mug, and leaning down to pick up Greg or the pot from behind him
-  alienBody.rotation.x = NOM_BEND * Math.sin(Math.PI * nomDown) + (F === pickup ? .22 : .32) * F.grab;
+  alienBody.rotation.x = NOM_BEND * Math.sin(Math.PI * nomDown) + (F === pickup ? .155 : .32) * F.grab;
   if (fx === 'sneeze' && W.chat.line === 0) alienBody.rotation.x -= 0.14 * smooth(W.chat.lineT / W.chat.len);            // ah… ah…
   if (fx === 'sneeze' && W.chat.line === 1) alienBody.rotation.x += 0.2 * Math.exp(-W.chat.lineT * 4) - 0.14 * Math.exp(-W.chat.lineT * 12);   // ACHOO!
   alienBody.rotation.x += balance(F.stand,W.nomStretch) + sleepN.pitch + .10*slumpN
     - .072*sipN.swallow + .045*sipN.exhale + .105*hug.lift - (patN ? .065*patLean : 0);
   pivotAbout(alienBody, NOM_BEND_AT);
-  alienBody.position.y -= .071*pickup.grab;   // keep his seat down during the reach
+  if (!cast) alienBody.position.y -= .071*pickup.grab;   // keep his seat down during the reach
+  if (cast) cast.alien.seatedTurn(pickup, alienBody, alienTwist);
   if (ghost) {
     bearSheet.move(t,bearBody,floatB);
     nomSheet.move(t,alienBody,floatN);
@@ -3580,7 +3589,7 @@ function pose(t) {
   if (nomDown < .5 || params.has('croc') || D.gregCup == null)
     D.gregCup = !!(W.croc || D.wantCroc || params.has('croc') || W.sleep > .02 || W.presentsT < 100);
   nomFloor.position.set(...lerp3(NOM_FLOOR, D.gregCup ? GREG_MUG_SPOT : NOM_SIDE, smooth(Math.max(D.gregCup ? 1 : 0, W.jamSet === 'band' ? W.jamIn * 3 : 0, D.crocSide || 0))));
-  nomFloor.position.applyAxisAngle(_yAxis, -F.turn); nomFloor.rotation.y = -F.turn;   // (stays where it is while Nom turns round)
+  nomFloor.position.applyAxisAngle(_yAxis, -baseTurn); nomFloor.rotation.y = -baseTurn;   // (stays where it is while Nom turns round)
   const nomUp = Math.max(0, alien.position.y);                    // how far he's off the floor (standing, hopping, bouncing)
   nomFloor.position.y -= nomUp / alien.scale.y;                   // and stays on the floor while he's up
   { // his soft shadow stays on the floor when he gets up or hops (it's attached to him), a little smaller and fainter the higher he is
@@ -3722,7 +3731,7 @@ function pose(t) {
     croc.position.y += .29*pickup.carry;
     croc.position.z += .07*pickup.carry;
     croc.position.lerp(_gp,1-pickup.held);
-    croc.position.z += .15*Math.sin(Math.PI*pickup.held);
+    croc.position.z += .43*Math.sin(Math.PI*pickup.held);
     croc.position.y += .135*hug.lift + .045*hug.shift;
     croc.position.x += .055*hug.nuzzle - .095*hug.shift;
     croc.position.z -= .055*hug.squeeze;

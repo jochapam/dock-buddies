@@ -102,12 +102,24 @@ def exercise(page, url, web):
       while (seat.parent !== __dbg.scene) seat = seat.parent;
       const seatedY = seat.position.y;
       const toy = get('Greg_detail0').parent.parent;
-      let previous = null;
+      const bone = name => nom.skeleton.bones.find(b=>b.name===name);
+      const foot = side => bone('Foot'+side).getWorldPosition(nom.position.clone());
+      const rotation = name => bone(name).getWorldQuaternion(nom.quaternion.clone());
+      let previous = null, feet;
       for (let i=0; i<=100; i++) {
         const c = 1-Math.abs(1-i/50);
         frame({croc:c,rest:1},i*.068);
         check(nom.morphTargetInfluences[nom.morphTargetDictionary.Standing] === 0, 'stood for Greg');
         check(Math.abs(seat.position.y-seatedY) < .001, 'jumped for Greg');
+        if (i===0) feet = [foot('R'),foot('L')];
+        if (Math.abs(c-.42)<.001) {
+          const r = foot('R'), l = foot('L');
+          const dr = feet[0].distanceTo(r), dl = feet[1].distanceTo(l);
+          check(dr>dl && dl>.015 && dr<.18, 'leg travel '+dr+', '+dl);
+          check(Math.abs(r.y-feet[0].y)<.005 && Math.abs(l.y-feet[1].y)<.005, 'feet lifted');
+          check(rotation('Hips').angleTo(rotation('Chest'))>.8, 'missing spine twist');
+          check(Math.abs(seat.rotation.y)<.01, 'Nom swivelled as a unit');
+        }
         if (c > 0 && c < .94) {
           const p = toy.getWorldPosition(toy.position.clone());
           if (previous) check(p.distanceTo(previous)<.2, 'Greg jumped at '+c);

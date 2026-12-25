@@ -125,7 +125,7 @@ async function character(name, data, bands) {
       delta.x += s*.019*adjust + .19*tidy;
       delta.z += .24*tidy;
       if (pickup) {
-        delta.x += (s>0 ? .12 : .018)*pickup.grab;
+        delta.x += (s>0 ? .14 : -.044)*pickup.grab;
         delta.z += .125*pickup.grab + .135*pickup.carry;
         delta.y += -.058*pickup.grab + .048*pickup.carry;
       }
@@ -170,6 +170,46 @@ async function character(name, data, bands) {
     }
     return height;
   }
+  // Nom's torso carries the face and the toy, but his pelvis stays on
+  // the floor. Cancel the parent transform below the waist, then restore
+  // it across Spine and Chest, including the lean and breathing scale.
+  const upperBody = new T.Matrix4(), spinePose = new T.Matrix4();
+  let turning = false;
+  function seatedTurn(pickup, body, swivel) {
+    const active = !!(pickup.turn || pickup.left || pickup.right);
+    if (!active && !turning) return;
+    const spine = joints.Spine.bone, chest = joints.Chest.bone;
+    model.matrixAutoUpdate = chest.matrixAutoUpdate = !active;
+    turning = active;
+    if (!active) {
+      turn('Spine',0);
+      lastStand = undefined;
+      stand(pickup.stand);
+      return;
+    }
+    body.updateMatrix();
+    swivel.updateMatrix();
+    upperBody.multiplyMatrices(swivel.matrix,body.matrix);
+    model.matrix.copy(upperBody).invert();
+    model.matrixWorldNeedsUpdate = true;
+
+    // Spine and chest pivots are on Nom's vertical centreline in bind pose.
+    const hipY = joints.Hips.origin.z;
+    const chestY = hipY + joints.Spine.origin.y + joints.Chest.origin.y;
+    turn('Spine',.067*pickup.grab,.48*pickup.turn,.4*pickup.lean);
+    spine.updateMatrix();
+    spinePose.makeTranslation(0,hipY,0).multiply(spine.matrix);
+    chest.matrix.copy(spinePose).invert().multiply(upperBody)
+      .multiply(spinePose.makeTranslation(0,chestY,0));
+    chest.matrixWorldNeedsUpdate = true;
+    for (const [side] of sides) {
+      const right = side === 'R', amount = right ? pickup.right : pickup.left;
+      const leg = turn('Thigh'+side,0,(right ? -.25 : -.11)*amount);
+      delta.set((right ? -.042 : -.012)*amount,0,(right ? -.083 : .048)*amount);
+      leg.bone.position.add(delta.applyQuaternion(leg.inverse));
+    }
+  }
+
   function face(ears, { grin, round, sleep, yawn, sip, wave }) {
     for (const [k,s] of sides) {
       const lean = -(ears.x+s*ears.y);
@@ -191,7 +231,7 @@ async function character(name, data, bands) {
     shape('Smile', free*grin);
     shape('Sleep smile', (1-yawn-awake) + free*(1-round-grin));
   }
-  return { model, stand, arms, face };
+  return { model, stand, arms, face, seatedTurn };
 }
 
 // The guests on their Blender rigs: body, sleeves (and Puedco's legs). The
