@@ -115,9 +115,10 @@ def exercise(page, url, web):
         if (Math.abs(c-.42)<.001) {
           const r = foot('R'), l = foot('L');
           const dr = feet[0].distanceTo(r), dl = feet[1].distanceTo(l);
-          check(dr>dl && dl>.015 && dr<.18, 'leg travel '+dr+', '+dl);
+          check(dr>dl && dl>.08 && dr<.18, 'leg travel '+dr+', '+dl);
           check(Math.abs(r.y-feet[0].y)<.005 && Math.abs(l.y-feet[1].y)<.005, 'feet lifted');
-          check(rotation('Hips').angleTo(rotation('Chest'))>.8, 'missing spine twist');
+          const twist = rotation('Hips').angleTo(rotation('Chest'));
+          check(twist>.8 && twist<1, 'unexpected spine twist '+twist);
           check(Math.abs(seat.rotation.y)<.01, 'Nom swivelled as a unit');
         }
         if (c > 0 && c < .94) {

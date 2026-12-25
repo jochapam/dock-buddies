@@ -2532,7 +2532,7 @@ function gregFetch(c) {
     stand:0, hop:0, sit:1,
     turn:-1.10*pulse(c,.055,.35,.49,.88),
     right:pulse(c,.095,.31,.51,.83),
-    left:pulse(c,.22,.40,.58,.93),
+    left:pulse(c,.15,.35,.56,.91),
     glance:pulse(c,0,.095,.43,.78),
     grab:gather, held:phase(.30,.58), carry,
     lean:.054*pulse(c,.03,.19,.28,.45)-.068*pulse(c,.54,.68,.72,.89),

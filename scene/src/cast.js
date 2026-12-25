@@ -190,13 +190,17 @@ async function character(name, data, bands) {
     body.updateMatrix();
     swivel.updateMatrix();
     upperBody.multiplyMatrices(swivel.matrix,body.matrix);
+    // Once the trailing foot starts moving, let the seated hips share
+    // a fifth of the turn. Keep Greg and the paws on their original path.
+    const hipTurn = .20*pickup.turn*pickup.left;
+    upperBody.premultiply(spinePose.makeRotationY(-hipTurn));
     model.matrix.copy(upperBody).invert();
     model.matrixWorldNeedsUpdate = true;
 
     // Spine and chest pivots are on Nom's vertical centreline in bind pose.
     const hipY = joints.Hips.origin.z;
     const chestY = hipY + joints.Spine.origin.y + joints.Chest.origin.y;
-    turn('Spine',.067*pickup.grab,.48*pickup.turn,.4*pickup.lean);
+    turn('Spine',.067*pickup.grab,.48*(pickup.turn-hipTurn),.4*pickup.lean);
     spine.updateMatrix();
     spinePose.makeTranslation(0,hipY,0).multiply(spine.matrix);
     chest.matrix.copy(spinePose).invert().multiply(upperBody)
@@ -204,8 +208,8 @@ async function character(name, data, bands) {
     chest.matrixWorldNeedsUpdate = true;
     for (const [side] of sides) {
       const right = side === 'R', amount = right ? pickup.right : pickup.left;
-      const leg = turn('Thigh'+side,0,(right ? -.25 : -.11)*amount);
-      delta.set((right ? -.042 : -.012)*amount,0,(right ? -.083 : .048)*amount);
+      const leg = turn('Thigh'+side,0,(right ? -.085 : -.045)*amount);
+      delta.set((right ? -.018 : -.008)*amount,0,(right ? -.032 : .009)*amount);
       leg.bone.position.add(delta.applyQuaternion(leg.inverse));
     }
   }
