@@ -843,9 +843,10 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
   };
   pigMesh.material.customProgramCacheKey = () => 'pig-sweater';
   // his legs: the same leg bones as Nom's and Barry's (legRig), so he can get up on his feet to stretch, and walk in and out
-  pigMesh.userData.armDist = () => 1;   // (his arms are separate pieces, so nothing on this sculpt is arm)
+  pigMesh.userData.armDist = () => 1;
+  var pigPoses = { meshes: [pigMesh] }, pigMaterial = pigMesh.material;   // (the rig, if it loads, takes over this material: see installCast)   // (his arms are separate pieces, so nothing on this sculpt is arm)
   var pigLegs = legRig({ body: puedcoBody, mover: puedco, parts: { body, feet }, hips: [[-0.22, 0.27, 0.06], [0.22, 0.27, 0.06]], angle: 1.3,
-                         roundBottom: body, blend: 0.07, lower: 0.52, riseBox: [[0, -0.2, -0.1], [0.5, 0.5, 0.6], 0.02], poseSets: [{ meshes: [pigMesh] }] });
+                         roundBottom: body, blend: 0.07, lower: 0.52, riseBox: [[0, -0.2, -0.1], [0.5, 0.5, 0.6], 0.02], poseSets: [pigPoses] });
   // each arm in its sleeve is its own piece, swinging from the shoulder (so he can stretch, wave and cheer)
   var pigArms = [-1, 1].map((s, i) => {
     const pivot = new THREE.Group(); pivot.position.set(s * PIG_SHOULDER[0], PIG_SHOULDER[1], PIG_SHOULDER[2]); puedcoBody.add(pivot);
@@ -3485,8 +3486,12 @@ function pose(t) {
                           PIG_SPOT[2] + (MOVIE_SPOT[2] - PIG_SPOT[2]) * mv);   // (little bobs as he walks)
       // up on his feet to walk in and out, and for a stretch; legs stepping in turn while he walks
       const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, visitLen() - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
-      puedco.position.y += pigLegs.set(pigStand);
-      pigLegs.bones.forEach((b, i) => (b.rotation.x += 0.45 * Math.sin(t * 7 + i * Math.PI) * Math.max(moving, mvMove)));
+      const step = 0.45 * Math.max(moving, mvMove);   // (legs stepping in turn while he walks)
+      if (cast) puedco.position.y += cast.pig.stand(pigStand, step * Math.sin(t * 7 + Math.PI), step * Math.sin(t * 7)) * puedco.scale.y;
+      else {
+        puedco.position.y += pigLegs.set(pigStand);
+        pigLegs.bones.forEach((b, i) => (b.rotation.x += step * Math.sin(t * 7 + i * Math.PI)));
+      }
       puedcoBlob.position.y = -puedco.position.y / puedco.scale.y;   // (his shadow stays on the floor)
       puedco.rotation.set(0.05 * Math.sin(vt * 7) * moving, -0.5 + (outK > 0 ? 1.3 : -1.0) * smooth(Math.min(1, away * 3)) * moving, 0.04 * Math.sin(t * 0.9));
       // joining in: a big stretch with the others, a wave hello, cheers for a toast, bopping to the music, turning to watch
@@ -3507,10 +3512,12 @@ function pose(t) {
       if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, 0); }   // (kept upright)
       else { puedcoBody.add(pigTea); pigTea.position.set(...PIG_TEA_FLOOR); pigTea.position.y -= puedco.position.y / puedco.scale.y; pigTea.rotation.set(0, 0, 0); }
       pigTea.visible = true;
-      pigArms.forEach((a, i) => {
-        const s = i ? 1 : -1, waving = s > 0 ? wave : 0;
+      const armOut = (s) => { const waving = s > 0 ? wave : 0; return up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep - 0.3 * (1 - Math.min(1, up + waving)); };   // (resting arms hang a little)
+      if (cast) cast.pig.arms(-0.6 * cheer, armOut(1), armOut(-1), 0.5 * wave * Math.sin(t * 9 + 1), !holding);
+      else pigArms.forEach((a, i) => {
+        const s = i ? 1 : -1;
         a.visible = !holding;
-        a.rotation.set(-0.6 * cheer, 0, s * (up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep - 0.3 * (1 - Math.min(1, up + waving))));   // (resting arms hang a little)
+        a.rotation.set(-0.6 * cheer, 0, s * armOut(s));
       });
       // humming: only while he's settled with his tea (not while sipping, busy or asleep)
       const hs = lastStart(t, PIG_HUMS).since, hum = !busy && sip < 0.01 && vt > PIG_IN + 2 && hs < PIG_HUM_LEN && W.sleep < 0.1 && !W.chat
@@ -3535,6 +3542,9 @@ function pose(t) {
       puedcoBody.scale.set(1 - 0.06 * pat, 1 + 0.015 * Math.sin(t * 2.1) + 0.05 * stretch + 0.08 * pat, 1 - 0.06 * pat);   // (breathing; taller in a stretch)
       puedcoBody.rotation.z += 0.08 * beam * Math.sin(patAge * 9);
       if (beam > 0.5) pigEyes.forEach(e => e.scale.set(1.15, 0.2, 1));
+      // (his soft ears: a bounce as he walks, a droop when he dozes, swinging to his tune, a wiggle when patted)
+      if (cast) cast.pig.ears(0.12 * Math.abs(Math.sin(t * 7)) * Math.max(moving, mvMove) + 0.15 * W.sleep - 0.1 * stretch + 0.06 * Math.sin(t * 1.1),
+                              0.12 * hum * Math.sin(t * 3.4 - 0.4) + 0.15 * beam * Math.sin(patAge * 9 - 0.5) + 0.04 * Math.sin(t * 0.8));
     }
   }
   // Greg: Nom turns round, picks him up from behind and turns back hugging him (and the reverse to put him away)
@@ -3799,7 +3809,7 @@ async function installCast() {
   if (params.has('classic') || params.has('fur') || !TOON_BANDS[STYLE]) return false;
   let loaded;
   try {
-    loaded = await loadCast(TOON_BANDS[STYLE]);
+    loaded = await loadCast(TOON_BANDS[STYLE], pigMaterial);
   } catch (error) {
     console.warn('Using classic buddies', error);
     return false;
@@ -3810,6 +3820,10 @@ async function installCast() {
   bearBody.add(loaded.bear.model);
   alienBody.add(loaded.alien.model);
   croc.add(loaded.toy.model);
+  // Puedco: his body, sleeves and legs from the rig; eyes, tea, hold arms and hat stay
+  for (const m of pigPoses.meshes) m.removeFromParent();
+  for (const a of pigArms) a.children.forEach(m => (m.visible = false));
+  puedcoBody.add(loaded.pig.model);
   cast = loaded;
   return true;
 }

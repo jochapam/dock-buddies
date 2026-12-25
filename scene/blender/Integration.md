@@ -19,7 +19,7 @@ On a Mac, run `bash build.sh` at the repository root and launch the resulting Do
 
 ## Runtime
 
-Both builds embed compressed Barry, NomSoft and Greg models using rig-assets.mjs. src/cast.js converts the director's activity weights to joint motion and shape keys. Existing actor groups still own the gaze, props, hit tests, costume effects and guest visits. The skinned meshes replace the old pose sets together after decoding. A failed import retains the classic cast. In preview mode await window.__rigReady before calling renderAt. A false result means classic mode. Puedco, Oompha and seasonal visitors still use their app-specific animation systems. All 55 sculpted meshes are baked, including guest assets. Re-bake if changing their geometry or order.
+Both builds embed compressed Barry, NomSoft and Greg models using rig-assets.mjs. src/cast.js converts the director's activity weights to joint motion and shape keys. Existing actor groups still own the gaze, props, hit tests, costume effects and guest visits. The skinned meshes replace the old pose sets together after decoding. A failed import retains the classic cast. In preview mode await window.__rigReady before calling renderAt. A false result means classic mode. Puedco is on his rig too (cast.pig in cast.js: body, sleeves and legs, with the foot reweighting and floor contact from motion.js; the scene keeps his eyes, bubble tea, holding arms, Santa hat and shadow, and his material paints the Christmas sweater). Oompha and the seasonal visitors still use their app-specific animation systems. All 55 sculpted meshes are baked, including guest assets. Re-bake if changing their geometry or order.
 
 ## Standalone comparisons
 

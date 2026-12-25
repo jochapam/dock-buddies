@@ -5,6 +5,7 @@ import { soften } from '../blender/shoulders.js';
 import barry from '../blender/Barry.glb';
 import nom from '../blender/NomSoft.glb';
 import greg from '../blender/Greg.glb';
+import puedco from '../blender/Puedco.glb';
 
 const smooth = (x, a = 0, b = 1) => T.MathUtils.smoothstep(x, a, b);
 const gate = (x, a, b, c, d) => smooth(x, a, b) * (1 - smooth(x, c, d));
@@ -150,9 +151,92 @@ async function character(name, data, bands) {
   return { model, stand, arms, face };
 }
 
-export async function loadCast(bands) {
-  const [bear, alien, toy] = await Promise.all([
-    character('Barry', barry, bands), character('Nom', nom, bands), character('Greg', greg, bands)
+// Puedco on his Blender rig: body, sleeves and legs. The scene keeps his eyes,
+// bubble tea (and the curled arms that hold it), Santa hat and shadow, and
+// passes in his material, which paints the Christmas sweater.
+async function pig(data, material) {
+  const raw = atob(data), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const { scene: model } = await new GLTFLoader().parseAsync(gunzipSync(bytes).buffer, '');
+  model.updateMatrixWorld(true);
+  const joints = {}, eyes = [];
+  let body, skeleton;
+  const sleeves = [];
+  model.traverse(m => {
+    if (m.isBone) {
+      const parent = m.parent.getWorldQuaternion(new T.Quaternion()).normalize();
+      joints[m.name] = { bone: m, parent, inverse: parent.clone().invert(), rest: m.quaternion.clone(), origin: m.position.clone() };
+    }
+    if (!m.isSkinnedMesh) return;
+    if (/_eye/.test(m.name)) { eyes.push(m); return; }
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    m.material = material;
+    if (/_detail0$/.test(m.name)) { body = m; skeleton = m.skeleton; }
+    else sleeves.push(m);
+  });
+  for (const m of eyes) m.removeFromParent();
+  // Bind the underside of each foot to that foot, away from the belly seam
+  // (as the viewer does), and keep the soles for floor contact.
+  const id = k => skeleton.bones.indexOf(joints[k].bone);
+  const delta = body.geometry.morphAttributes.position[body.morphTargetDictionary.Standing];
+  const { position: p, skinWeight: w, skinIndex: idx } = body.geometry.attributes;
+  const sole = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (y > .43) continue;
+    const side = x < 0 ? 'R' : 'L', foot = smooth((z - .21) / .14);
+    const leg = smooth((.43 - y) / .185) * smooth((z + .045) / .395) * smooth((Math.abs(x) - .015) / .185);
+    if (x > 0 && y < .27 && z > .08) sole.push([y, z, leg, delta.getY(i), delta.getZ(i)]);
+    idx.setXYZW(i, id('Hips'), id('Thigh' + side), id('Foot' + side), 0);
+    w.setXYZW(i, 1 - leg, leg * (1 - foot), leg * foot, 0);
+  }
+  idx.needsUpdate = w.needsUpdate = true;
+  const q = new T.Quaternion(), euler = new T.Euler();
+  function turn(key, x, y = 0, z = 0) {
+    const j = joints[key];
+    q.setFromEuler(euler.set(x, y, z, 'ZYX'));
+    j.bone.quaternion.copy(j.inverse).multiply(q).multiply(j.parent).multiply(j.rest);
+    j.bone.position.copy(j.origin);
+    return j;
+  }
+  // k: 0 sitting, 1 standing; steps: extra swing of each leg (walking).
+  // Returns how far he rises, in his own units.
+  let lastStand, height;
+  function stand(k, stepL = 0, stepR = 0) {
+    const angle = k * Math.PI / 2;
+    if (lastStand !== k) {
+      lastStand = k;
+      body.morphTargetInfluences[body.morphTargetDictionary.Standing] = k;
+      const c = Math.cos(angle), sn = Math.sin(angle);
+      let low = 0;
+      for (const [y, z, wt, dy, dz] of sole) {
+        const h = y + k * dy;
+        low = Math.min(low, h + wt * ((.22 - h) * (1 - c) - (z + k * dz - .0756) * sn));
+      }
+      height = -low;
+      model.position.z = .36 * (1 - c);   // (his feet stay where they were)
+    }
+    turn('ThighL', angle + stepL); turn('ThighR', angle + stepR);
+    return height;
+  }
+  // The same angles the scene gave his old arm pieces (pitch, then a swing
+  // out from his side), plus a wag of the forearm for waving.
+  function arms(pitch, outL, outR, wag = 0, show = true) {
+    turn('ArmL', pitch, 0, outL); turn('ArmR', pitch, 0, -outR);
+    turn('ForearmL', 0, 0, wag); turn('ForearmR', 0, 0, 0);
+    for (const m of sleeves) m.visible = show;
+  }
+  function ears(bend, sway) {
+    turn('EarL', bend, 0, sway - .5 * bend); turn('EarR', bend, 0, sway + .5 * bend);
+  }
+  return { model, stand, arms, ears };
+}
+
+export async function loadCast(bands, pigMaterial) {
+  const [bear, alien, toy, guest] = await Promise.all([
+    character('Barry', barry, bands), character('Nom', nom, bands), character('Greg', greg, bands),
+    pigMaterial ? pig(puedco, pigMaterial) : null
   ]);
-  return { bear, alien, toy };
+  return { bear, alien, toy, pig: guest };
 }
