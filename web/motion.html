@@ -16,16 +16,25 @@ button{min-width:84px;background:#533831;color:white;border:none}
 input{flex:1;min-width:0;accent-color:#a04d39;height:36px}
 output{font-variant-numeric:tabular-nums;font-size:14px}
 p{position:fixed;top:42%;width:100%;text-align:center}
-@media(max-width:540px){strong{display:none}select{width:100%}}
+select{min-width:0}
+@media(max-width:700px){strong{display:none}select{flex:1;padding:0 8px;font-size:14px}#outfit{max-width:39%}}
 </style>
 <canvas id="c"></canvas>
-<header><strong>Dock Buddies</strong><select aria-label="Animation" disabled></select></header>
+<header><strong>Dock Buddies</strong><select aria-label="Animation" disabled></select>
+<select id="outfit" aria-label="Costume" disabled>
+<option value="auto">Scene outfit</option><option value="">No costume</option>
+<option value="santa">Santa</option><option value="witch">Witch</option>
+<option value="pirate">Pirate</option><option value="traveller">Traveller</option>
+<option value="ghost">Ghost</option><option value="winter">Winter knits</option>
+<option value="captain">Captain</option><option value="mummy">Mummy</option>
+<option value="devil">Devil</option>
+</select></header>
 <p role="status">Getting Barry and Nom ready…</p>
 <footer><button disabled>Pause</button><input aria-label="Animation time" type="range" min="0" step=".01" value="0" disabled><output></output></footer>
 <script type="module">
 // Review the same scene with a manual clock. No chat, settings or saved state.
 const $ = key => document.querySelector(key);
-const select = $('select'), play = $('button'), scrub = $('input');
+const outfit = $('#outfit'), select = $('select'), play = $('button'), scrub = $('input');
 const ramp = (t,start,end,span) => Math.max(0,Math.min(1,(t-start)/span,(end-t)/span));
 const story = at => ({act:'story',at,mug:1,croc:1});
 const band = (jamset,t) => ({jam:1,jamset,entry:ramp(t,.35,6,1.12),mug:1});
@@ -55,8 +64,13 @@ const clips = [
 ];
 for (const [name] of clips) select.add(new Option(name));
 const start = async () => {
+  if (location.hash==='#scarf') { select.selectedIndex=3; outfit.value='winter'; }
   if (location.hash==='#greg') select.selectedIndex=3;
   if (location.hash==='#pat') select.selectedIndex=11;
+  if (location.hash==='#costumes') {
+    select.selectedIndex=3;
+    outfit.value='pirate';
+  }
   history.replaceState(null,'','?preview'+location.hash);
   window.__WEB = true;
   Object.defineProperty(window,'__WEB_BOTTOM',{get:()=>$('footer').offsetHeight+8});
@@ -71,7 +85,7 @@ const start = async () => {
   await import('./scene.js?v=%REVISION%');
   if (!await window.__rigReady) throw Error('Rigs unavailable');
   $('p').remove();
-  for (const el of [play,select,scrub]) el.disabled=false;
+  for (const el of [play,select,scrub,outfit]) el.disabled=false;
   let t=0, last=0, playing=true;
   function draw(){
     const [,length,pose,offset=0] = clips[select.selectedIndex];
@@ -81,6 +95,10 @@ const start = async () => {
     const p=window.__params;
     for(const key of [...p.keys()]) p.delete(key);
     const options={preview:1,rest:1,date:'5-20',mug:0,sleep:.0001,...pose(t)};
+    if (outfit.value!=='auto') options.costume=outfit.value;
+    if (outfit.value==='winter') Object.assign(options,{date:'12-16',costume:'',cold:1,sweater:1});
+    if (outfit.value==='santa') options.sweater=1;
+    if (options.costume!=='ghost') delete options.boo;
     for(const [key,value] of Object.entries(options)) if(value!=null) p.set(key,value);
     Object.assign(window.__D,{chat:null,deep:false,wakeStart:null,waveStart:null,pigHold:1,croc:0,pot:0,jamIn:0,gregCup:null,bSide:0,crocSide:0});
     window.renderAt(t+offset);
@@ -98,6 +116,7 @@ const start = async () => {
     }
     requestAnimationFrame(tick);
   }
+  outfit.onchange=draw;
   play.onclick=()=>toggle(!playing);
   select.onchange=()=>{t=0;toggle(true);draw()};
   scrub.oninput=()=>{toggle(false);t=+scrub.value;draw()};

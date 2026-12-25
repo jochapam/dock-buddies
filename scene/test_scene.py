@@ -201,6 +201,45 @@ def exercise(page, url, web):
         page.wait_for_function('window.__D?.lastT > 0', timeout=60000)
         assert page.locator('#wardrobe').is_hidden()
         page.context.set_offline(False)
+        # Reuse the replay clock so the tests exercise real clip timings.
+        page.goto(url+'motion.html#costumes',timeout=90000)
+        page.wait_for_function("document.querySelector('#outfit')?.disabled === false",timeout=90000)
+        count = page.evaluate("""() => {
+          const clips = document.querySelector('select'), outfit = document.querySelector('#outfit');
+          const range = document.querySelector('input');
+          if (outfit.value !== 'pirate') throw Error('costume replay link');
+          const render = window.renderAt;
+          let pairs = 0;
+          // Pose samples need no GPU readback. Draw the final pose normally.
+          window.renderAt = t => {
+            __pose(t);
+            __dbg.scene.updateMatrixWorld(true);
+            __dbg.scene.traverseVisible(m=>{
+              if (!m.matrixWorld.elements.every(Number.isFinite)) throw Error(m.name+' transform');
+            });
+          };
+          try {
+            for (const o of outfit.options) {
+              if (!o.value || o.value==='auto') continue;
+              outfit.value=o.value;
+              for (let i=0;i<clips.length;i++) {
+                clips.selectedIndex=i;
+                clips.onchange();
+                for (const t of [1.35,1.46,2.28,3.15,+range.max*.77]) {
+                  range.value=t;
+                  range.oninput();
+                }
+                if (__params.get('costume')!==(o.value==='winter'?'':o.value)) throw Error('outfit lost');
+                pairs++;
+              }
+            }
+          } finally {window.renderAt=render;}
+          outfit.value='winter'; clips.selectedIndex=15; clips.onchange();
+          range.value=2.1; range.oninput();
+          if (!__dbg.nomScarf.visible || !__puedco.visible) throw Error('winter accessories');
+          return pairs;
+        }""")
+        print('Checked costume and animation pairs',count,flush=True)
     else:
         for costume in ('captain', 'ghost', 'santa', 'witch', 'pirate', 'mummy', 'traveller', 'devil', 'vampire'):
             page.evaluate("""name=>{__params.set('costume',name); renderAt(1);

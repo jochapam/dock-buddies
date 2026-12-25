@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CHATS, SURPRISES, BOOS, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE, VAMP_SCARES, VAMP_CAUGHT, VAMP_SHRIEKS } from './chats.js';
 import * as S from './sculpt.js';
+import { follower, bendCrown, looseScarf } from './cloth.js';
 import { bedsheet } from './sheet.js';
 import { contact, idleGestures, balance, drinking, drowsy, duet, greeting, pulse, snuggle } from './acting.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
@@ -762,6 +763,7 @@ const nomStrum = makeNomStrum(), bearTap = makeBearTap();   // playing in the ba
 // meshes stay in order. Test on his own: ?puedco (&turn=degrees).
 // =====================================================================
 const puedco = new THREE.Group(); scene.add(puedco);
+const knitMotion = {value:new THREE.Vector2()};
 const PIG_SWEATER = { value: 0 };   // (1: his Christmas sweater)
 const puedcoBody = new THREE.Group(); puedco.add(puedcoBody);
 const puedcoBlob = groundShadow(1.5, 1.35, puedco); puedcoBlob.position.z = 0.15;   // (reaching out past his feet)
@@ -836,7 +838,19 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
   pigMesh.material = pigMesh.material.clone();
   pigMesh.material.onBeforeCompile = (sh) => {
     sh.uniforms.uSweater = PIG_SWEATER;
-    sh.vertexShader = 'varying vec3 vKnit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKnit = position;');
+    sh.uniforms.uKnitMotion = knitMotion;
+    sh.vertexShader = 'uniform float uSweater; uniform vec2 uKnitMotion; varying vec3 vKnit;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vKnit = position;
+        if (uSweater > .5) {
+          // Knit stretches with the skinned surface. Bunch the hem at
+          // the waist and draw it up towards the lifting shoulder.
+          float waist = smoothstep(.32,.44,position.y)*(1.-smoothstep(.72,1.,position.y));
+          float lift = max(0., uKnitMotion.x+uKnitMotion.y*position.x);
+          transformed.y += waist*.068*lift;
+          transformed.xz *= 1.+waist*(.024-.045*lift);
+        }`);
     sh.fragmentShader = 'uniform float uSweater; varying vec3 vKnit;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       bool below = vKnit.y > 0.37 && vKnit.y < 0.53 && abs(vKnit.x) < 0.56 && !(vKnit.z < -0.43 && abs(vKnit.x) < 0.1);   // (the sweater is longer than the tee: down to just above his legs, a level hem; not his tail)
       if (uSweater > 0.5 && (dot(diffuseColor.rgb, vec3(0.33)) < 0.03 || below)) {
@@ -850,7 +864,9 @@ for (const [w, d, z] of [[1.15, 0.95, -0.12], [0.95, 0.7, -0.2], [0.75, 0.42, -0
         float fr = length(f), fa = atan(f.y, f.x);
         if (fr < 0.045 && (abs(sin(fa * 3.0)) < 0.28 + 0.004 / max(fr, 0.002) || fr < 0.01)) c = white;
         if (y < 0.425 || y > 1.0) c = white * 0.95;                                                               // white ribbing at the hem and collar
-        diffuseColor.rgb = c;
+        float rib = .5+.5*cos(135.*xs);
+        float edge = 1.-smoothstep(.42,.45,y)+smoothstep(.98,1.01,y);
+        diffuseColor.rgb = c * (1.-.13*edge*rib);
       }`);
   };
   pigMesh.material.customProgramCacheKey = () => 'pig-sweater';
@@ -1815,22 +1831,49 @@ function scarf(radius, tube, sx, sz, parent, y) {
   const grp = new THREE.Group(); parent.add(grp); grp.position.y = y; grp.scale.set(sx, 1, sz);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, 48), mat); ring.rotation.x = Math.PI / 2; grp.add(ring);
   const end = new THREE.Mesh(new RoundedBoxGeometry(tube * 2, radius * 0.7, tube * 1.2, 3, tube * 0.5), mat);
-  end.position.set(-radius * 0.45, -radius * 0.3, radius * 0.9); end.rotation.z = 0.15; grp.add(end);
+  end.geometry.translate(0,-radius*.35,0);
+  // Continue the stripes across the end, including its rounded edges.
+  const tip = end.geometry.attributes.position;
+  const uv = end.geometry.attributes.uv;
+  for (let i=0;i<tip.count;i++) uv.setXY(i,-tip.getY(i)/radius*.12,.5);
+  end.position.set(-radius*.45,0,radius*.9); end.rotation.z = .15; grp.add(end);
+  grp.userData.tail = end;
   grp.visible = false; return grp;
 }
 const bearScarf = scarf(0.98, 0.11, 1.08, 0.87, bearBody, 1.66);
-const nomScarf = scarf(0.7, 0.08, 1.0, 0.52, alienBody, 0.66);
+const nomScarf = scarf(.626, .066, .903, .706, alienBody, .685);
+// Tuck the wrap above the arm sockets, with the free end between the paws.
+nomScarf.userData.tail.position.set(-.102,0,.647);
+nomScarf.userData.tail.scale.y = .75;
+const nomWrap = nomScarf.children[0].geometry;
+const band = nomWrap.attributes.position;
+for (let i=0;i<band.count;i++) band.setZ(i,band.getZ(i)-.12*band.getX(i)**2/.626**2);
+nomWrap.computeVertexNormals();
 
 // festive: Santa hats, a little tree with twinkling lights, presents on Christmas Day, fireworks at New Year
+const bearLag = follower(12), nomLag = follower(14);
+const bearFabric = follower(8), nomFabric = follower(9);
+const longScarves = [], ribbons = [], feltHats = [];
 const SANTA_RED = new THREE.Color(0xae1427);   // the hats and Nom's Santa suit
 function santaHat(r, h, parent) {
   const g = new THREE.Group();
   const red = new THREE.MeshToonMaterial({ color: SANTA_RED, gradientMap: TOON_BANDS.cel }), white = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_BANDS.cel });
-  const coneGeo = new THREE.ConeGeometry(r, h, 32); coneGeo.translate(0, h / 2, 0);   // (tilts from its base, so it stays inside the brim)
+  const coneGeo = new THREE.LatheGeometry(Array.from({length:11},(_,i)=>{
+    const u = i/10;
+    return new THREE.Vector2(r*(1-u)*(1+.24*u), h*u);
+  }),40);
   const cone = new THREE.Mesh(coneGeo, red); cone.rotation.z = -0.25;
   const stand = new THREE.Group(); stand.add(cone); g.add(stand); g.userData.stand = stand; g.userData.r = r;   // (see standHatUp)
   const brim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, r * 0.24, 10, 32), white); brim.rotation.x = Math.PI / 2; g.add(brim);
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 16, 12), white); pom.position.set(h * 0.24, h * 0.96, 0); g.add(pom);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 16, 12), white); cone.add(pom);
+  const bend = bendCrown(coneGeo,h,pom);
+  g.userData.drape = (lag,press) => {
+    if (!g.visible) return;
+    const bendX = .105-.88*lag.x+.13*press, bendZ = -.06+.68*lag.y;
+    bend(h*bendX,h*bendZ,h*(.045+.48*(bendX*bendX+bendZ*bendZ)+.14*press));
+    pom.scale.set(1+.08*press,1-.13*press,1);
+  };
+  pom.position.y = h;
   g.visible = false; parent.add(g); return g;
 }
 // A hat is placed roughly by hand, then settled onto the head: the head's surface is felt for under the brim, and the hat
@@ -2012,6 +2055,7 @@ function witchHat(r, h, band) {
     v.setY(i, v.getY(i) - .28*t**8);
   }
   crown.computeVertexNormals();
+  g.userData.bend = bendCrown(crown,h/r-.28);
   g.add(new THREE.Mesh(crown, felt));
   const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(.62,.678,.235,48), toon(band));
   ribbon.position.y = .175; g.add(ribbon);
@@ -2107,6 +2151,7 @@ const bandage = toon(0xf0e8d6);
   for (const angle of [.34,1.03]) {
     const tie = solid(silk,[-.51-.115*Math.cos(angle),1.42+.115*Math.sin(angle),.12],[.15,.051,.045],kerchief);
     tie.rotation.z = -angle;
+    ribbons.push({tie,angle});
   }
   const hoop = wear('pirate', new THREE.Mesh(new THREE.TorusGeometry(.071,.016,10,28),thread),alienBody);
   hoop.position.set(.619,.987,.105);
@@ -2126,6 +2171,7 @@ const bandage = toon(0xf0e8d6);
   // ---- witches: bent felt hats and a broom leaning beside Nom
   const bh = wear('witch', witchHat(0.56, 0.72, 0xe07425), bearBody); bh.position.set(-0.06, 2.76, 0.02); bh.rotation.set(0.1, 0, 0.14);
   const nh = wear('witch', witchHat(0.39, 0.58, 0x87b957), alienBody); nh.position.set(0.02, 1.48, 0.25); nh.rotation.set(-0.05, 0, 0.12);   // on top of its head, between the ears
+  for (const hat of [bh,nh]) feltHats.push({hat,base:hat.position.clone(),rotation:hat.rotation.clone()});
   adjustableHat('witch', nh);
   adjustableHat('santa', nomSanta);
   adjustableHat('pirate', kerchief);
@@ -2182,6 +2228,7 @@ const bandage = toon(0xf0e8d6);
       f.position.copy(end).addScaledVector(side, (k / 5 - 0.5) * width * 0.9).addScaledVector(tg, width * 0.16);
       f.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tg); grp.add(f);
     }
+    longScarves.push(looseScarf(grp));
     return wear('traveller', grp, parent);
   }
   { // Barry's scarf: wrapped round his neck, one end down his front and trailing along the floor, the other over his shoulder
@@ -3577,10 +3624,7 @@ function pose(t) {
   pivotAbout(alienBody, NOM_BEND_AT);
   if (!cast) alienBody.position.y -= .071*pickup.grab;   // keep his seat down during the reach
   if (cast) cast.alien.seatedTurn(pickup, alienBody, alienTwist);
-  if (ghost) {
-    bearSheet.move(t,bearBody,floatB);
-    nomSheet.move(t,alienBody,floatN);
-  }
+
   // while he's up, his arms come up a little: sitting, his paws rest on his thighs and are melted into them in the sculpt,
   // so with the legs swung down they'd fuse; held out, they're clear (test other heights with ?standarms=)
   const STAND_ARMS = params.has('standarms') ? +params.get('standarms') : 0.5;
@@ -3681,6 +3725,7 @@ function pose(t) {
       // a film or listen to a story, and nodding off when they do
       const stretch = Math.max(W.stretch, W.nomStretch), beat = W.jamIn * Math.max(0, Math.sin(t * Math.PI * 2 * (MUSIC.bpm || 110) / 60));
       const wave = Math.max(W.waveN, W.waveB), cheer = Math.max(W.toastRaise, W.cheer, W.party > 0.5 ? 0.6 : 0);
+      knitMotion.value.set(.93*stretch+.43*wave+.39*cheer+.2*W.jamIn,.84*wave+.33*beat);
       const up = Math.max(stretch * 1.7, cheer * 1.2), dance = W.jamIn * 0.35 * Math.sin(t * 5);
       // the bubble tea: held whenever his paws aren't busy, set down on the floor beside him while they are (and while he walks)
       const busy = Math.max(stretch, cheer > 0.3 ? 1 : 0, wave, W.jamIn, W.sleep);   // (he carries it when he walks)
@@ -3796,7 +3841,10 @@ function pose(t) {
     B.feet(0,life.shift);
     N.feet(life.toes,0);
     if (life.rub) B.touch('R',point(bearBody,-.41+.055*life.wipe,2.08+.04*life.wipe,1.03),life.rub,1.1);
-    if (meet.pat) B.touch('R',point(alienBody,.14,1.86-.16*meet.press,.35),meet.pat);
+    if (meet.pat) {
+      const top = costume==='witch' ? 2.23 : nomSanta.visible ? 2.04 : costume==='traveller' ? 1.97 : ghost ? 2.41 : 1.86;
+      B.touch('R',point(alienBody,.14,top-.16*meet.press,.35),meet.pat);
+    }
     if (meet.tug) {
       B.touch('R',point(bearBody,-.745-.07*meet.pull,.895-.09*meet.pull,1.19),meet.tug);
       N.touch('L',B.paw('R').add(new THREE.Vector3(-.16,-.065,.112)),meet.tug);
@@ -3807,6 +3855,38 @@ function pose(t) {
     }
     const cradle = Math.max(meet.nudge,support*(1-W.bookOut)*(1-W.bowl));
     if (cradle) B.touch('R',point(alienBody,.69-.12*meet.tap,1.03,.29),cradle);
+  }
+
+  // Secondary movement follows the completed pose, including contacts.
+  const yawN = alien.rotation.y+alienTwist.rotation.y;
+  const bLag = bearLag(t,bearBody,bear.rotation.y,bear.position.y);
+  const nLag = nomLag(t,alienBody,yawN,alien.position.y);
+  const bTrail = bearFabric(t,bearBody,bear.rotation.y,bear.position.y);
+  const nTrail = nomFabric(t,alienBody,yawN,alien.position.y);
+  bearSanta.userData.drape(bLag,0);
+  nomSanta.userData.drape(nLag,meet.press);
+  gregSanta.userData.drape(nLag,0);
+  for (const [i,{hat,base,rotation}] of feltHats.entries()) {
+    if (!hat.visible) continue;
+    const lag = i ? nLag : bLag, push = i ? meet.press : 0;
+    hat.position.copy(base);
+    hat.position.x += .1*lag.x;
+    hat.position.y -= .036*push;
+    hat.rotation.x = rotation.x+.29*lag.y;
+    hat.rotation.z = rotation.z+.38*lag.x+(i ? .26*pair.crooked : 0);
+    hat.userData.bend(-.72*lag.x,.53*lag.y,.145*push);
+  }
+  if (costume==='pirate') for (const {tie,angle} of ribbons) {
+    const swing = angle + (.38+angle)*nTrail.x + .24*nLag.y + .065*meet.press;
+    tie.rotation.set(0,.65*nTrail.y,-swing);
+    tie.position.set(-.51-.115*Math.cos(swing),1.42+.115*Math.sin(swing),.12-.07*nTrail.y);
+  }
+  bearScarf.userData.tail.rotation.set(-.34*bTrail.y,0,.15+.94*bTrail.x);
+  nomScarf.userData.tail.rotation.set(-.4*nTrail.y,0,.16+.75*nTrail.x);
+  if (costume==='traveller') for (const drape of longScarves) drape(bTrail);
+  if (ghost) {
+    bearSheet.move(t,bearBody,floatB,cast?.bear);
+    nomSheet.move(t,alienBody,floatN,cast?.alien);
   }
 
   // clink!
