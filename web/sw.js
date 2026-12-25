@@ -16,6 +16,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('/version.txt')) return;   // weather, place search and chat go straight to the network
   if (e.request.mode === 'navigate') {
+    if (url.pathname.endsWith('/motion.html')) return;   // Never replace the offline app with the animation review.
     e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./', copy)); return r; })
       .catch(() => caches.open(CACHE).then(c => c.match('./'))));
     return;

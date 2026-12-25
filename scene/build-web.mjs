@@ -23,7 +23,7 @@ const contentHash = (f) => createHash('sha256').update(readFileSync(out + '/' + 
 const meshesV = contentHash('meshes.bin'), modelsV = contentHash('models.bin');
 writeFileSync(out + '/scene.js', readFileSync(out + '/scene.js', 'utf8').replaceAll('%MODELSV%', modelsV));
 // Keep review builds of the same app version distinct in an installed PWA.
-const templates = ['index.html', 'sw.js', 'shell.js', 'manifest.webmanifest'];
+const templates = ['index.html', 'motion.html', 'sw.js', 'shell.js', 'manifest.webmanifest'];
 const hash = createHash('sha256');
 for (const f of ['scene.js', 'chat.js', 'meshes.bin', 'models.bin']) hash.update(readFileSync(out + '/' + f));
 for (const f of templates) hash.update(readFileSync('../web/' + f));

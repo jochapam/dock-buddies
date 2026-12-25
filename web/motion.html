@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dock Buddies · Animation review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:radial-gradient(ellipse,#fffcf6,#f2e6da);font:600 16px system-ui;color:#51352e}
+canvas{display:block}
+header,footer{position:fixed;left:0;right:0;display:flex;gap:12px;align-items:center;padding:12px max(14px,env(safe-area-inset-left));background:#fffaf2ed}
+header{top:0;justify-content:space-between;padding-top:calc(12px + env(safe-area-inset-top))}
+footer{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #e6d6c8;border-radius:24px;padding:0 14px;height:44px}
+button{min-width:84px;background:#533831;color:white;border:none}
+input{flex:1;min-width:0;accent-color:#a04d39;height:36px}
+output{font-variant-numeric:tabular-nums;font-size:14px}
+p{position:fixed;top:42%;width:100%;text-align:center}
+@media(max-width:540px){strong{display:none}select{width:100%}}
+</style>
+<canvas id="c"></canvas>
+<header><strong>Dock Buddies</strong><select aria-label="Animation" disabled></select></header>
+<p role="status">Getting Barry and Nom ready…</p>
+<footer><button disabled>Pause</button><input aria-label="Animation time" type="range" min="0" step=".01" value="0" disabled><output></output></footer>
+<script type="module">
+// Review the same scene with a manual clock. No chat, settings or saved state.
+const $ = key => document.querySelector(key);
+const select = $('select'), play = $('button'), scrub = $('input');
+const clips = [
+  ['Ghosts · Hello and boo',10,t=>({costume:'ghost', wave:t, ...(t>=4.6 ? {boo:2,ct:t-4.6} : {})})],
+  ['Copycat · Caught looking',6.5,t=>({moment:'copy',mt:t})],
+  ['Straightening the hat',4.8,t=>({costume:'witch',moment:'fix',mt:t})],
+  ['A hug for Greg',12,t=>({croc:Math.min(1,t/2.8)}),5.8],
+  ['Puedco · The last pearl',5.6,t=>({visit:15,pearl:t})],
+  ['Hello',5,t=>({wave:t})],
+  ['Stand, stretch and yawn',6.5,t=>({wake:t,mug:1})],
+  ['Coffee break',9,()=>({rest:null})],
+  ['Head pats',4,t=>({pat:t<2?'N':'B',pt:t%2})],
+  ['Drifting off',13,t=>({sleep:Math.min(1,.0001+t/7),mug:1,croc:1})],
+  ['Quiet moments',17,t=>({idleLife:1})]
+];
+for (const [name] of clips) select.add(new Option(name));
+const start = async () => {
+  history.replaceState(null,'','?preview');
+  window.__WEB = true;
+  Object.defineProperty(window,'__WEB_BOTTOM',{get:()=>$('footer').offsetHeight+8});
+  const get = async path => {
+    const response = await fetch(path);
+    if (!response.ok) throw Error(path);
+    return response.arrayBuffer();
+  };
+  const [models,meshes] = await Promise.all([get('models.bin?v=%MODELSV%'),get('meshes.bin?v=%MESHESV%')]);
+  window.__rigBin = Promise.resolve(models);
+  window.__BAKED_BIN = new Uint8Array(meshes);
+  await import('./scene.js?v=%REVISION%');
+  if (!await window.__rigReady) throw Error('Rigs unavailable');
+  $('p').remove();
+  for (const el of [play,select,scrub]) el.disabled=false;
+  let t=0, last=0, playing=true;
+  function draw(){
+    const [,length,pose,offset=0] = clips[select.selectedIndex];
+    scrub.max=length;
+    scrub.value=t;
+    $('output').textContent=t.toFixed(1)+'s';
+    const p=window.__params;
+    for(const key of [...p.keys()]) p.delete(key);
+    const options={preview:1,rest:1,date:'5-20',mug:0,sleep:.0001,...pose(t)};
+    for(const [key,value] of Object.entries(options)) if(value!=null) p.set(key,value);
+    Object.assign(window.__D,{chat:null,deep:false,wakeStart:null,waveStart:null,pigHold:1,croc:0});
+    window.renderAt(t+offset);
+  }
+  function toggle(on){
+    playing=on;
+    last=0;
+    play.textContent=playing?'Pause':'Play';
+  }
+  function tick(now){
+    if(playing && now-last>=1000/30-1){
+      t=(t+(last?Math.min(.15,(now-last)/1000):0))%clips[select.selectedIndex][1];
+      last=now;
+      draw();
+    }
+    requestAnimationFrame(tick);
+  }
+  play.onclick=()=>toggle(!playing);
+  select.onchange=()=>{t=0;toggle(true);draw()};
+  scrub.oninput=()=>{toggle(false);t=+scrub.value;draw()};
+  window.addEventListener('resize',draw);
+  requestAnimationFrame(tick);
+};
+start().catch(error=>{ $('p').textContent='Could not load the buddies. Please reload.'; console.error(error) });
+</script>
+</html>
