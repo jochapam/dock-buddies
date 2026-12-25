@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { CHATS, SURPRISES, BOOS, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE, VAMP_SCARES, VAMP_CAUGHT, VAMP_SHRIEKS } from './chats.js';
 import * as S from './sculpt.js';
 import { bedsheet } from './sheet.js';
-import { balance, drinking, drowsy, duet, greeting, pulse, snuggle } from './acting.js';
+import { contact, idleGestures, balance, drinking, drowsy, duet, greeting, pulse, snuggle } from './acting.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 
 // ---------- palette (sampled from the references) ----------
@@ -1569,11 +1569,11 @@ const pot = new THREE.Group(); alienArms.add(pot);
   pot.userData.tip = new THREE.Object3D(); pot.userData.tip.position.set(0.255, 0.09, 0); pot.add(pot.userData.tip);
 }
 pot.visible = false; pot.scale.setScalar(1.25); pot.position.set(...UA([0, 0.5, 0.62]));   // between its paws
-const POT_HOLD = { p: [0.0, 0.6, 0.6], r: [0, 0, 0] }, POT_AWAY = { p: [-0.35, 0.2, -0.55], r: [0, 0.3, 0] };
+const POT_AWAY = [-.29,.18,-.67];
 const stream = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshToonMaterial({ color: 0x5a3418, gradientMap: TOON_BANDS.cel }));
 stream.visible = false; scene.add(stream);
 const _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3();
-function pourStream(from, to, t) {        // a stream of coffee arcing from the spout into a mug
+function pourStream(from, to, t, flow) {        // a stream of coffee arcing from the spout into a mug
   from.getWorldPosition(_s1); to.getWorldPosition(_s2); _s2.y -= 0.02;
   if (_s1.y < _s2.y + 0.05) { stream.visible = false; return; }   // never pour uphill
   // leaves the spout sideways, then falls straight down into the mug
@@ -1581,7 +1581,7 @@ function pourStream(from, to, t) {        // a stream of coffee arcing from the 
   const bend = new THREE.Vector3(_s2.x + wob, _s1.y, _s2.z + wob);
   const curve = new THREE.QuadraticBezierCurve3(_s1.clone(), bend, _s2.clone());
   stream.geometry.dispose();
-  stream.geometry = new THREE.TubeGeometry(curve, 16, 0.024, 8, false);
+  stream.geometry = new THREE.TubeGeometry(curve, 16, .024*smooth((flow-.6)/.3), 8, false);
   stream.visible = true;
 }
 
@@ -2529,7 +2529,7 @@ function gregFetch(c) {
   const gather = pulse(c,.18,.36,.43,.63);
   const carry = pulse(c,.42,.61,.79,.97);
   return {
-    stand:0, hop:0, sit:1,
+    stand:0,
     turn:-1.10*pulse(c,.055,.35,.49,.88),
     right:pulse(c,.095,.31,.51,.83),
     left:pulse(c,.15,.35,.56,.91),
@@ -2537,21 +2537,6 @@ function gregFetch(c) {
     grab:gather, held:phase(.30,.58), carry,
     lean:.054*pulse(c,.03,.19,.28,.45)-.068*pulse(c,.54,.68,.72,.89),
     plop:.65*gather+.42*pulse(c,.81,.92,.94,1),
-  };
-}
-
-// The refill still uses the standing turn to retrieve the coffee pot.
-function potFetch(c) {
-  const ph = (a, b) => smooth01((c - a) / (b - a));
-  const turnT = c < 0.5 ? (c - 0.18) / 0.24 : (c - 0.58) / 0.24;      // 0..1 through each turn
-  return {
-    stand: ph(0, 0.16) * (1 - ph(0.84, 1)),                          // up on his feet, and back down
-    turn: -Math.PI * (ph(0.18, 0.42) - ph(0.58, 0.82)),
-    hop: turnT > 0 && turnT < 1 ? Math.abs(Math.sin(2 * Math.PI * turnT)) : 0,   // two little hops each way
-    grab: c > 0.42 && c < 0.58 ? Math.sin(Math.PI * (c - 0.42) / 0.16) : 0,     // leaning down to the pot
-    held: ph(0.46, 0.54),                                            // 0 on the floor, 1 in his arms
-    sit: ph(0.84, 1),                                                // settling the pot as he sits
-    plop: c > 0.9 ? Math.sin(Math.PI * (c - 0.9) / 0.1) : (c > 0 && c < 0.08 ? Math.sin(Math.PI * c / 0.08) : 0),   // a squash as he lands (or pushes off)
   };
 }
 
@@ -2689,6 +2674,7 @@ const ALIEN_MUG_SIDE = UA([-0.55, 0.22, 0.62]);   // out of the way while Nom cu
 // while they lean and turn.
 const bearFloor = new THREE.Object3D(); bearFloor.position.set(0, 0.24, 1.55); bear.add(bearFloor);
 const nomFloor = new THREE.Object3D(); alien.add(nomFloor);
+const REFILL_MUG_SPOT = [-.54,.22,.98];
 const GREG_MUG_SPOT = [.58, .22, .83];  // opposite the paw reaching for Greg
 const NOM_FLOOR = [0, 0.22, 0.78], NOM_SIDE = [-0.55, 0.22, 0.62];
 const D = { sleep: params.has('preview') || params.has('rest') ? 0 : 1,   // they start the day asleep and wake up with a stretch
@@ -2881,7 +2867,7 @@ function direct(t) {
     MUSIC.on = true; MUSIC.bpm = 112; const p = 60 / 112, nowS = performance.now() / 1000;
     if (Math.floor(nowS / p) !== D.fakeBeat) { D.fakeBeat = Math.floor(nowS / p); MUSIC.lastBeat = performance.now(); }
   } else if (D.demoJam) { D.demoJam = 0; MUSIC.on = false; }
-  if (params.has('jam')) { MUSIC.on = true; const p = 60 / 112; if (Math.floor(t / p) !== D.fakeBeat) { D.fakeBeat = Math.floor(t / p); MUSIC.lastBeat = performance.now() - (t % p) * 1000; } }
+  if (params.has('jam')) { if (!params.has('preview')) MUSIC.on = true; const p = 60 / 112; if (Math.floor(t / p) !== D.fakeBeat) { D.fakeBeat = Math.floor(t / p); MUSIC.lastBeat = performance.now() - (t % p) * 1000; } }
   const jamming = MUSIC.on && !act && D.sleep < 0.5 && bdayT === Infinity;   // the same stretch as on waking, once the mugs are down
 
   // Nom's crocodile: comes out for a cuddle, and always when Nom is asleep
@@ -2900,8 +2886,8 @@ function direct(t) {
   const wantPot = act === 'refill' && actT < 11.4;
   const nomWants = bearWants || beamChat || wantCroc || D.croc > 0 || wantPot || D.pot > 0;
   // instruments come out once the mugs are down, and go away before they're picked up
-  D.jamIn = (jamming && D.bMug >= 1 && D.nMug >= 1) ? Math.min(1, (D.jamIn || 0) + dt / 0.6) : Math.max(0, (D.jamIn || 0) - dt / 0.6);
-  if (params.has('jam')) D.jamIn = 1;
+  D.jamIn = (jamming && D.bMug >= 1 && D.nMug >= 1) ? Math.min(1, (D.jamIn || 0) + dt / 1.12) : Math.max(0, (D.jamIn || 0) - dt / .88);
+  if (params.has('jam')) D.jamIn = params.has('entry') ? +params.get('entry') : 1;
   // who plays what: bass -> a laid-back groove (bongos + shaker); guitar -> the band (bongos + ukulele)
   // or, every other time, the party set (tambourine + maracas)
   if (D.jamIn > 0 && !D.jamSet) { D.jamSet = MUSIC.bass ? 'groove' : (D.jamFlip ? 'party' : 'band'); D.jamFlip = !D.jamFlip; }
@@ -2918,7 +2904,7 @@ function direct(t) {
   const beamIn = D.beamAt != null ? Math.max(0.001, smooth((t - D.beamAt) / 1.8)) : 0;
   const beamSpark = beamChat ? smooth(Math.min(1, (beamT + 1.4) / 1.2)) * (1 - smooth((beamT - 1.2) / 1.0)) : 0;
   if (params.has('pot')) { D.pot = +params.get('pot'); D.nMug = 1; }
-  else if (wantPot && D.nMug >= 1) D.pot = Math.min(1, (D.pot || 0) + dt / CROC_FETCH);   // the coffee pot, fetched the same way as Greg (up, hop round, back)
+  else if (wantPot && D.nMug >= 1) D.pot = Math.min(1, (D.pot || 0) + dt / CROC_FETCH);   // fetch the coffee pot while seated
   else if (!wantPot) D.pot = Math.max(0, (D.pot || 0) - dt / CROC_FETCH);
 
   // the stretch: Barry's arms go up 0.8-2 s, stay till 3.8 s, come down by 4.8 s; mugs back up by 6.5 s
@@ -2928,15 +2914,15 @@ function direct(t) {
   const nomStretchAmt = wakeT < 6.5 ? smooth(Math.min((wakeT - 2.0) / 0.7, (4.7 - wakeT) / 0.7)) : 0;
 
   // the toast: turn towards each other 0-1 s, clink at 1.5 s, a sip together, settle back by 5 s
-  // story time: mugs down, the book opens at 2.4 s, a page turns every 5 s, Nom dozes off towards the end,
+  // Story time: Barry lifts the book and opens it. A page turns every 5 s, Nom dozes off towards the end,
   // the book closes at 42 s, then mugs back up
   const storyT = act === 'story' ? actT : Infinity;
-  const BOOK_ON = 2.0, BOOK_OFF = 43;
-  const bookOut = storyT < ACT_LEN.story ? smooth(Math.min((storyT - BOOK_ON) / 0.6, (BOOK_OFF + 0.8 - storyT) / 0.6)) : 0;
-  const bookOpen = storyT < ACT_LEN.story ? smooth(Math.min((storyT - BOOK_ON - 0.6) / 0.8, (BOOK_OFF - storyT) / 0.8)) : 0;
+  const BOOK_ON = 1.76, BOOK_OFF = 42.4;
+  const bookOut = storyT < ACT_LEN.story ? smooth(Math.min((storyT - BOOK_ON) / .92, (BOOK_OFF + .82 - storyT) / .82)) : 0;
+  const bookOpen = storyT < ACT_LEN.story ? smooth(Math.min((storyT - BOOK_ON - .78) / 1.12, (BOOK_OFF - storyT) / 0.8)) : 0;
   const reading = storyT > 4 && storyT < BOOK_OFF - 1;
   const page = reading ? Math.floor((storyT - 4) / 5) : 0, pageT = reading ? ((storyT - 4) % 5) : 0;
-  const storyDoze = storyT < ACT_LEN.story ? smooth(Math.min((storyT - 26) / 8, (BOOK_OFF + 1.5 - storyT) / 1.5)) : 0;
+  const storyDoze = storyT < ACT_LEN.story ? smooth(Math.min((storyT - 26) / 8, (BOOK_OFF + 2.1 - storyT) / 1.5)) : 0;
 
   // movie night: mugs down, Greg and the popcorn come out, the TV comes on at 3.5 s; a scary bit around 30 s
   // (Nom hides behind Greg); Nom nods off near the end; TV off at 55 s, then everything is put away
@@ -2948,7 +2934,7 @@ function direct(t) {
   const watching = movieT < ACT_LEN.movie ? smooth(Math.min((movieT - 3) / 0.8, (55.5 - movieT) / 0.8)) : 0;
   const doze = Math.max(storyDoze, movieDoze);
 
-  // refill: mug down (0-1.6 s), get up and fetch the pot (to 5 s), pour for Barry (5.4-8 s), then into its own mug (8.6-11 s), take it back (to 14.8 s)
+  // refill: mug down (0-1.6 s), reach for the pot (to 5 s), pour for Barry (5.4-8 s), then into its own mug (8.6-11 s), take it back (to 14.8 s)
   const refillT = act === 'refill' ? actT : Infinity;
   const pourBarry = refillT < 20 ? smooth(Math.min((refillT - 5.4) / 0.6, (8.0 - refillT) / 0.6)) : 0;   // into Barry's mug
   const pourNom = refillT < 20 ? smooth(Math.min((refillT - 8.6) / 0.6, (11.0 - refillT) / 0.6)) : 0;     // then its own
@@ -3044,7 +3030,7 @@ function direct(t) {
   const toastRaise = toastT < 5 ? Math.max(0.5 * smooth(Math.min((toastT - 0.4) / 0.8, (4.2 - toastT) / 0.6)),
                                             smooth(Math.min((toastT - 1.9) / 0.6, (3.6 - toastT) / 0.6))) : 0;
   const clink = toastT < 5 ? Math.max(0, 1 - Math.abs(toastT - 1.6) / 0.35) : 0;
-  return { visitT, wakeT, idle, sleep: D.sleep, bdayT, cheer: Math.max(cheer, midnight && D.sleep < 0.5 ? 0.7 * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks,
+  return { act, actT, visitT, wakeT, idle, sleep: D.sleep, bdayT, cheer: Math.max(cheer, midnight && D.sleep < 0.5 ? 0.7 * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks,
            hats: D.hats || bdayT < BDAY_LEN || thanksT < 4 || params.has('bday') || params.has('hats') || nyeEvening || midnight, presentsT, midnight,
            stretch, yawn, nomYawn, nomStretch: nomStretchAmt, bMug: D.bMug, nMug: D.nMug, croc: D.croc, beamIn, beamSpark,
            toastTurn, toastRaise, clink, bookOut, bookOpen, reading, page, pageT, doze,
@@ -3122,8 +3108,10 @@ function placeMug(mug, arms, hold, floorSpot, k) {
   arms.updateMatrixWorld(true);
   floorSpot.getWorldPosition(_pv); arms.worldToLocal(_pv);              // the floor spot, seen from the hands
   floorSpot.getWorldQuaternion(_mq); arms.getWorldQuaternion(_aq); _mq.premultiply(_aq.invert());   // upright on the floor
-  const g = k < 0.5 ? smooth(k * 2) : 1;                                // reaches the floor at the bottom of the bend
+  const g = smooth((k-.045)/.455);                                // reaches the floor at the bottom of the bend
   mug.position.set(hold[0] + (_pv.x - hold[0]) * g, hold[1] + (_pv.y - hold[1]) * g, hold[2] + (_pv.z - hold[2]) * g);
+  // Keep a little clearance over the rim of the feet until touchdown.
+  mug.position.y += (mug===bearMug ? .094 : .05)*Math.sin(Math.PI*g);
   _hq.setFromEuler(mug.rotation);
   mug.quaternion.copy(_hq.slerp(_mq, g));
 }
@@ -3154,22 +3142,35 @@ function pose(t) {
   const sipN = drinking(ageN, Number(coffee && !W.nMug && !W.waveN));
   const hasHat = adjustable.has(costume);
   const clock = t%106;
-  const kind = params.get('moment') || (clock < 61 ? 'copy' : 'fix');
-  const age = params.has('mt') ? +params.get('mt') : clock-(kind==='copy'?34:74);
-  const allowed = (kind==='copy' || (hasHat && cast)) && !params.has('solo') && !params.has('soloalien');
+  const cycle = Math.floor(t/106);
+  const kind = params.get('moment') || (clock < 61 ? (cycle%2 ? 'tug' : 'copy') : (hasHat && cycle%2===0 ? 'fix' : 'pat'));
+  const age = params.has('mt') ? +params.get('mt') : clock-(clock<61?34:74);
+  const allowed = (kind==='copy' || (cast && (kind!=='fix' || hasHat))) && !params.has('solo') && !params.has('soloalien');
   const share = quiet && ageB>4.5 && ageN>4.5 && !params.has('preview');
   // Start a shared gesture only on its first beat. Ease out on interruption.
   if (age < 0 || age > 6 || !share) D.duetOn = false;
   else if (age < .55 && allowed) D.duetOn = true;
   const fade = (value, on) => (value || 0) + (Number(on)-(value || 0))*Math.min(1, W.dt*8);
   D.duetWeight = fade(D.duetWeight, !!D.duetOn);
-  const pair = duet(kind, age, allowed ? (params.has('mt') ? 1 : D.duetWeight) : 0);
+  const shared = allowed ? (params.has('mt') ? 1 : D.duetWeight) : 0;
+  const pair = duet(kind, age, shared);
+  const waking = W.act==='story' ? W.actT-42.32 : W.act==='movie' ? W.actT-53.42 : -1;
+  const offering = W.act==='croc' && W.croc>.99;
+  const meet = offering ? contact('offer',W.actT-8.7,1) :
+    waking>=0 ? contact('wake',waking,1) : contact(kind,age,shared);
+  const nestle = smooth((Math.max(W.doze,W.sleep)-.57)/.43);
+  const support = nestle*(1-W.sleep);
+  const together = Math.max(meet.offer,meet.tug,meet.pat,meet.nudge);
+  const looking = Math.max(meet.notice,meet.offer,meet.nudge);
+
   for (const [name,{hat,rest}] of adjustable) hat.rotation.z = rest + (name===costume ? .26*pair.crooked : 0);
   D.idleLife = fade(D.idleLife, quiet && !params.has('preview'));
   const idleLife = params.has('idleLife') ? 1 : D.idleLife;
+  D.freeHands = fade(D.freeHands,ageB>4.5 && ageN>4.5);
+  const life = idleGestures(t,idleLife*(1-shared)*(params.has('idleLife') ? 1 : D.freeHands));
   const weightB = idleLife*pulse(t%17,2,3.1,4.4,6);
   const weightN = idleLife*pulse(t%13,7,7.9,9.3,10.4);
-  const hug = snuggle(t, W.croc>.95 ? smooth((W.croc-.95)/.05)*(1-W.sleep)*(1-W.watching)*(1-W.bookOut) : 0);
+  const hug = snuggle(t, smooth((W.croc-.95)/.05)*(1-meet.offer)*(1-W.sleep)*(1-W.watching)*(1-W.bookOut));
   const slumpB = pulse(W.wakeT,4.23,4.9,5,5.54);
   const slumpN = pulse(W.wakeT,4.25,4.77,4.95,5.62);
   const night = hour >= 18 || hour < 5, dark = hour >= 19 || hour < 6;
@@ -3181,6 +3182,7 @@ function pose(t) {
   const newBeat = sinceBeat < (D.lastSinceBeat ?? 1e9); D.lastSinceBeat = sinceBeat;
   if (newBeat) D.beatN = (D.beatN || 0) + 1;
   const beatPhase = Math.min(1, sinceBeat / (60 / MUSIC.bpm));          // 0 on the beat, 1 just before the next
+  const gear = smooth(W.jamIn), gearSize = smooth(gear/.32);
   const drums = W.jamIn > 0.01 && W.jamSet !== 'party', strum = W.jamIn > 0.01 && W.jamSet === 'band';          // what the director says is happening
   const zz = smooth((W.sleep - 0.45) / 0.55);  // eyes closed / leaning: second half of falling asleep
   const bearDown = W.bMug, nomDown = W.nMug;   // 0 = mug in hand, 1 = on the floor (in between: bending to put it down / pick it up)
@@ -3189,7 +3191,7 @@ function pose(t) {
   const munch = W.bowl > 0.9 && W.watching > 0.9 && W.scary < 0.1 ? smooth(Math.min(((W.movieT + 2) % 7) / 0.5, (1.6 - ((W.movieT + 2) % 7)) / 0.5)) : 0;
   bs = Math.max(bs * (1 - bearDown) * (1 - W.waveB), W.cheer * 0.6, W.toastRaise * 0.8, W.bookOut * 0.35,
                 W.bowl * 0.25 + 0.5 * munch, W.jamSet === 'party' ? W.jamIn * (0.22 + 0.3 * beat) : 0);   // book / popcorn bowl / tambourine held up
-  const breath = 1 + (0.012 + 0.014 * zz) * Math.sin(t * (1.6 - 0.8 * zz));   // slower, deeper breaths when asleep
+  const breath = 1 + .035*life.inhale - .029*life.sigh + (0.012 + 0.014 * zz) * Math.sin(t * (1.6 - 0.8 * zz));   // slower, deeper breaths when asleep
   const tall = 1 + 0.045 * W.stretch;          // stretching up tall
   const bSquash = 1 - .035*slumpB - .028*sipB.exhale - .035*waveLeanB - 0.09 * Math.sin(Math.PI * W.bMug);   // squashes down a little as he bends over
   bearBody.scale.set((1 + (breath - 1) * 0.5) / Math.sqrt(tall) / Math.sqrt(bSquash) * (1 + squish * 0.6), breath * tall * bSquash * (1 - squish), 1);
@@ -3203,12 +3205,20 @@ function pose(t) {
     const look = Math.max(g.i % 3 === 0 ? bump(g.since - 0.4, 1.8) : 0, bump(own, 2.4));
     bear.rotation.y -= 0.13 * look * (1 - zz) * (1 - W.watching) * (1 - W.stretch) * (1 - W.bookOut);
   }
-  const bearStand = params.has('barrystand') ? +params.get('barrystand') : smooth01(W.stretch * 1.6);
+  const bearStand = params.has('barrystand') ? +params.get('barrystand') :
+    W.wakeT>3.8 ? 1-smooth((W.wakeT-3.93)/.91) : smooth01(W.stretch*1.6);
+  const landingB = pulse(W.wakeT,4.18,4.77,4.82,5.27);
+  bearBody.scale.y *= 1-.046*landingB;
+  bearBody.rotation.z += .046*landingB;
   bearBody.rotation.x += balance(bearStand,W.stretch) + sleepB.pitch + .09*slumpB
     - .055*sipB.swallow + .04*sipB.exhale + .05*pair.reach - (patB ? .07*patLean : 0);
   bearBody.rotation.z += .033*weightB + pair.barry + .105*pair.reach - waveLeanB + .026*sleepB.twitch
     - (patB ? .095*patSide*patLean : 0);
   if (!params.has('solo')) bear.rotation.y -= (kind==="fix" ? .07 : .28)*pair.notice;
+  bearBody.rotation.x += .055*life.sigh + .067*life.rub + .062*looking;
+  bearBody.rotation.z += .047*life.shift + .097*meet.pat + .055*meet.pull
+    + .081*meet.accept + .07*meet.nudge - .052*support + .023*nestle;
+  if (!params.has('solo')) bear.rotation.y -= .16*looking + .064*support;
   pivotAbout(bearBody, BEAR_BEND_AT);
   bearArms.rotation.x = -BEAR_ARM_LIFT * bs - .055*weightB - .032*sipB.swallow;
   bear.position.y = (cast ? cast.bear.stand(bearStand) : bearLegs.set(bearStand)) + .21*floatB;   // up on his feet for his stretch
@@ -3218,7 +3228,7 @@ function pose(t) {
   const tapHit = W.jamSet === 'groove' ? ((D.beatN || 0) % 2 === 0) : true;
   if (cast) {
     cast.bear.arms(bearArms.rotation.x, W.stretch, W.waveB ? W.waveT : Infinity,
-      drums && W.jamIn > .3, D.beatN || 0, tapHit ? smooth((beatPhase-.3)/.5) : 1, 1-bearDown, {adjust:weightB, reach:pair.reach});
+      drums && W.jamIn > .85, D.beatN || 0, tapHit ? smooth((beatPhase-.3)/.5) : 1, 1-bearDown, {adjust:weightB, reach:pair.reach});
   } else {
     bearPoses.show(bs);
     if (W.stretch > 0.06) {                       // arms up in a big Y
@@ -3237,13 +3247,17 @@ function pose(t) {
   }
   bearMug.rotation.set((MUG_TILT + BEAR_ARM_LIFT * bs - (0.5 + MUG_TILT) * smooth((bs - 0.6) / 0.4)), 0, 0);
   // for a refill, Barry sets his mug down by Nom (and it stays there until he picks it up again)
-  if (W.pot > 0 || W.pourBarry > 0) D.bSide = 1; else if (bearDown < 0.02) D.bSide = 0;
-  bearFloor.position.set(...lerp3([0, 0.24, 1.55], [-0.48, 0.24, 1.68], D.bSide || 0)); bearFloor.position.y -= bear.position.y / bear.scale.y;   // (on the floor while he's up)
+  if (W.act==='refill' || W.pot > 0) D.bSide = 1;
+  else if (bearDown < 0.02) D.bSide = 0;
+  bearFloor.position.set(...lerp3([0, 0.24, 1.55], [-.67, .24, 1.48], D.bSide || 0)); bearFloor.position.y -= bear.position.y / bear.scale.y;   // (on the floor while he's up)
   placeMug(bearMug, bearArms, BEAR_MUG_HOLD, bearFloor, bearDown);
   // popcorn and tambourine ride in his paws, kept upright
   popcorn.visible = W.bowl > 0.01; popcorn.scale.setScalar(0.4 + 0.6 * W.bowl); popcorn.rotation.x = BEAR_ARM_LIFT * bs - 0.15;
-  tambourine.visible = W.jamIn > 0.01 && W.jamSet === 'party'; tambourine.scale.setScalar(0.4 + 0.6 * W.jamIn);
-  bongos.visible = drums; bongos.scale.setScalar(0.4 + 0.6 * W.jamIn);
+  tambourine.visible = W.jamIn > 0.01 && W.jamSet === 'party'; tambourine.scale.setScalar(gearSize);
+  tambourine.position.set(...BA([-.29*(1-gear),.55+.55*gear,1+.3*gear]));
+  bongos.visible = drums; bongos.scale.setScalar(gearSize);
+  bongos.position.set(.32*(1-gear),.32+.52*gear,1+.30*gear);
+  bongos.rotation.x = .3-.36*(1-gear);
   tambourine.rotation.set(BEAR_ARM_LIFT * bs - 0.25, 0.2, 0.35 * beat * Math.sin(t * 40));
   // reading aloud: little mouth movements in bursts, like words
   const chatting = W.chat && W.chat.who === 'B' && W.chat.text && W.chat.lineT < W.chat.len - 0.5;
@@ -3251,15 +3265,18 @@ function pose(t) {
   // coffee level: goes down a little with every sip, back up when Nom pours
   D.bLevel = Math.min(1, Math.max(0.22, (D.bLevel ?? 1) - (bs > 0.9 && W.toastRaise === 0 ? W.dt * 0.05 : 0) + (W.pourBarry > 0.6 ? W.dt * 0.4 : 0)));
   bearMug.userData.setLevel(D.bLevel);
-  bearYawn.visible = W.yawn > 0.05 || talk > 0.15 || sipB.exhale > .12; bearMouthLine.visible = !bearYawn.visible;
-  const mo = Math.max(W.yawn, .47*sipB.exhale, 0.32 * talk, 0.45 * W.scary, 0.3 * munch * Math.max(0, Math.sin(t * 14)));
+  bearYawn.visible = W.yawn > 0.05 || talk > 0.15 || sipB.exhale > .12 || life.sigh>.13; bearMouthLine.visible = !bearYawn.visible;
+  const mo = Math.max(W.yawn, .43*life.sigh, .47*sipB.exhale, 0.32 * talk, 0.45 * W.scary, 0.3 * munch * Math.max(0, Math.sin(t * 14)));
   if (W.scary > 0.3 || munch > 0.3) { bearYawn.visible = true; bearMouthLine.visible = false; }
   bearYawn.scale.set(0.075 * (0.6 + 0.4 * mo), 0.1 * mo, 0.04);
 
   // the book: appears from his lap, opens, and turns its pages
   book.visible = W.bookOut > 0.01;
   if (book.visible) {
-    book.scale.setScalar(0.3 + 0.7 * W.bookOut);
+    const lift = W.bookOut, pageReach = W.reading ? pulse(W.pageT,3.92,4.37,4.7,5) : 0;
+    book.position.set(...BA([.23+.19*(1-W.bookOpen),.55+.58*lift,.96+.46*lift]));
+    book.scale.setScalar(smooth(lift/.38));
+    book.rotation.z = -.23*(1-lift) + .045*pageReach + .018*Math.sin(t*2.1)*W.bookOpen;
     book.rotation.x = BEAR_ARM_LIFT * bs - 0.15;           // kept upright while his arms lift
     const o = W.bookOpen;
     bookL.rotation.y = 0.22 * o; bookR.rotation.y = -0.22 * o - Math.PI * (1 - o);   // closed = right half folded over
@@ -3306,12 +3323,12 @@ function pose(t) {
     const sz = 0.7 * (0.7 + 0.3 * bub); bubble.scale.set(sz, sz, sz); bubble.material.opacity = bub;
   }
   const bFace = W.chat ? W.chat.bFace : 'normal';
-  const happy = patB || sipB.content>.35 || (W.jamIn > 0.5) || (bFace === 'happy' && !chatting) || (bs > 0.5 && W.cheer < 0.5 && W.bookOut < 0.5 && W.holdOut < 0.5) || W.waveB > 0.5 || W.party > 0.5 || W.thanks > 0.5 || W.yawn > 0.3 || W.stretch > 0.5;
+  const happy = meet.accept>.46 || meet.press>.3 || patB || sipB.content>.35 || (W.jamIn > 0.5) || (bFace === 'happy' && !chatting) || (bs > 0.5 && W.cheer < 0.5 && W.bookOut < 0.5 && W.holdOut < 0.5) || W.waveB > 0.5 || W.party > 0.5 || W.thanks > 0.5 || W.yawn > 0.3 || W.stretch > 0.5;
   const ls = lastStart(t, BEAR_SIPS);
   const nodding = (hour >= 22 || hour < 2) && !params.has('preview') && !params.has('rest') && ls.i % 3 === 1 && ls.since > 1.0 && ls.since < 2.5;
   if (nodding) bearBody.rotation.x += 0.14 * smooth((ls.since - 1.0) / 0.5);   // dozing off mid-sip…
   if ((hour >= 22 || hour < 2) && ls.i % 3 === 1 && ls.since > 2.5 && ls.since < 2.9) bearBody.rotation.z += 0.05 * Math.sin((ls.since - 2.5) * 40);   // …and jolting awake
-  const sleepy = !happy && (sleepB.shut || zz > 0.5 || nodding || bFace === 'sleepy' || blinking(t, BLINKS_B));
+  const sleepy = !happy && (life.rub>.55 || life.sigh>.3 || sleepB.shut || zz > 0.5 || nodding || bFace === 'sleepy' || blinking(t, BLINKS_B));
   bearEyes.forEach((e, i) => {
     e.visible = !happy && !sleepy;
     // his eyes follow your pointer too (a small shift on his face)
@@ -3325,7 +3342,7 @@ function pose(t) {
     }
     if (bFace === 'wonder') { ox = 0.012 * (i ? 1 : -1); oy = 0.035; }   // gazing upwards
     if (W.watching > 0.5) { ox = 0.03; oy = W.scary > 0.3 ? 0.01 : -0.005; }   // watching the TV
-    ox -= .043*pair.notice; oy -= .02*pair.notice;
+    ox -= .04*looking; oy -= .032*(looking+support); ox -= .043*pair.notice; oy -= .02*pair.notice;
     const x = (i ? 1 : -1) * EYE.x + ox, y = EYE.y + oy;
     e.position.set(x, y, fz(Math.abs(x), y));
   });
@@ -3390,8 +3407,12 @@ function pose(t) {
     const sz = 0.15 * (1 - phase / 2.4); f.scale.set(sz, sz, sz);
   });
   // maracas in Nom's paws, shaken on the beat
-  uke.visible = strum; uke.scale.setScalar(1.45 * (0.4 + 0.6 * W.jamIn)); uke.rotation.z = -0.45 + 0.03 * beat;
-  maracas.forEach((m, i) => { m.visible = W.jamIn > 0.01 && W.jamSet !== 'band' && (W.jamSet === 'party' || i === 1); m.scale.setScalar(0.4 + 0.6 * W.jamIn); m.rotation.x = 0.5 * beat * Math.sin(t * 36 + i * 2); });
+  uke.visible = strum; uke.scale.setScalar(1.45*gearSize);
+  uke.position.set(.2-.26*(1-gear),.17+.35*gear,.49+.13*gear);
+  uke.rotation.z = -.45 + .03*beat - .65*(1-gear);
+  maracas.forEach((m, i) => { m.visible = W.jamIn > 0.01 && W.jamSet !== 'band' && (W.jamSet === 'party' || i === 1); const ready = smooth((W.jamIn-.12*i)/.88);
+    m.position.set(...UA([(i?1:-1)*(.41-.11*ready),.18+.32*ready,.5]));
+    m.scale.setScalar(smooth(ready/.32)); m.rotation.x = 0.5 * beat * Math.sin(t * 36 + i * 2); });
   // musical notes drift up on the beats
   if (newBeat && W.jamIn > 0.5) { const n = notes[(D.noteI = ((D.noteI || 0) + 1) % notes.length)]; n.userData.born = t; n.userData.x = -1.6 + Math.random() * 2.0; }
   notes.forEach(n => {
@@ -3489,7 +3510,7 @@ function pose(t) {
   }
   if (mood === 'content') mood = null;
   if (W.jamIn > 0 || W.sleep > 0.05 || W.nomYawn > 0 || W.croc > 0 || W.toastTurn > 0 || W.bookOut > 0 || W.pot > 0 || W.waveN > 0) mood = null;
-  const cuddle = W.croc > 0.95 && W.sleep < 0.3 && W.bookOut < 0.5 && W.watching < 0.5;     // awake and hugging the crocodile
+  const cuddle = meet.offer<.2 && W.croc > 0.95 && W.sleep < 0.3 && W.bookOut < 0.5 && W.watching < 0.5;     // awake and hugging the crocodile
   const nz = Math.max(zz, W.doze);                   // asleep, or dozing off during the story
   if (W.party > 0.3 || W.thanks > 0.3) { mood = 'giggle'; moodT = (W.thanks > 0.3 ? t : W.bdayT) % 3.6; }   // giggly on birthdays
   const nFace = W.chat ? W.chat.nFace : null;
@@ -3498,14 +3519,13 @@ function pose(t) {
   const nomTalking = W.chat && W.chat.who === 'N' && W.chat.text && W.chat.lineT < W.chat.len - 0.5;
   const ease = mood ? smooth(Math.min(moodT / 0.4, (3.6 - moodT) / 0.4)) : 0;   // fade in and out
 
-  const pickup = gregFetch(params.has('greg') ? 0 : W.croc);
-  const F = !W.croc && W.pot ? potFetch(W.pot) : pickup;
+  const pickup = gregFetch(params.has('greg') ? 0 : W.croc || W.pot);
   // he gets up on his feet for a big stretch too (ahead of his arms going up), and up on tiptoes at the top of it
   const tiptoe = 0.05 * smooth01((W.nomStretch - 0.75) / 0.25);
-  F.stand = Math.max(F.stand, smooth01(W.nomStretch * 1.6));
-  UNIFORM.stand.value = F.stand; placeBuckle(smooth01((F.stand - 0.2) / 0.6));
-  alien.position.y = 0.16 * W.pourBarry;   // up on tiptoes to reach Barry's mug
-  alien.position.y += (cast ? cast.alien.stand(F.stand) : nomLegs.set(F.stand)) + 0.09 * F.hop + tiptoe;   // up on his feet (and hopping round) for the coffee pot, or to stretch
+  pickup.stand = W.wakeT>4 ? 1-smooth((W.wakeT-4.03)/.73) : smooth01(W.nomStretch*1.6);
+  UNIFORM.stand.value = pickup.stand; placeBuckle(smooth01((pickup.stand - 0.2) / 0.6));
+  alien.position.y = 0;
+  alien.position.y += (cast ? cast.alien.stand(pickup.stand) : nomLegs.set(pickup.stand)) + tiptoe;
   if (mood === 'giggle') alien.position.y += Math.abs(Math.sin(moodT * 16)) * 0.035 * ease;   // little giggly bounce
   const fx = W.chat && W.chat.fx;
   if (fx === 'hiccup' && /hic/.test(W.chat.text) && W.chat.lineT < 0.35) alien.position.y += 0.09 * Math.sin(Math.PI * W.chat.lineT / 0.35);   // hic!
@@ -3519,18 +3539,19 @@ function pose(t) {
   if (nFace === 'groan') tilt += 0.05 * Math.sin(t * 9) * Math.max(0, 1 - W.chat.lineT / 1.2);   // a little head shake              // rocking the crocodile side to side
   tilt -= 0.07 * W.toastTurn + 0.12 * W.pourBarry;            // leans in for a toast, or to pour for Barry
   if (W.waveN > 0) tilt += 0.022 * Math.sin(W.waveT * 9) * W.waveN;   // wiggles as it waves
+  tilt += .134*life.wonder - .066*meet.tug - .085*meet.offer + .058*meet.rouse;
   tilt += pickup.lean + pair.nom - .06*pair.look + .072*pair.away + .036*weightN + waveLeanN
     + .068*hug.nuzzle - (patN ? .11*patSide*patLean : 0);
-  alienBody.rotation.z = tilt * (1 - nz) - 0.205 * nz + .024*sleepN.twitch;   // asleep: leans over onto Barry
+  tilt -= .052*pulse(W.wakeT,4.22,4.66,4.72,5.2);
+  alienBody.rotation.z = tilt * (1 - nz) - 0.205 * nz + .038*meet.tap + .024*sleepN.twitch;   // asleep: leans over onto Barry
   { const k = booSway(W, 'N', t); alienBody.rotation.z += 0.09 * k; alien.position.y += 0.05 * Math.abs(k); }   // floaty ghost wobble
-  alienTwist.rotation.y = pickup.turn;
-  const baseTurn = F.turn - pickup.turn;
-  if (!params.has('soloalien')) alien.rotation.y = 0.3 * W.toastTurn + 0.35 * W.watching + baseTurn + .22*pair.look - .23*pair.away;
+  alienTwist.rotation.y = pickup.turn + .43*W.pourBarry;
+  if (!params.has('soloalien')) alien.rotation.y = 0.3 * W.toastTurn + 0.35 * W.watching + .42*meet.offer + .24*meet.tug + .22*pair.look - .23*pair.away;
   const nomTall = 1 + 0.06 * W.nomYawn + .012*nz*Math.sin(.95*t);
-  const nSquash = (1 - .06*slumpN - .04*sipN.exhale - .045*hug.squeeze - (patN ? .08*patLean : 0) - 0.09 * Math.sin(Math.PI * W.nMug)) * (1 - 0.07 * F.plop);
+  const nSquash = (1 - .045*pulse(W.wakeT,4.27,4.66,4.72,5.18) - .077*meet.press - .058*meet.tap + .041*meet.rouse - .06*slumpN - .04*sipN.exhale - .045*hug.squeeze - (patN ? .08*patLean : 0) - 0.09 * Math.sin(Math.PI * W.nMug)) * (1 - 0.07 * pickup.plop);
   alienBody.scale.set(1 / Math.sqrt(nomTall * nSquash), nomTall * nSquash, 1);
   if (D.alienX === undefined) D.alienX = alien.position.x;
-  alien.position.x = D.alienX + .10*nz;
+  alien.position.x = D.alienX + .10*nz + .062*meet.tug + .092*meet.offer;
   // his soft ears lag behind his head and wobble back: a little spring for each way they bend, pushed by how his head accelerates
   { const E = D.ears || (D.ears = { x: 0, v: 0, s: 0, sv: 0, hx: null }), dt = Math.min(W.dt || 0, 0.05);
     const hx = alien.position.x + 1.6 * Math.sin(alienBody.rotation.z), hy = alien.position.y;
@@ -3548,10 +3569,10 @@ function pose(t) {
     EAR.value.set(0.12 * Math.tanh(E.x / 0.12), 0.1 * Math.tanh(E.s / 0.1), 0); }   // never more than a soft flop
   if (params.has('ears')) { const [ex, es] = params.get('ears').split(',').map(Number); EAR.value.set(ex, es, 0); }   // (test stills: ?ears=sideways,splay)
   // bending down for the mug, and leaning down to pick up Greg or the pot from behind him
-  alienBody.rotation.x = NOM_BEND * Math.sin(Math.PI * nomDown) + (F === pickup ? .155 : .32) * F.grab;
+  alienBody.rotation.x = NOM_BEND * Math.sin(Math.PI * nomDown) + .155 * pickup.grab;
   if (fx === 'sneeze' && W.chat.line === 0) alienBody.rotation.x -= 0.14 * smooth(W.chat.lineT / W.chat.len);            // ah… ah…
   if (fx === 'sneeze' && W.chat.line === 1) alienBody.rotation.x += 0.2 * Math.exp(-W.chat.lineT * 4) - 0.14 * Math.exp(-W.chat.lineT * 12);   // ACHOO!
-  alienBody.rotation.x += balance(F.stand,W.nomStretch) + sleepN.pitch + .10*slumpN
+  alienBody.rotation.x += balance(pickup.stand,W.nomStretch) + sleepN.pitch + .10*slumpN
     - .072*sipN.swallow + .045*sipN.exhale + .105*hug.lift - (patN ? .065*patLean : 0);
   pivotAbout(alienBody, NOM_BEND_AT);
   if (!cast) alienBody.position.y -= .071*pickup.grab;   // keep his seat down during the reach
@@ -3563,12 +3584,13 @@ function pose(t) {
   // while he's up, his arms come up a little: sitting, his paws rest on his thighs and are melted into them in the sculpt,
   // so with the legs swung down they'd fuse; held out, they're clear (test other heights with ?standarms=)
   const STAND_ARMS = params.has('standarms') ? +params.get('standarms') : 0.5;
-  us = Math.max(us, F === pickup ? .51*pickup.carry : .3*F.grab + .12*F.held*(1-F.sit), STAND_ARMS * F.stand);   // arms out to pick Greg (or the pot) up, and round him to carry him
+  us = Math.max(us, .51*pickup.carry, STAND_ARMS * pickup.stand);   // arms out to pick Greg (or the pot) up, and round him to carry him
   alienArms.rotation.x = -ALIEN_ARM_LIFT * us - .064*weightN - .034*sipN.swallow;
   if (cast) {
     cast.alien.arms(alienArms.rotation.x, W.nomStretch, W.waveN ? W.waveT : Infinity,
-      strum && W.jamIn > .3, D.beatN || 0, beatPhase, 1-nomDown, {adjust:weightN, hug, pickup});
-    cast.toy.sway(.19*hug.tail + .14*pickup.carry + (patG ? .16 * Math.sin(patAge*12) * Math.exp(-patAge*2) : 0));
+      strum && W.jamIn > .85, D.beatN || 0, beatPhase, 1-nomDown, {adjust:weightN, hug, pickup});
+    // Stuffed tail trails changes in the lift. Greg has no independent actions.
+    cast.toy.sway(.24*hug.tail + .1*hug.nuzzle + .14*pickup.carry + .11*meet.offer + (patG ? .16 * Math.sin(patAge*12) * Math.exp(-patAge*2) : 0));
   } else {
     alienPoses.show(us);
     if (W.nomStretch > 0.06) {                    // arms up for a big yawn
@@ -3588,8 +3610,9 @@ function pose(t) {
   // Choose the clear side as the mug goes down and keep it there until lifted.
   if (nomDown < .5 || params.has('croc') || D.gregCup == null)
     D.gregCup = !!(W.croc || D.wantCroc || params.has('croc') || W.sleep > .02 || W.presentsT < 100);
-  nomFloor.position.set(...lerp3(NOM_FLOOR, D.gregCup ? GREG_MUG_SPOT : NOM_SIDE, smooth(Math.max(D.gregCup ? 1 : 0, W.jamSet === 'band' ? W.jamIn * 3 : 0, D.crocSide || 0))));
-  nomFloor.position.applyAxisAngle(_yAxis, -baseTurn); nomFloor.rotation.y = -baseTurn;   // (stays where it is while Nom turns round)
+  const mugSide = D.gregCup ? GREG_MUG_SPOT : NOM_SIDE;
+  const sideAmount = D.gregCup || D.crocSide ? 1 : W.jamSet==='band' ? smooth(W.jamIn*3) : 0;
+  nomFloor.position.set(...(W.act==='refill' ? REFILL_MUG_SPOT : lerp3(NOM_FLOOR,mugSide,sideAmount)));
   const nomUp = Math.max(0, alien.position.y);                    // how far he's off the floor (standing, hopping, bouncing)
   nomFloor.position.y -= nomUp / alien.scale.y;                   // and stays on the floor while he's up
   { // his soft shadow stays on the floor when he gets up or hops (it's attached to him), a little smaller and fainter the higher he is
@@ -3598,23 +3621,27 @@ function pose(t) {
     nomBlob.scale.setScalar(1 / (1 + 1.5 * up)); nomBlob.material.opacity = 1 / (1 + 4 * up);
   }
   D.crocSide = (W.croc > 0 || D.wantCroc || D.stretchSoon || (W.jamIn > 0 && W.jamSet === 'band')) ? 1 : (nomDown < 0.5 ? 0 : (D.crocSide || 0));   // mug stays to the side until picked up
-  // the coffee pot, held in Nom's paws (brought out from behind, like Greg); Nom leans and shuffles
-  // so the spout is right over the mug it's filling
-  pot.visible = W.pot > 0.5;   // (appears in his paws while his back is to us)
+  // Keep the seat planted. The hands bring the spout over the mug
+  // before tipping, then roll it upright before drawing the pot back.
+  pot.visible = W.pot > 0;
   if (pot.visible) {
-    const toNom = smooth(W.pourNom);                          // spout turned to the front for its own mug
-    pot.rotation.set(0, -Math.PI / 2 * toNom, -1.0 * Math.max(W.pourBarry, W.pourNom));
-    const aim = (mug, k, up) => {
-      if (k <= 0) return;
-      alien.updateMatrixWorld(true); bear.updateMatrixWorld(true);
-      const target = mug === bearMug ? bearFloor : nomFloor;     // where that mug is sitting on the floor
-      target.getWorldPosition(_s2); _s2.y += 0.24 + up;
+    const pour = Math.max(W.pourBarry,W.pourNom);
+    const tip = smooth((pour-.38)/.62);
+    pot.rotation.set(-alienArms.rotation.x,-1.83*smooth(W.pourNom*1.7),-.96*tip);
+    pot.position.set(...UA([0,.52,.64]));
+    if (pickup.held<1) {
+      const away = alien.localToWorld(_s1.set(...POT_AWAY));
+      pot.position.lerp(alienArms.worldToLocal(away),1-pickup.held);
+      pot.position.z += .33*Math.sin(Math.PI*pickup.held);
+    }
+    if (pour>0) {
+      const target = W.pourBarry ? bearFloor : nomFloor;
+      target.getWorldPosition(_s2);
+      _s2.y += W.pourBarry ? .42 : .375;
       pot.userData.tip.getWorldPosition(_s1);
-      alien.worldToLocal(_s2); alien.worldToLocal(_s1);
-      alienBody.position.addScaledVector(_s2.sub(_s1), smooth(k));
-    };
-    aim(bearMug, W.pourBarry, 0.16);
-    aim(alienMug, W.pourNom, 0.12);
+      alienArms.worldToLocal(_s2); alienArms.worldToLocal(_s1);
+      pot.position.addScaledVector(_s2.sub(_s1),smooth(pour/.78));
+    }
   }
   alienBody.updateMatrixWorld(true);
   placeMug(alienMug, alienArms, ALIEN_MUG_HOLD, nomFloor, nomDown);
@@ -3624,8 +3651,8 @@ function pose(t) {
   stream.visible = false;
   if (pot.visible) {
     alienBody.updateMatrixWorld(true); bear.updateMatrixWorld(true);
-    if (W.pourBarry > 0.6) pourStream(pot.userData.tip, bearMug.userData.top, t);
-    if (W.pourNom > 0.6) pourStream(pot.userData.tip, alienMug.userData.top, t);
+    if (W.pourBarry > 0.6) pourStream(pot.userData.tip, bearMug.userData.top, t,W.pourBarry);
+    if (W.pourNom > 0.6) pourStream(pot.userData.tip, alienMug.userData.top, t,W.pourNom);
   }
 
   // Puedco: hops in from the right, sits beside Barry, and hops away again at the end of his visit
@@ -3673,10 +3700,13 @@ function pose(t) {
       pigTea.userData.drink(.04+.96*smooth(-pearlAge/lastSip), pearlAge, pull);
       // held: the curled arms grip it in front of his tummy, lifting together to his snout for a sip; otherwise it sits on the
       // floor beside him (it moves between the two while his paws reach for it or put it down)
-      const holding = hold > 0.5, lift = -0.2 * sip - .042*pull;   // (just enough to put the straw to his snout)
-      pigHoldArms.forEach(a => { a.visible = holding; a.rotation.set(lift, 0, 0); });
-      pigTeaPivot.rotation.set(lift, 0, 0);
-      if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, -.19*pull); }   // (kept upright)
+      const checkT = params.has('inspect') ? +params.get('inspect') : (vt-26)%73;
+      const inspect = hold>.99 && busy<.01 && !moving && !sip && pearlAge<-5 ? pulse(checkT,0,.95,4,4.95) : 0;
+      const shake = inspect*pulse(checkT,1.32,1.81,2.84,3.29)*Math.sin(checkT*17);
+      const holding = hold > 0.5, lift = -0.2 * sip - .042*pull - .12*inspect + .048*shake;   // (just enough to put the straw to his snout)
+      pigHoldArms.forEach(a => { a.visible = holding; a.rotation.set(lift, .082*shake, 0); });
+      pigTeaPivot.rotation.set(lift, .082*shake, 0);
+      if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, -.19*pull+.12*inspect+.12*shake); }   // (kept upright)
       else { puedcoBody.add(pigTea); pigTea.position.set(...PIG_TEA_FLOOR); pigTea.position.y -= puedco.position.y / puedco.scale.y; pigTea.rotation.set(0, 0, 0); }
       pigTea.visible = true;
       const armOut = (s) => { const waving = s > 0 ? wave : 0; return up + dance * s + waving * (2.0 + 0.3 * Math.sin(t * 9)) - 0.15 * W.sleep - 0.3 * (1 - Math.min(1, up + waving)); };   // (resting arms hang a little)
@@ -3692,8 +3722,8 @@ function pose(t) {
       // (soft idle life: a gentle rock, a little head tilt now and then, and blinks)
       const tilt = 0.06 * smooth01(Math.sin(t * 0.37) * 2 - 1) * (1 - hum), rock = 0.025 * Math.sin(t * 1.3) * (1 - hum) + 0.07 * hum * Math.sin(t * 3.4);   // (swaying to his tune)
       puedcoBody.rotation.set(0.1 * W.sleep - 0.12 * stretch + 0.04 * beat + 0.03 * Math.sin(t * 0.9), 0, 0.03 * Math.sin(t * 5) * W.jamIn + rock + tilt);
-      puedcoBody.rotation.x += .09*pull-.08*relief;
-      puedcoBody.rotation.z += .085*pull*Math.sin(pearlAge*4.7);
+      puedcoBody.rotation.x += .126*inspect + .09*pull-.08*relief;
+      puedcoBody.rotation.z += -.105*inspect + .085*pull*Math.sin(pearlAge*4.7);
       const bl = pull>.48 || relief>.3 ? .12 : (t % 4.3) < 0.14 || ((t + 1.1) % 11.7) < 0.12 ? 0.12 : 1;
       pigEyes.forEach(e => e.scale.set(hum > 0.5 ? 1.15 : 1, W.sleep > 0.5 ? 0.12 : hum > 0.5 ? 0.2 : bl, 1));
       puedcoBody.updateMatrixWorld(true);
@@ -3713,7 +3743,7 @@ function pose(t) {
       if (beam > 0.5) pigEyes.forEach(e => e.scale.set(1.15, 0.2, 1));
       // (his soft ears: a bounce as he walks, a droop when he dozes, swinging to his tune, a wiggle when patted)
       if (cast) cast.pig.ears(0.12 * Math.abs(Math.sin(t * 7)) * Math.max(moving, mvMove) + 0.15 * W.sleep - 0.1 * stretch + 0.06 * Math.sin(t * 1.1),
-                              0.12 * hum * Math.sin(t * 3.4 - 0.4) + 0.15 * beam * Math.sin(patAge * 9 - 0.5) + 0.04 * Math.sin(t * 0.8));
+                              .16*inspect*Math.sin(checkT*10) + 0.12 * hum * Math.sin(t * 3.4 - 0.4) + 0.15 * beam * Math.sin(patAge * 9 - 0.5) + 0.04 * Math.sin(t * 0.8));
     }
   }
   // Greg: Nom turns round, picks him up from behind and turns back hugging him (and the reverse to put him away)
@@ -3721,9 +3751,9 @@ function pose(t) {
   if (croc.visible && !params.has('greg')) {
     // Keep Greg planted in room space until the paws close. Blend into
     // the body's frame during the lift, so he follows the return turn.
-    _gp.set(...CROC_FLOOR.p).applyAxisAngle(_yAxis, -F.turn);
+    _gp.set(...CROC_FLOOR.p).applyAxisAngle(_yAxis, -pickup.turn);
     _gp.y -= alien.position.y / alien.scale.y;
-    _gq.setFromEuler(_ge.set(...CROC_FLOOR.r)).premultiply(_gq2.setFromAxisAngle(_yAxis,-F.turn));
+    _gq.setFromEuler(_ge.set(...CROC_FLOOR.r)).premultiply(_gq2.setFromAxisAngle(_yAxis,-pickup.turn));
     alienBody.updateMatrix();
     _gp.applyMatrix4(_gm.copy(alienBody.matrix).invert());
     _gq.premultiply(_gq2.copy(alienBody.quaternion).invert());
@@ -3732,15 +3762,51 @@ function pose(t) {
     croc.position.z += .07*pickup.carry;
     croc.position.lerp(_gp,1-pickup.held);
     croc.position.z += .43*Math.sin(Math.PI*pickup.held);
+    // Nom offers Greg with both paws and keeps hold of him throughout.
+    croc.position.x += .095*meet.offer;
+    croc.position.z += .182*meet.offer;
+    croc.position.y += .33*meet.offer;
     croc.position.y += .135*hug.lift + .045*hug.shift;
     croc.position.x += .055*hug.nuzzle - .095*hug.shift;
     croc.position.z -= .055*hug.squeeze;
     croc.position.y += 0.36 * W.scary; croc.position.z += 0.1 * W.scary;   // hiding behind Greg
-    croc.quaternion.copy(_gq.slerp(_gq2.setFromEuler(_ge.set(...CROC_HUG.r)), F.held));
-    const sq = cuddle ? 1 - 0.05 * Math.max(0, Math.sin(t * 4.4)) : 1;   // a squeeze now and then
+    croc.quaternion.copy(_gq.slerp(_gq2.setFromEuler(_ge.set(...CROC_HUG.r)), pickup.held));
+    const sq = 1 - .04*hug.squeeze;
     croc.rotateZ(.095*hug.shift + .055*hug.nuzzle);
     if (patG) croc.rotateZ(0.3 * Math.sin(patAge * 15) * Math.exp(-patAge * 2.5));   // Greg wobbles
     croc.scale.set(CROC_SCALE * sq*(1-.095*hug.squeeze), CROC_SCALE*(1+.055*hug.squeeze)/sq, CROC_SCALE);
+  }
+
+  if (cast) {
+    const B = cast.bear, N = cast.alien;
+    const point = (parent,x,y,z) => parent.localToWorld(new THREE.Vector3(x,y,z));
+    // Follow the actual handles and covers throughout the lift.
+    for (const side of [-1,1]) {
+      const k = side<0 ? 'R':'L';
+      if (bearDown>0 && bearDown<1) B.touch(k,point(bearMug,side*.337,0,0),pulse(bearDown,0,.31,.54,.88));
+      if (nomDown>0 && nomDown<1) N.touch(k,point(alienMug,side*.26,0,0),pulse(nomDown,0,.31,.54,.88));
+      if (pot.visible) N.touch(k,point(pot,side*.213,0,.037),smooth((pickup.held-.15)/.72));
+      if (book.visible) B.touch(k,point(book,side*(.21+.36*W.bookOpen),-.15,.05),W.bookOut);
+      if (W.jamIn>0) {
+        const grip = pulse(gear,0,.32,.63,1);
+        B.touch(k,point(drums?bongos:tambourine,side*.35,.07,.09),grip);
+        N.touch(k,point(strum?uke:maracas[side<0?0:1],strum?side*.18:0,0,.06),grip);
+      }
+    }
+    B.feet(0,life.shift);
+    N.feet(life.toes,0);
+    if (life.rub) B.touch('R',point(bearBody,-.41+.055*life.wipe,2.08+.04*life.wipe,1.03),life.rub,1.1);
+    if (meet.pat) B.touch('R',point(alienBody,.14,1.86-.16*meet.press,.35),meet.pat);
+    if (meet.tug) {
+      B.touch('R',point(bearBody,-.745-.07*meet.pull,.895-.09*meet.pull,1.19),meet.tug);
+      N.touch('L',B.paw('R').add(new THREE.Vector3(-.16,-.065,.112)),meet.tug);
+    }
+    if (meet.offer) {
+      for (const side of [-1,1]) N.touch(side<0?'R':'L',point(croc,.39*side,-.11,.17),meet.offer);
+      B.touch('R',point(croc,.73,.02,.03),meet.accept);
+    }
+    const cradle = Math.max(meet.nudge,support*(1-W.bookOut)*(1-W.bowl));
+    if (cradle) B.touch('R',point(alienBody,.69-.12*meet.tap,1.03,.29),cradle);
   }
 
   // clink!
@@ -3800,10 +3866,10 @@ function pose(t) {
   const glance = (!params.has('rest') || params.has('idleLife')) && !mood && glanceAge < 1.9;
   const sipping = us > 0.5;
   const mmm = params.get('expr') === 'content' || (!mood && afterSip && sinceSip < 4.8);   // eyes stay happily closed just after a sip
-  const upAndAbout = F.stand > 0.05 && nz < 0.5;   // eyes open while he's up on his feet (turning round for Greg)
-  const happyEyes = nz < 0.5 && !upAndAbout && (sipN.content>.4 || W.jamIn > 0.5 || (nFace === 'happy' && !nomTalking) || W.waveN > 0.3 || W.pourBarry > 0.5 || (sipping && W.cheer < 0.5) || mmm || mood === 'giggle' || cuddle || W.nomYawn > 0.3 || W.clink > 0.2);
+  const upAndAbout = pickup.stand > 0.05 && nz < 0.5;   // eyes open while he's up on his feet (turning round for Greg)
+  const happyEyes = nz < 0.5 && !upAndAbout && (meet.pat>.56 || meet.accept>.6 || sipN.content>.4 || W.jamIn > 0.5 || (nFace === 'happy' && !nomTalking) || W.waveN > 0.3 || W.pourBarry > 0.5 || (sipping && W.cheer < 0.5) || mmm || mood === 'giggle' || cuddle || W.nomYawn > 0.3 || W.clink > 0.2);
   const sleepyEyes = sleepN.shut || nz > 0.5 || (mood === 'sleepy' && !upAndAbout) || (blink && !happyEyes);
-  const wide = mood === 'curious' ? 1 + 0.15 * ease : 1;
+  const wide = 1+.12*life.wonder+.08*meet.rouse+(mood==='curious' ? .15*ease : 0);
   alienEyes.forEach(({ white, pupil, s, sleepy, happy }) => {
     white.visible = pupil.visible = !happyEyes && !sleepyEyes;
     happy.visible = happyEyes;
@@ -3814,6 +3880,8 @@ function pose(t) {
     else if (W.watching > 0.5) placePupil(pupil, 0.1, -0.03);                  // watching the TV
     else if (W.bookOut > 0.5) placePupil(pupil, 0.08, -0.03);                      // looking at the pictures in the book
     else if (W.pourNom > 0.3) placePupil(pupil, 0, -0.1);                      // watching its own mug fill up
+    else if (together>.01) placePupil(pupil,.11*together,.072*together);
+    else if (life.wonder) placePupil(pupil,-.068*life.wonder,.085*life.wonder);
     else if (pickup.glance) placePupil(pupil,-.093*pickup.glance,-.089*pickup.glance);
     else if (pair.look || pair.away) placePupil(pupil,.105*(pair.look-pair.away), .068*pair.look-.036*pair.away);
     else if (watchingMouse() && W.sleep < 0.3) lookAtMouse(white, pupil);          // following your mouse pointer
@@ -3827,6 +3895,8 @@ function pose(t) {
   // curious O. Use elapsed time so the expression survives skipped frames.
   let grin = 0, round = 0;
   if (nomTalking) round = smooth(.5 + .5*Math.sin(W.chat.lineT*13));
+  else if (meet.press || meet.accept) grin = Math.max(meet.press,meet.accept);
+  else if (life.wonder || meet.rouse) round = Math.max(life.wonder,meet.rouse);
   else if (W.jamIn > .5) grin = smooth((beat-.15)/.5);
   else if (W.scary > .3 || D.kernelCatch || nFace === 'o') round = 1;
   else if (nz < .3 && !cuddle && W.bookOut <= .5 && !W.waveN) {
@@ -3839,7 +3909,8 @@ function pose(t) {
       grin = smooth(Math.min((glanceAge-.18)/.36, (1.9-glanceAge)/.48));
   }
   if (cast) {
-    EAR.value.x += .083*sleepN.twitch;
+    EAR.value.x += .083*sleepN.twitch + .16*life.flick - .115*meet.press + .092*meet.rouse;
+    EAR.value.y += .24*meet.press + .065*life.flick + .08*meet.tap;
     cast.alien.face(EAR.value, { grin, round, sleep: nz, yawn: W.nomYawn,
       sip: smooth((drink-.3)/.5), wave: W.waveN ? W.waveT : Infinity });
     mouthOpen.visible = mouthSmile.visible = mouthO.visible = false;

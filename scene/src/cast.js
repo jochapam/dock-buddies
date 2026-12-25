@@ -99,6 +99,33 @@ async function character(name, data, bands) {
     j.bone.quaternion.premultiply(parent.clone().invert().multiply(rotation).multiply(parent));
     return { target: j.bone.quaternion.clone(), parent };
   }
+  // Cache each paw centre in its forearm's rest frame. The director can
+  // aim it at a moving head, toy or sleeve after the normal pose is set.
+  const centres = {};
+  for (const [side,s] of sides) {
+    const point = big ? new T.Vector3(s*.493,.99,1.123) : new T.Vector3(s*.29,.449,.46);
+    centres[side] = joints['Forearm'+side].bone.worldToLocal(model.localToWorld(point));
+  }
+  function paw(side) {
+    return joints['Forearm'+side].bone.localToWorld(centres[side].clone());
+  }
+  function touch(side, world, amount, curl=0) {
+    if (!amount) return;
+    if (curl) turn('Forearm'+side,-curl*amount);
+    const arm = joints['Arm'+side].bone;
+    const from = arm.parent.worldToLocal(paw(side)).sub(arm.position);
+    const to = arm.parent.worldToLocal(world.clone()).sub(arm.position);
+    const shift = Math.min(big ? .23 : .115, Math.max(0,to.length()-from.length()));
+    arm.position.addScaledVector(to.clone().normalize(),amount*shift);
+    const swing = new T.Quaternion().setFromUnitVectors(from.normalize(),to.normalize());
+    arm.quaternion.premultiply(new T.Quaternion().slerp(swing,amount));
+  }
+  function feet(wiggle, shift) {
+    for (const [side,s] of sides) {
+      const foot = turn('Foot'+side, -.2*Math.max(0,s*wiggle), .08*s*shift,.075*wiggle);
+      foot.bone.position.y += .025*Math.max(0,s*wiggle);
+    }
+  }
   const upper = aim('Arm', ...(big ? [-.01,-.36,.55] : [0,-.27,.22]), .79,.24,.53);
   const lower = aim('Forearm', ...(big ? [-.39,-.11,.42] : [-.17,-.11,.16]), .19,1,.2);
   const axis = zAxis.clone().applyQuaternion(lower.parent.invert());
@@ -135,8 +162,8 @@ async function character(name, data, bands) {
         delta.z += .136*hug.lift + .045*squeeze;
       }
       arm.bone.position.add(delta.applyQuaternion(arm.inverse));
-      if (k !== side) continue;
       const fore = turn('Forearm'+k, 0);
+      if (k !== side) continue;
       if (lift > 0) {
         arm.bone.quaternion.slerp(upper.target, lift);
         fore.bone.quaternion.slerp(lower.target, lift);
@@ -235,7 +262,7 @@ async function character(name, data, bands) {
     shape('Smile', free*grin);
     shape('Sleep smile', (1-yawn-awake) + free*(1-round-grin));
   }
-  return { model, stand, arms, face, seatedTurn };
+  return { model, stand, arms, face, seatedTurn, paw, touch, feet };
 }
 
 // The guests on their Blender rigs: body, sleeves (and Puedco's legs). The

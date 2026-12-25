@@ -127,6 +127,26 @@ def exercise(page, url, web):
           previous = p;
         } else previous = null;
       }
+      // Compare the contact poses to the same frame at rest, then release.
+      const joint = (body,name) => get(body+'_Body').skeleton.bones.find(b=>b.name===name);
+      const hand = (body,side) => joint(body,'Paw'+side).getWorldPosition(nom.position.clone());
+      const rest = {rest:1,mug:0};
+      frame(rest,1.45);
+      const relaxed = hand('Barry','R'), freePaw = hand('Nom','L');
+      frame({...rest,moment:'pat',mt:1.45},1.45);
+      check(hand('Barry','R').y > relaxed.y+.18,'pat did not reach crown');
+      check(Math.abs(bone('EarMidR').quaternion.z)>.04,'ears did not react');
+      frame({...rest,moment:'tug',mt:1.32},1.32);
+      check(hand('Nom','L').distanceTo(freePaw)>.1,'tug did not reach across');
+      frame(rest,1.45);
+      check(hand('Barry','R').distanceTo(relaxed)<.001,'contact persisted');
+      frame({...rest,croc:1},10.9);
+      const lap = toy.getWorldPosition(nom.position.clone());
+      frame({...rest,croc:1,act:'croc',at:10.9},10.9);
+      check(toy.getWorldPosition(nom.position.clone()).x>lap.x+.15,'Greg offer');
+      frame({...rest,croc:0,pot:.52,act:'refill',at:3.4},3.4);
+      check(nom.morphTargetInfluences[nom.morphTargetDictionary.Standing]===0,'stood for pot');
+      frame({...rest,pot:0,croc:0},0);
       for (const [act,len] of Object.entries({toast:5,croc:19,stretch:10,story:48,refill:17,movie:62,presents:15})) {
         for (let at=0;at<=len;at+=.5) {
           frame({act,at},at);

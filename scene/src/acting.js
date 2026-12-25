@@ -53,3 +53,34 @@ export function duet(kind, age, weight) {
     crooked: fix ? cue(0,.52,1.67,2.3)-.16*cue(2.13,2.36,2.42,2.73) : 0
   };
 }
+
+// Hand contacts are separate from the longer anticipations and reactions.
+export function contact(kind, t, weight) {
+  const cue = (name,...edges) => kind===name ? weight*pulse(t,...edges) : 0;
+  const press = cue('pat',1.16,1.43,1.52,1.89) + cue('pat',1.91,2.19,2.32,2.79);
+  const pull = cue('tug',1,1.3,1.4,1.68) + cue('tug',1.74,2.02,2.18,2.54);
+  return {
+    pat:cue('pat',.35,1.17,2.76,3.73), press,
+    tug:cue('tug',.17,.93,2.6,3.34), pull,
+    notice:cue('tug',1.48,2.43,3.71,4.64)+cue('pat',0,.75,3.13,4.4),
+    offer:cue('offer',.15,1.52,3.58,5.01),
+    accept:cue('offer',1.16,2.11,3.22,4.2),
+    nudge:cue('wake',.04,.86,1.51,2.38),
+    tap:cue('wake',.76,1.07,1.16,1.56),
+    rouse:cue('wake',1.05,1.57,1.67,2.68)
+  };
+}
+
+export function idleGestures(t, available) {
+  const bunny = t%31, bear = t%53;
+  return {
+    flick:available*(pulse(bunny,.7,.86,.92,1.24)-.45*pulse(bunny,1.05,1.27,1.31,1.63)),
+    toes:available*pulse(bunny,3,3.47,5.32,5.98)*Math.sin(12*bunny),
+    wonder:available*pulse(bunny,12.85,13.65,15.45,16.45),
+    inhale:available*pulse(bear,9.3,10.56,10.8,11.87),
+    sigh:available*pulse(bear,10.83,11.8,12.12,13.68),
+    shift:available*pulse(bear,1.72,3.66,4.5,6.66),
+    rub:available*pulse(bear,14.12,15.25,16.92,18.08),
+    wipe:Math.sin((bear-15.25)*9)*pulse(bear,15.18,15.52,16.61,17.06)
+  };
+}
