@@ -103,20 +103,32 @@ async function character(name, data, bands) {
   const lower = aim('Forearm', ...(big ? [-.39,-.11,.42] : [-.17,-.11,.16]), .19,1,.2);
   const axis = zAxis.clone().applyQuaternion(lower.parent.invert());
   const pivot = big ? new T.Vector3(0,-.1128,.2228) : new T.Vector3(0,-.0912,.0912);
-  function arms(angle, stretch, waveTime, instrument, beat, phase, hold) {
-    shape('Grip', .35 * hold);
+  function arms(angle, stretch, waveTime, instrument, beat, phase, hold, {adjust=0, reach=0, hug} = {}) {
+    const squeeze = hug?.squeeze || 0;
+    shape('Grip', (.35+.34*adjust)*hold + .7*squeeze);
     const u = (waveTime - (big ? 1.2 : 0)) * 4.02 / (big ? 3 : 3.2);
-    const lift = gate(u, 0, 1.15, 2.91, 4.02) * (1 - stretch);
+    const lift = gate(u, .22, 1.15, 2.91, 3.74) * (1 - stretch);
     for (const [k,s] of sides) {
-      let pitch = angle;
+      // One paw leads the stretch, the other catches up at full extension.
+      const lead = big ? s : -s;
+      const up = stretch + lead*.74*stretch*(1-stretch);
+      const tidy = k === 'R' ? reach : 0;
+      let pitch = angle - .65*tidy + (k === side ? .14*gate(u,0,.19,.23,.48) : 0);
       if (instrument) pitch = big ? (beat % 2 === (s > 0 ? 1 : 0) ? -.3 * phase : 0)
                                  : (s > 0 ? -.225 + .175 * Math.cos(phase * 2 * Math.PI) : 0);
-      const arm = turn('Arm'+k, T.MathUtils.lerp(pitch, big ? -1.22 : -1.7, stretch),
-                       s*1.25*stretch, s*(big ? .18 : -.24)*stretch);
+      const arm = turn('Arm'+k, T.MathUtils.lerp(pitch, big ? -1.22 : -1.7, up),
+                       s*1.25*up - .58*tidy, s*(big ? .18 : -.24)*up);
       // The shortened arm rotates about a lower socket. Match the old mug arc.
       delta.copy(pivot).applyQuaternion(q).sub(pivot);
       delta.x -= s * (big ? .085 : .035) * hold;
-      delta.multiplyScalar((1-stretch)*(k === side ? 1-lift : 1));
+      delta.multiplyScalar((1-up)*(1-tidy)*(k === side ? 1-lift : 1));
+      delta.x += s*.019*adjust + .19*tidy;
+      delta.z += .24*tidy;
+      if (hug) {
+        delta.x += -.052*s*squeeze + .047*hug.nuzzle - .073*hug.shift;
+        delta.y += .12*hug.lift + .044*hug.shift;
+        delta.z += .136*hug.lift + .045*squeeze;
+      }
       arm.bone.position.add(delta.applyQuaternion(arm.inverse));
       if (k !== side) continue;
       const fore = turn('Forearm'+k, 0);

@@ -61,6 +61,17 @@ def exercise(page, url, web):
         check(v.y > .79 && v.y < .87 && v.z > .35, 'teeth below closed smile');
       }
       __params.set('preview','');
+      frame({costume:'ghost',boo:2,ct:.8,rest:1},2);
+      for (const who of ['Barry','Nom']) {
+        const sheet = get(who+'_sheet');
+        check(sheet.visible && sheet.geometry.index.count > 10000, 'continuous sheet '+who);
+      }
+      check(__W.chat?.fx === 'boo','ghost float');
+      __D.chat = null;
+      frame({costume:'witch',moment:'fix',mt:2,rest:1},2);
+      check(!get('Barry_sheet').visible && !get('Nom_sheet').visible,'sheets removed');
+      frame({moment:'copy',mt:4.5,rest:1},4.5);
+      check(weight('Smile') > .95,'caught copying');
       frame({expr:'curious'},2);
       check(weight('Curious') > .95, 'curious O');
       frame({wave:.73});
