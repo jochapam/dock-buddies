@@ -4290,10 +4290,10 @@ function inspectPose(t) {
   if (oompha.parent !== scene) { scene.add(oompha); oompha.rotation.set(0, 0, 0); }
   oompha.visible = true; oompha.scale.setScalar(0.62);
   // walks in from the right (a brisk, purposeful little stride), stops, surveys the room, turns and walks out again
-  const WALK = 4, inK = Math.min(1, it / WALK), outK = Math.max(0, (it - (INSPECT_LEN - WALK)) / WALK);
+  const WALK = 3, inK = Math.min(1, it / WALK), outK = Math.max(0, (it - (INSPECT_LEN - WALK)) / WALK);
   const walking = (inK < 1 || outK > 0) ? 1 : 0, gait = walking * smooth01(Math.min(it / 0.3, (INSPECT_LEN - it) / 0.3, 1));
   const stride = Math.sin(it * 7);   // (about two steps a second)
-  oompha.position.set(1.4 + 2.4 * (1 - inK) + 2.4 * outK, 0.025 * gait * Math.abs(Math.sin(it * 7)), 1.35);
+  oompha.position.set(1.4 + 1.4 * (1 - inK) + 1.6 * outK, 0.025 * gait * Math.abs(Math.sin(it * 7)), 1.35);
   const face = inK < 1 ? -1.1 * (1 - smooth01((it - (WALK - 0.6)) / 0.6)) : 0, turnAway = outK > 0 || it > INSPECT_LEN - WALK - 0.6 ? 1.1 * smooth01((it - (INSPECT_LEN - WALK - 0.6)) / 0.6) : 0;
   oompha.rotation.y = -0.35 + face + turnAway + 0.25 * Math.sin(it * 0.5) * (1 - walking);   // (towards where he's going; a slow look round while he stands)
   oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6) + 0.05 * gait, 0, 0.04 * gait * stride);
@@ -4302,7 +4302,7 @@ function inspectPose(t) {
     cast.oom.turn('ShinL', 0.3 * gait * Math.max(0, -stride)); cast.oom.turn('ShinR', 0.3 * gait * Math.max(0, stride));
     cast.oom.turn('ArmL', -0.35 * gait * stride, 0, 0.25); cast.oom.turn('ArmR', 0.35 * gait * stride, 0, -0.25);
   }
-  if (it > 3.4 && !D.inspectSaid) { D.inspectSaid = true; D.chat = { conv: OOMPHA_INSPECTION[Math.floor(Math.random() * OOMPHA_INSPECTION.length)], start: t }; }
+  if (it > WALK + 0.6 && !D.inspectSaid) { D.inspectSaid = true; D.chat = { conv: OOMPHA_INSPECTION[Math.floor(Math.random() * OOMPHA_INSPECTION.length)], start: t }; }
   if (it > INSPECT_LEN - 9 && !D.inspectBye) { D.inspectBye = true; D.chat = { conv: OOMPHA_LEAVING[Math.floor(Math.random() * OOMPHA_LEAVING.length)], start: t }; }
 }
 // Thursday 10 December: the office replaces the usual scene
