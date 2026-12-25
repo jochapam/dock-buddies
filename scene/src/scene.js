@@ -1798,7 +1798,7 @@ const dayProps = {};
     g.visible = false; return g;
   });
   // Valentine's Day: a folded card between them (a heart on the front) and hearts drifting up behind
-  const card = new THREE.Group(); card.position.set(-0.75, 0, 1.75); card.rotation.y = 0.3; card.scale.setScalar(1.6); scene.add(card);
+  const card = new THREE.Group(); card.position.set(-0.8, 0, 1.75); card.rotation.y = 0.3; card.scale.setScalar(1.3); scene.add(card);
   const cardTex = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d');
     x.fillStyle = '#fff4f6'; x.fillRect(0, 0, 96, 128); x.strokeStyle = '#ff8fab'; x.lineWidth = 6; x.strokeRect(6, 6, 84, 116);
     x.drawImage(heartTex.image, 12, 26, 72, 72); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; })();
