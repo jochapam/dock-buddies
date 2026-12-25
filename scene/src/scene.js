@@ -3021,7 +3021,7 @@ const isCold = () => params.has('cold') || (WEATHER.known && WEATHER.temp <= 12)
 /** today's date, or a pretend one for testing (?date=12-25) */
 function today() {
   const n = new Date();
-  if (params.has('date')) { const [m, d] = params.get('date').split('-').map(Number); n.setMonth(m - 1, d); }
+  if (params.has('date')) { const p = params.get('date').split('-').map(Number); if (p.length === 3) n.setFullYear(p[0], p[1] - 1, p[2]); else n.setMonth(p[0] - 1, p[1]); }   // (m-d, or y-m-d)
   if (params.has('hour')) n.setHours(+params.get('hour'), 0);
   return n;
 }
