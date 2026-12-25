@@ -3751,7 +3751,7 @@ function pose(t) {
                           PIG_SPOT[2] + (MOVIE_SPOT[2] - PIG_SPOT[2]) * mv);   // (little bobs as he walks)
       // up on his feet to walk in and out, and for a stretch; legs stepping in turn while he walks
       // clumsy: on the way in a foot catches, he pitches forward and wobbles, hoisting his bubble tea up high to save it, and rights himself
-      const trip = D.visitStart != null || params.has('pigtrip') ? pulse(vt, 1.0, 1.25, 1.6, 2.25) : 0;
+      const trip = D.visitStart != null || params.has('pigtrip') ? pulse(vt, 1.7, 1.95, 2.3, 2.95) : 0;
       const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, visitLen() - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
       const step = 0.45 * Math.max(moving, mvMove) * (1 - trip);   // (legs stepping in turn while he walks)
       if (cast) puedco.position.y += cast.pig.stand(pigStand, step * Math.sin(t * 7 + Math.PI) - 0.55 * trip, step * Math.sin(t * 7) + 0.35 * trip) * puedco.scale.y;
@@ -3788,7 +3788,7 @@ function pose(t) {
       const checkT = params.has('inspect') ? +params.get('inspect') : (vt-26)%73;
       const inspect = hold>.99 && busy<.01 && !moving && !sip && pearlAge<-5 ? pulse(checkT,0,.95,4,4.95) : 0;
       const shake = inspect*pulse(checkT,1.32,1.81,2.84,3.29)*Math.sin(checkT*17);
-      const holding = hold > 0.5, lift = -0.2 * sip - 0.8 * trip - .042*pull - .12*inspect + .048*shake;   // (just enough to put the straw to his snout)
+      const holding = hold > 0.5, lift = -0.2 * sip - 1.1 * trip - .042*pull - .12*inspect + .048*shake;   // (just enough to put the straw to his snout)
       pigHoldArms.forEach(a => { a.visible = holding; a.rotation.set(lift, .082*shake, 0); });
       pigTeaPivot.rotation.set(lift, .082*shake, 0);
       if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, -.19*pull+.12*inspect+.12*shake); }   // (kept upright)
