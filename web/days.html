@@ -73,34 +73,39 @@
   const PLAIN = '2027-03-10';
   const ANIMS = [
     { name: 'New Year countdown', date: '2027-12-31', hour: 23, note: 'Countdown, the jump at midnight, then Nom and Greg snuggle up for the fireworks.', go: (P, D, t) => P.set('nye', String(-14 - t)) },
-    { name: 'Puedco trips in', note: 'He catches a foot on his way in and saves his bubble tea.', go: () => visit() },
+    { name: 'Puedco trips in', puedco: true, note: 'He catches a foot on his way in and saves his bubble tea.', go: () => visit() },
     { name: 'Nom talks', note: 'Nom mouths his lines; Barry stays deadpan.', go: () => doActivity('chat') },
   ];
   const DAYS = [
     { day: 'lunar', name: 'Lunar New Year', note: 'Lanterns and a lion dance.', go: () => doActivity('dance') },
     { day: 'pancake', name: 'Pancake Day', note: 'Barry flips three pancakes (the last one twice).', go: () => doActivity('pancakes') },
-    { day: 'pizza', name: 'Pizza Day', note: 'Puedco turns up, hoping.', go: () => visit() },
+    { day: 'pizza', puedco: true, name: 'Pizza Day', note: 'Puedco turns up, hoping.', go: () => visit() },
     { day: 'pancakepizza', name: 'Pancakes + pizza', note: '9 Feb 2027 is both. Confusion.', go: () => doActivity('pancakes') },
     { day: 'valentine', name: "Valentine's", note: 'A card and drifting hearts.' },
-    { day: 'pig', name: 'Pig Day', note: "Puedco's day: pizza is ordered.", go: () => visit() },
+    { day: 'pig', puedco: true, name: 'Pig Day', note: "Puedco's day: pizza is ordered.", go: () => visit() },
     { day: 'easter', name: 'Easter', note: 'Eggs everywhere; bunny ears for Nom, who is not a bunny.' },
     { day: 'fools', name: 'April Fools', note: "Nom's pranks. Barry falls for every one." },
     { day: 'croc', name: 'Crocodile Day', note: "Greg's party hat and cake; he gets cuddles most of the day." },
     { day: 'ufo', name: 'UFO Day', note: 'A saucer drifts by (every 5 minutes on the day). Is it family?', go: (P, D, t) => P.set('ufo', String(-1 - t)) },
     { day: 'chocolate', name: 'Chocolate Day', note: 'Cocoa all day.' },
-    { day: 'elephant', name: 'Elephant Day', note: "Oompha's surprise inspection.", go: (P, D) => { P.set('inspect', '0'); } },
+    { day: 'elephant', name: 'Elephant Day', note: "Oompha's surprise inspection.", go: (P, D) => { setTimeout(() => P.set('inspect', '0'), D.visiting ? 3500 : 0); } },   // (after Puedco's gone: never the two together)
     { day: 'teddy', name: 'Teddy Bear Day', note: 'A rosette for Barry, who is honoured.' },
     { day: 'pirate', name: 'Pirate Day', note: 'Arrr.' },
     { day: 'coffee', name: 'Coffee Day', note: 'Latte art and a very bouncy Nom.' },
     { day: 'friday13', name: 'Friday the 13th', note: 'A black cat strolls past (every 7 minutes on the day).', go: (P, D, t) => P.set('cat', String(-1 - t)) },
   ];
-  const visit = () => { if (!__D.visiting) doActivity('visit'); else __D.visitStart = __D.lastT - 0.2; };   // (already here: walk in again)
+  // Puedco and Oompha are never in the room together: whoever's there leaves first (Puedco's visit waits for Oompha to go)
+  const visit = () => { if (__D.visiting) sendPuedcoHome(); setTimeout(() => doActivity('visit'), __D.visiting ? 3200 : 0); };
+  const sendPuedcoHome = () => { const D = __D; if (D.visiting && D.visitStart != null) { D.saidBye = true; D.visitStart = D.lastT - ((D.visitLen || 1200) - 2.8); } };
+  const sendOomphaOut = () => { const D = __D; __params.delete('inspect'); if (D.inspecting) { D.inspectBye = true; D.inspectAt = Math.min(D.inspectAt, D.lastT - (46 - 4)); } };
   let current = null;
   function show(item, btn) {
     const P = window.__params, D = window.__D;
     if (!P || !D) return;
-    for (const k of ['day', 'nye', 'ufo', 'cat', 'inspect', 'hour']) P.delete(k);
-    Object.assign(D, { chat: null, act: null, pendingAct: null, inspectAt: null, inspectSaid: false, inspectBye: false, nyeCounted: false, pancakes: 0, sleep: 0 });
+    for (const k of ['day', 'nye', 'ufo', 'cat', 'hour']) P.delete(k);
+    if (!item.puedco) sendPuedcoHome();
+    if (item.day !== 'elephant') sendOomphaOut(); else if (!D.inspecting) Object.assign(D, { inspectAt: null, inspectSaid: false, inspectBye: false });
+    Object.assign(D, { chat: null, act: null, pendingAct: null, nyeCounted: false, pancakes: 0, sleep: 0 });
     P.set('date', item.date || PLAIN); P.set('hour', String(item.hour ?? 11));
     if (item.day) P.set('day', item.day);
     window.nudge();

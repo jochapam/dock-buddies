@@ -2671,8 +2671,8 @@ const BUBBLES = DOODLES.map((_, i) => bubbleTexture(i));
 
 // Speech bubbles for their little chats: one spot above Nom, the tail pointing at whoever is talking
 const chatTex = new Map();
-function chatTexture(who, text) {
-  const key = who + text;
+function chatTexture(who, text, right = who === 'B') {
+  const key = who + (right ? '>' : '<') + text;
   if (chatTex.has(key)) return chatTex.get(key);
   const c = document.createElement('canvas'); c.width = 640; c.height = 300;
   const g = c.getContext('2d');
@@ -2684,14 +2684,15 @@ function chatTexture(who, text) {
   const x0 = (640 - w) / 2, y0 = 10;
   g.fillStyle = '#ffffff'; g.strokeStyle = who === 'B' ? '#c79a6e' : who === 'P' ? '#d9a3ab' : who === 'O' ? '#4f6fb0' : '#f08cb8'; g.lineWidth = 6;
   g.beginPath(); g.roundRect(x0, y0, w, h, 40); g.fill(); g.stroke();
-  // tail: down-left towards Nom, down-right towards Barry
-  const tx = who === 'B' ? x0 + w - 70 : x0 + 90, dir = who === 'B' ? 1 : -1;
+  // tail: down-left towards Nom, down-right towards Barry (and Puedco, and Oompha in the living room: the bubble sits up to their left)
+  const tx = right ? x0 + w - 70 : x0 + 90, dir = right ? 1 : -1;
   g.beginPath(); g.moveTo(tx - 24, y0 + h - 3); g.lineTo(tx + dir * 48, y0 + h + 52); g.lineTo(tx + 24, y0 + h - 3); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(tx - 24, y0 + h); g.lineTo(tx + dir * 48, y0 + h + 52); g.lineTo(tx + 24, y0 + h); g.stroke();
   g.fillStyle = '#ffffff'; g.fillRect(tx - 21, y0 + h - 8, 42, 10);
   g.fillStyle = who === 'B' ? '#5a3b22' : who === 'P' ? '#3a2a2c' : who === 'O' ? '#2d3f66' : '#7a2453'; g.textAlign = 'center'; g.textBaseline = 'middle';
   lines.forEach((l, i) => g.fillText(l, 320, y0 + 36 + 28 + i * 56 - (lines.length === 1 ? 6 : 0)));
   const tx2 = new THREE.CanvasTexture(c); tx2.colorSpace = THREE.SRGBColorSpace; tx2.anisotropy = 4;
+  tx2.userData.tip = [(tx + dir * 48 - 320) / 640, (150 - (y0 + h + 52)) / 300];   // (where the tail's point is, as a fraction of the bubble from its middle)
   chatTex.set(key, tx2); return tx2;
 }
 const chatBubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
@@ -3235,11 +3236,11 @@ function direct(t) {
   }
   if (params.has('chat')) D.chat = { conv: CHATS[+params.get('chat')], start: t - +(params.get('ct') || 0) };
   // Puedco drops in now and then (or when asked): hops in from the right, says hello, stays a while, says goodbye, hops off
-  if (!params.has('preview') && !params.has('rest') && D.sleep < 0.05 && D.visitStart == null && !act && visitDueNow(today())) {
+  if (!params.has('preview') && !params.has('rest') && D.sleep < 0.05 && D.visitStart == null && !act && !D.inspecting && visitDueNow(today())) {
     const n = today(), back = isXmasDay(n) && visitedToday(n);   // (Christmas, after a restart: he's already here, no second hello)
     D.pendingVisit = true; D.visitBack = back; markVisited(n);
   }
-  if (D.pendingVisit) {
+  if (D.pendingVisit && !D.inspecting) {   // (Puedco waits until Oompha's inspection is over: never the two of them together)
     const n = today(), xmas = isXmasDay(n) && !params.has('visit');
     D.visitLen = xmas ? Math.max(VISIT_LEN, (XMAS_LEAVE - n.getHours() * 60 - n.getMinutes()) * 60 - n.getSeconds()) : VISIT_LEN;
     D.visitStart = D.visitBack ? t - PIG_IN - 0.7 : t; D.saidHello = !!D.visitBack; D.saidBye = false; D.pendingVisit = D.visitBack = false;
@@ -3612,11 +3613,16 @@ function pose(t) {
   if (!native && W.chat && W.chat.text) {
     const c = W.chat, a = smooth(Math.min(c.lineT / 0.18, (c.len - c.lineT) / 0.3));
     chatBubble.visible = a > 0.01;
-    chatBubble.material.map = chatTexture(c.who, c.text); chatBubble.material.opacity = a;
+    const insp = c.who === 'O' && D.inspectAt != null;   // (Oompha's inspection: beside him, in the living room)
+    const guest = c.who === 'P' || insp;   // (bubble up and to the left of the guest's head, the tail pointing down to him, wherever he's standing)
+    chatBubble.material.map = chatTexture(c.who, c.text, c.who === 'B' || guest); chatBubble.material.opacity = a;
     const sz = 1.0 * (0.85 + 0.15 * smooth(c.lineT / 0.25));
     chatBubble.scale.set(1.7 * sz, 1.7 * sz * 300 / 640, 1);
-    const insp = c.who === 'O' && D.inspectAt != null;   // (Oompha's inspection: beside him, in the living room)
-    chatBubble.position.set(c.who === 'P' ? 1.05 : insp ? 1.25 : c.who === 'O' ? 0.55 + camera.position.x - CAM_POS.x : -1.35, c.who === 'P' ? 1.75 : insp ? 1.85 : c.who === 'O' ? 2.55 : 2.42, 1.6);
+    if (guest) {
+      const head = c.who === 'P' ? puedcoBody.localToWorld(_eyePos.set(0, 1.95, 0.2)) : oomphaBody.localToWorld(_eyePos.set(0, 1.9, 0.3));
+      const [tipX, tipY] = chatBubble.material.map.userData.tip;
+      chatBubble.position.set(head.x - tipX * chatBubble.scale.x, head.y + 0.08 - tipY * chatBubble.scale.y, 1.6);
+    } else chatBubble.position.set(c.who === 'O' ? 0.55 + camera.position.x - CAM_POS.x : -1.35, c.who === 'O' ? 2.55 : 2.42, 1.6);
   } else chatBubble.visible = false;
   // a speech bubble with the picture he's describing
   const bub = W.reading ? smooth(Math.min((W.pageT - 0.9) / 0.4, (4.3 - W.pageT) / 0.4)) : 0;
@@ -3979,7 +3985,7 @@ function pose(t) {
       const trip = D.visitStart != null || params.has('pigtrip') ? pulse(vt, 1.7, 1.95, 2.3, 2.95) : 0;
       const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, visitLen() - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
       const step = 0.45 * Math.max(moving, mvMove) * (1 - trip);   // (legs stepping in turn while he walks)
-      if (cast) puedco.position.y += cast.pig.stand(pigStand, step * Math.sin(t * 7 + Math.PI) - 0.55 * trip, step * Math.sin(t * 7) + 0.35 * trip) * puedco.scale.y;
+      if (cast) puedco.position.y += cast.pig.stand(pigStand, step * Math.sin(t * 7 + Math.PI) - 0.35 * trip, step * Math.sin(t * 7) + 0.2 * trip) * puedco.scale.y;
       else {
         puedco.position.y += pigLegs.set(pigStand);
         pigLegs.bones.forEach((b, i) => (b.rotation.x += step * Math.sin(t * 7 + i * Math.PI)));
@@ -4013,7 +4019,7 @@ function pose(t) {
       const checkT = params.has('inspect') ? +params.get('inspect') : (vt-26)%73;
       const inspect = hold>.99 && busy<.01 && !moving && !sip && pearlAge<-5 ? pulse(checkT,0,.95,4,4.95) : 0;
       const shake = inspect*pulse(checkT,1.32,1.81,2.84,3.29)*Math.sin(checkT*17);
-      const holding = hold > 0.5, lift = -0.2 * sip - 1.1 * trip - .042*pull - .12*inspect + .048*shake;   // (just enough to put the straw to his snout)
+      const holding = hold > 0.5, lift = -0.2 * sip - 0.35 * trip - .042*pull - .12*inspect + .048*shake;   // (just enough to put the straw to his snout)
       pigHoldArms.forEach(a => { a.visible = holding; a.rotation.set(lift, .082*shake, 0); });
       pigTeaPivot.rotation.set(lift, .082*shake, 0);
       if (holding) { pigTeaPivot.add(pigTea); pigTea.position.set(...PIG_TEA_HOLD); pigTea.rotation.set(-lift, 0, -.19*pull+.12*inspect+.12*shake); }   // (kept upright)
@@ -4031,7 +4037,7 @@ function pose(t) {
         ? smooth01(Math.min(hs / 0.5, (PIG_HUM_LEN - hs) / 0.6)) : 0;
       // (soft idle life: a gentle rock, a little head tilt now and then, and blinks)
       const tilt = 0.06 * smooth01(Math.sin(t * 0.37) * 2 - 1) * (1 - hum), rock = 0.025 * Math.sin(t * 1.3) * (1 - hum) + 0.07 * hum * Math.sin(t * 3.4);   // (swaying to his tune)
-      puedcoBody.rotation.set(0.3 * trip + 0.08 * trip * Math.sin(vt * 16) + 0.1 * W.sleep - 0.12 * stretch + 0.04 * beat + 0.03 * Math.sin(t * 0.9), 0, 0.03 * Math.sin(t * 5) * W.jamIn + rock + tilt);
+      puedcoBody.rotation.set(0.14 * trip + 0.04 * trip * Math.sin(vt * 12) + 0.1 * W.sleep - 0.12 * stretch + 0.04 * beat + 0.03 * Math.sin(t * 0.9), 0, 0.03 * Math.sin(t * 5) * W.jamIn + rock + tilt);
       puedcoBody.rotation.x += .126*inspect + .09*pull-.08*relief;
       puedcoBody.rotation.z += -.105*inspect + .085*pull*Math.sin(pearlAge*4.7);
       const bl = pull>.48 || relief>.3 ? .12 : (t % 4.3) < 0.14 || ((t + 1.1) % 11.7) < 0.12 ? 0.12 : 1;
@@ -4279,14 +4285,23 @@ function inspectPose(t) {
     if (!done) { D.inspectAt = t; try { localStorage.setItem(INSPECT_KEY, key); } catch {} }
   }
   const it = D.inspectAt == null ? Infinity : t - D.inspectAt;
-  if (it > INSPECT_LEN) { if (oompha.parent === scene && oompha.visible) oompha.visible = false; return; }
+  D.inspecting = it <= INSPECT_LEN;
+  if (it > INSPECT_LEN) { if (oompha.parent === scene && oompha.visible) { oompha.visible = false; if (cast) for (const b of ['ThighL', 'ThighR', 'ShinL', 'ShinR']) cast.oom.turn(b, 0); } return; }
   if (oompha.parent !== scene) { scene.add(oompha); oompha.rotation.set(0, 0, 0); }
   oompha.visible = true; oompha.scale.setScalar(0.62);
-  // hops in from the right (little stiff hops: he doesn't hurry), surveys, hops out again
-  const inK = smooth01(it / 3.2), outK = smooth01((it - (INSPECT_LEN - 3.4)) / 3.2);
-  oompha.position.set(1.4 + 2.2 * (1 - inK) + 2.2 * outK, 0.08 * Math.abs(Math.sin(it * 6)) * (inK < 1 || outK > 0 ? 1 : 0), 1.35);
-  oompha.rotation.y = -0.35 + 0.25 * Math.sin(it * 0.5) * inK * (1 - outK) + (outK > 0 ? 0.9 * smooth01(outK * 3) : 0);   // (turning to go)
-  oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6), 0, 0);
+  // walks in from the right (a brisk, purposeful little stride), stops, surveys the room, turns and walks out again
+  const WALK = 4, inK = Math.min(1, it / WALK), outK = Math.max(0, (it - (INSPECT_LEN - WALK)) / WALK);
+  const walking = (inK < 1 || outK > 0) ? 1 : 0, gait = walking * smooth01(Math.min(it / 0.3, (INSPECT_LEN - it) / 0.3, 1));
+  const stride = Math.sin(it * 7);   // (about two steps a second)
+  oompha.position.set(1.4 + 2.4 * (1 - inK) + 2.4 * outK, 0.025 * gait * Math.abs(Math.sin(it * 7)), 1.35);
+  const face = inK < 1 ? -1.1 * (1 - smooth01((it - (WALK - 0.6)) / 0.6)) : 0, turnAway = outK > 0 || it > INSPECT_LEN - WALK - 0.6 ? 1.1 * smooth01((it - (INSPECT_LEN - WALK - 0.6)) / 0.6) : 0;
+  oompha.rotation.y = -0.35 + face + turnAway + 0.25 * Math.sin(it * 0.5) * (1 - walking);   // (towards where he's going; a slow look round while he stands)
+  oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6) + 0.05 * gait, 0, 0.04 * gait * stride);
+  if (cast) {   // legs stepping in turn, arms swinging the other way
+    cast.oom.turn('ThighL', 0.45 * gait * stride); cast.oom.turn('ThighR', -0.45 * gait * stride);
+    cast.oom.turn('ShinL', 0.3 * gait * Math.max(0, -stride)); cast.oom.turn('ShinR', 0.3 * gait * Math.max(0, stride));
+    cast.oom.turn('ArmL', -0.35 * gait * stride, 0, 0.25); cast.oom.turn('ArmR', 0.35 * gait * stride, 0, -0.25);
+  }
   if (it > 3.4 && !D.inspectSaid) { D.inspectSaid = true; D.chat = { conv: OOMPHA_INSPECTION[Math.floor(Math.random() * OOMPHA_INSPECTION.length)], start: t }; }
   if (it > INSPECT_LEN - 9 && !D.inspectBye) { D.inspectBye = true; D.chat = { conv: OOMPHA_LEAVING[Math.floor(Math.random() * OOMPHA_LEAVING.length)], start: t }; }
 }
