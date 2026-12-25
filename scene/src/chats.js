@@ -208,6 +208,142 @@ export const SURPRISES = [
 ];
 
 // Ghost day: every few minutes one of them does a spooky ghost noise (fx 'boo' sways them about while they do)
+// Special days (days.js): picked first on their day, before the everyday chats. Same line format as CHATS.
+export const DAY_CHATS = {
+  lunar: [
+    { lines: [['N', 'Happy Lunar New Year!', 'happy', 'happy'], ['B', 'Barry has hung lanterns.', 'happy', 'happy'],
+              ['N', 'They\'re so red!', 'wonder', 'wonder'], ['B', 'Red is lucky. Barry needs luck.', 'normal', 'giggle']] },
+    { lines: [['N', 'Can we do a lion dance?', 'normal', 'curious'], ['B', 'Barry will be the back half.', 'normal', 'giggle'],
+              ['N', 'You\'re always the back half!', 'happy', 'giggle'], ['B', 'Back half is comfortable.', 'happy', 'happy']] },
+    { lines: [['B', 'Barry was in Hong Kong for New Year, 1967.', 'normal', 'curious'], ['N', 'What happened?', 'normal', 'curious'],
+              ['B', 'Fireworks. Dumplings. Barry lost a shoe.', 'normal', 'giggle'], ['N', 'You don\'t wear shoes!', 'happy', 'giggle'],
+              ['B', 'Not since 1967.', 'normal', 'giggle']] },
+  ],
+  pancake: [
+    { lines: [['B', 'It is Pancake Day.', 'happy', 'normal'], ['N', 'Your favourite day!', 'happy', 'happy'],
+              ['B', 'Barry has been training all year.', 'normal', 'giggle']], then: 'pancakes' },
+    { lines: [['N', 'How many pancakes is too many?', 'normal', 'curious'], ['B', 'Barry has not found out yet.', 'normal', 'giggle']], then: 'pancakes' },
+    { lines: [['B', 'Barry once flipped pancakes for a king.', 'normal', 'curious'], ['N', 'Which king?', 'normal', 'curious'],
+              ['B', 'He did not say. He liked pancakes.', 'normal', 'giggle']], then: 'pancakes' },
+  ],
+  pizza: [
+    { lines: [['N', 'It\'s Pizza Day!', 'happy', 'happy'], ['B', 'Barry senses a pig is coming.', 'normal', 'curious']] },
+    { lines: [['B', 'Barry ate pizza in Naples, 1944.', 'normal', 'curious'], ['N', 'Was it good?', 'normal', 'curious'],
+              ['B', 'Barry still thinks about it.', 'wonder', 'wonder']] },
+  ],
+  pancakepizza: [
+    { lines: [['N', 'Wait. Pancake Day AND Pizza Day?', 'normal', 'wonder'], ['B', 'Barry has concerns.', 'normal', 'curious'],
+              ['N', 'Pizza pancakes?', 'normal', 'curious'], ['B', 'Barry has more concerns.', 'normal', 'giggle']], then: 'pancakes' },
+    { lines: [['B', 'Barry will flip pancakes.', 'happy', 'normal'], ['N', 'And pizza?', 'normal', 'curious'],
+              ['B', 'Barry will not flip pizza.', 'normal', 'giggle'], ['N', 'Coward!', 'happy', 'giggle']], then: 'pancakes' },
+  ],
+  valentine: [
+    { lines: [['B', 'Barry made Nom a card.', 'normal', 'curious'], ['N', 'Awww! What does it say?', 'wonder', 'wonder'],
+              ['B', '"Barry likes Nom adequately."', 'normal', 'normal'], ['N', '…adequately?', 'normal', 'o'],
+              ['B', 'More than adequately.', 'happy', 'happy'], ['N', 'Hehe. I love you too, Barry.', 'happy', 'happy']] },
+    { lines: [['N', 'Happy Valentine\'s Day!', 'happy', 'happy'], ['B', 'Barry has hearts everywhere.', 'normal', 'giggle'],
+              ['N', 'That was me!', 'happy', 'giggle'], ['B', 'Barry suspected.', 'happy', 'happy']] },
+    { lines: [['B', 'Barry\'s heart goes thump.', 'normal', 'curious'], ['N', 'Because of me?', 'happy', 'wonder'],
+              ['B', 'Because of coffee. Also Nom.', 'happy', 'giggle']] },
+  ],
+  pig: [
+    { lines: [['N', 'It\'s National Pig Day!', 'happy', 'happy'], ['B', 'Barry has ordered pizza for the guest.', 'happy', 'happy']] },
+    { lines: [['B', 'Barry wonders if Puedco knows it is his day.', 'normal', 'curious'], ['N', 'He knows. He always knows.', 'happy', 'giggle']] },
+  ],
+  easter: [
+    { lines: [['B', 'Barry got Nom bunny ears.', 'happy', 'normal'], ['N', 'I am NOT a bunny.', 'normal', 'groan'],
+              ['B', 'They match.', 'normal', 'groan'], ['N', 'I already HAVE ears!', 'normal', 'groan']] },
+    { lines: [['N', 'There are eggs everywhere!', 'normal', 'wonder'], ['B', 'Barry hid them.', 'happy', 'wonder'],
+              ['N', 'One\'s on your head.', 'normal', 'giggle'], ['B', 'Barry is bad at hiding.', 'normal', 'giggle']] },
+    { lines: [['N', 'Do bunnies really bring eggs?', 'normal', 'curious'], ['B', 'Barry has never asked one.', 'normal', 'curious'],
+              ['N', 'Don\'t look at me!', 'normal', 'groan']] },
+  ],
+  fools: [
+    { lines: [['N', 'Barry! Your coffee is decaf!', 'normal', 'wonder'], ['B', 'No.', 'wonder', 'wonder'],
+              ['N', 'April Fools!', 'happy', 'giggle'], ['B', 'Barry\'s heart has stopped.', 'normal', 'giggle']] },
+    { lines: [['N', 'Barry, there\'s a spider on you!', 'normal', 'wonder'], ['B', 'Where?', 'wonder', 'wonder'],
+              ['N', 'April Fools!', 'happy', 'giggle'], ['B', 'Barry fell for it.', 'normal', 'giggle']] },
+    { lines: [['N', 'Barry! Bernard is at the door!', 'normal', 'wonder'], ['B', '…', 'wonder', 'wonder'],
+              ['N', 'April Fools!', 'happy', 'giggle'], ['B', 'Barry does not joke about Bernard.', 'normal', 'o']] },
+    { lines: [['N', 'They cancelled naps.', 'normal', 'normal'], ['B', 'Barry will write a letter.', 'normal', 'normal'],
+              ['N', 'April Fools!', 'happy', 'giggle'], ['B', 'Barry was halfway through letter.', 'normal', 'giggle']] },
+  ],
+  croc: [
+    { lines: [['N', 'It\'s World Crocodile Day!', 'happy', 'happy'], ['B', 'Happy Crocodile Day, Greg.', 'happy', 'happy'],
+              ['N', 'He says thank you.', 'happy', 'giggle'], ['B', 'Barry heard nothing.', 'normal', 'giggle']] },
+    { lines: [['N', 'I made Greg a cake!', 'happy', 'happy'], ['B', 'Greg looks pleased.', 'normal', 'happy'],
+              ['N', 'He always looks pleased.', 'happy', 'giggle'], ['B', 'Greg has good teeth for cake.', 'normal', 'giggle']] },
+    { lines: [['B', 'Barry met real crocodile once.', 'normal', 'curious'], ['N', 'Was it nice like Greg?', 'normal', 'curious'],
+              ['B', 'No.', 'normal', 'o']] },
+  ],
+  ufo: [
+    { lines: [['N', 'Barry! Is that a UFO?', 'normal', 'wonder'], ['B', 'Barry sees it.', 'wonder', 'wonder'],
+              ['N', 'Do you think it\'s… family?', 'normal', 'wonder'], ['B', 'Barry is your family.', 'happy', 'happy']] },
+    { lines: [['B', 'Is today Nom\'s day?', 'normal', 'curious'], ['N', 'I don\'t know! Maybe?', 'normal', 'curious'],
+              ['B', 'Barry will celebrate just in case.', 'happy', 'giggle']] },
+    { lines: [['N', 'I waved at the UFO.', 'happy', 'happy'], ['B', 'Did it wave back?', 'normal', 'curious'],
+              ['N', 'It went all wobbly.', 'normal', 'wonder'], ['B', 'Barry thinks that is a yes.', 'happy', 'happy']] },
+  ],
+  chocolate: [
+    { lines: [['N', 'It\'s Chocolate Day!', 'happy', 'happy'], ['B', 'Barry has switched to cocoa.', 'happy', 'happy']] },
+    { lines: [['B', 'Barry\'s favourite chocolate is all of it.', 'normal', 'giggle'], ['N', 'Same!', 'happy', 'giggle']] },
+    { lines: [['N', 'More marshmallows?', 'normal', 'curious'], ['B', 'Barry never says no to marshmallow.', 'happy', 'happy']] },
+  ],
+  teddy: [
+    { lines: [['N', 'Happy Teddy Bear Day, Barry!', 'happy', 'happy'], ['B', 'Barry did not know.', 'wonder', 'wonder'],
+              ['N', 'It\'s YOUR day!', 'happy', 'giggle'], ['B', 'Barry is honoured.', 'happy', 'happy']] },
+    { lines: [['N', 'You\'re the best bear.', 'happy', 'happy'], ['B', 'Barry is only bear.', 'normal', 'giggle'],
+              ['N', 'Still the best!', 'happy', 'giggle'], ['B', 'Barry is moved.', 'wonder', 'happy']] },
+    { lines: [['B', 'Barry was named after a president.', 'normal', 'curious'], ['N', 'President Barry?', 'normal', 'curious'],
+              ['B', 'No. Barry also wondered.', 'normal', 'giggle']] },
+  ],
+  pirate: [
+    { lines: [['N', 'Arrr!', 'happy', 'giggle'], ['B', 'Arrr.', 'normal', 'giggle'],
+              ['N', 'You have to mean it!', 'normal', 'groan'], ['B', 'Barry means everything.', 'normal', 'giggle']] },
+    { lines: [['B', 'Barry sailed with pirates. Briefly.', 'normal', 'curious'], ['N', 'What happened?', 'normal', 'curious'],
+              ['B', 'Seasick. They left Barry in Tortuga.', 'normal', 'giggle']] },
+    { lines: [['N', 'Where\'s the treasure, matey?', 'normal', 'curious'], ['B', 'Barry spent it in Vegas.', 'normal', 'o']] },
+  ],
+  coffee: [
+    { lines: [['N', 'It\'s Coffee Day!!!', 'happy', 'happy'], ['B', 'Every day is Coffee Day.', 'normal', 'giggle'],
+              ['N', 'But today it\'s OFFICIAL!', 'happy', 'giggle']] },
+    { lines: [['B', 'Barry made latte art.', 'happy', 'normal'], ['N', 'A heart!', 'wonder', 'wonder'],
+              ['B', 'It was a bear.', 'normal', 'giggle'], ['N', 'Hehe! It\'s a lovely heart.', 'happy', 'giggle']] },
+    { lines: [['N', 'How many coffees is this?', 'happy', 'giggle'], ['B', 'Barry stopped counting at four.', 'normal', 'giggle'],
+              ['N', 'I feel FANTASTIC!', 'happy', 'giggle']] },
+  ],
+  friday13: [
+    { lines: [['N', 'A black cat! Is that bad luck?', 'normal', 'wonder'], ['B', 'Barry\'s luck cannot get worse.', 'normal', 'giggle']] },
+    { lines: [['N', 'It\'s Friday the 13th…', 'normal', 'wonder'], ['B', 'Barry will stay in chair all day.', 'normal', 'normal'],
+              ['N', 'You do that every day!', 'happy', 'giggle']] },
+    { lines: [['B', 'Barry broke mirror in 1958.', 'normal', 'curious'], ['N', 'Seven years bad luck?', 'normal', 'wonder'],
+              ['B', 'Sixty-eight years so far.', 'normal', 'giggle']] },
+  ],
+};
+
+// Puedco's hellos on his special days (National Pig Day, Pizza Day): picked before his usual ones that day
+export const DAY_HELLO = {
+  pig: [{ lines: [['P', 'Hi! Is it true? A day for pigs?', 'happy', 'wonder'], ['N', 'Happy Pig Day, Puedco!', 'happy', 'happy'],
+                  ['B', 'Barry ordered pizza.', 'happy', 'happy'], ['P', 'This is the best day of my life.', 'wonder', 'giggle']] }],
+  pizza: [{ lines: [['P', 'Hi! I heard. Is there pizza?', 'happy', 'wonder'], ['B', 'Barry has pizza.', 'happy', 'happy'],
+                    ['P', 'I KNEW it!', 'wonder', 'giggle']] }],
+  pancakepizza: [{ lines: [['P', 'Hi! I smelled pizza!', 'happy', 'wonder'], ['B', 'Barry is making pancakes.', 'normal', 'normal'],
+                           ['P', '…I like pancakes too.', 'curious', 'giggle']] }],
+};
+
+// Oompha's inspection on World Elephant Day ('O' lines; the others are terrified)
+export const OOMPHA_INSPECTION = [
+  { lines: [['O', 'Surprise inspection.', 'normal', 'wonder'], ['N', 'Mr Oompha! Sir!', 'wonder', 'wonder'],
+            ['O', 'Coffee consumption is up 40%.', 'normal', 'o'], ['B', 'Barry can explain.', 'normal', 'o'],
+            ['O', 'Don\'t.', 'normal', 'o']] },
+  { lines: [['O', 'Happy World Elephant Day.', 'normal', 'wonder'], ['N', 'Happy Elephant Day, sir!', 'wonder', 'wonder'],
+            ['O', 'I\'ll be checking the mugs.', 'normal', 'o'], ['B', 'Barry\'s mug is very clean.', 'normal', 'o']] },
+];
+export const OOMPHA_LEAVING = [
+  { lines: [['O', 'Acceptable. Carry on.', 'normal', 'normal'], ['N', 'Phew…', 'sleepy', 'sleepy']] },
+  { lines: [['O', 'Satisfactory. For now.', 'normal', 'normal'], ['B', 'Barry needs nap.', 'sleepy', 'sleepy']] },
+];
+
 // New Year's Eve: the countdown, one line a second in time with the clock (the 5th item is a line's length), started 11 s
 // before midnight, then the cheers as they jump for joy
 export const NYE_COUNT = { lines: [
