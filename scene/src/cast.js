@@ -36,7 +36,9 @@ async function character(name, data, bands) {
     m.material = new T.MeshToonMaterial({ gradientMap: bands, vertexColors: true, side: T.DoubleSide });
     if (!toy && !m.name.includes('_mouth')) {
       m.material.userData.plush = true;
-      m.material.defines = { ...m.material.defines, RIG_LEG: /_(Foot|Leg|Pad)/.test(m.name) ? '1.0' : '0.0' };
+      m.material.defines = { ...m.material.defines,
+        RIG_EAR: m.name.includes('_Ear') ? '1.0' : '0.0',
+        RIG_LEG: /_(Foot|Leg|Pad)/.test(m.name) ? '1.0' : '0.0' };
       if (m.name.includes('_Arm')) {
         const p = m.geometry.attributes.position;
         const rest = new T.BufferAttribute(new Float32Array(4 * p.count), 4);

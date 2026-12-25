@@ -37,6 +37,24 @@
     ta.addEventListener('change', apply); apply();
   }
 
+  // Optional fitting room. Keep the normal app and saved preferences unchanged.
+  if (window.__params.has('wardrobe')) {
+    const wardrobe = $('#wardrobe'), picker = wardrobe.querySelector('select');
+    const requested = window.__params.get('costume');
+    if ([...picker.options].some(o => o.value === requested)) picker.value = requested;
+    const change = () => {
+      window.nudge();
+      window.__params.set('costume', picker.value);
+      history.replaceState(null, '', '?' + window.__params.toString() + location.hash);
+    };
+    picker.addEventListener('change', change);
+    wardrobe.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      window.nudge(); window.doActivity(b.dataset.pose);
+    }));
+    change();
+    wardrobe.hidden = false;
+  }
+
   // the ☕ menu
   const sheet = $('#sheet');
   const openSheet = () => { const f = sheet.querySelector('[data-act="visit"]'); if (f) f.hidden = !(window.friendReady && window.friendReady()); sheet.classList.add('open'); }, closeSheet = () => { saveChat(); document.activeElement && document.activeElement.blur(); sheet.classList.remove('open'); };

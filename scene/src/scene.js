@@ -1941,15 +1941,61 @@ const wear = (name, obj, parent) => { parent.add(obj); obj.visible = false; COST
   const nose = wear('santa', new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), gloss(0xd0182b, 0.15)), bearBody);   // over his own nose
   nose.position.set(0, 2.09, fz(0, 1.98) + 0.115); nose.scale.set(0.105, 0.085, 0.07);
 }
+// Suspend the bell and tassels from their top edges, so only the loose ends move.
+const bellPivot = new THREE.Group(), tassels = [];
+{
+  const collar = wear('santa', new THREE.Group(), bearBody);
+  const felt = toon(0x276045), brass = toon(0xffbe36);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1,.075,16,64),felt);
+  band.rotation.x = Math.PI/2; band.position.y = 1.63; band.scale.set(1.08,.866,1.18); collar.add(band);
+  collar.add(bellPivot);
+  bellPivot.position.set(0, 1.63, fz(0, 1.49) + .102);
+  const bell = new THREE.Group(); bellPivot.add(bell);
+  bell.position.y = -.14;
+  solid(brass,[0,0,0],[.124,.127,.112],bell);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.12,.015,8,32),brass);
+  rim.rotation.x = Math.PI/2; bell.add(rim);
+  solid(toon(0x6a3824),[0,-.05,.103],[.022,.022,.012],bell);
+  solid(brass,[0,.12,0],[.041,.062,.041],bell);
+}
 const STAND_HEM = 0.32, STAND_BELT = 0.52;   // Nom's painted-on outfits standing: where they end, and Santa's belt (sitting: 0.6)
 const BEAR_STAND_HEM = 0.5;                  // and where Barry's end when he stands
 function placeBuckle(up) { const y = 0.6 + (STAND_BELT - 0.6) * up; santaBuckle.position.set(0, y, alienFrontZ(0, y) + 0.012); }
 placeBuckle(0);
+// Sewn felt hats. Bend the crown above the ribbon so its base stays seated.
 function witchHat(r, h, band) {
-  const g = new THREE.Group(), hatMat = toon(0x2e2140);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 0.08, 32), hatMat); g.add(brim);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, h, 32), hatMat); cone.position.set(-h * 0.06, h * 0.5, 0); cone.rotation.z = 0.18; g.add(cone);
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.555, r * 0.56, r * 0.18, 32), toon(band)); b.position.y = r * 0.1; g.add(b);
+  const g = new THREE.Group(), felt = toon(0x38254e, { side: THREE.DoubleSide });
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(.80, .21, 16, 64), felt);
+  brim.geometry.rotateX(Math.PI / 2);
+  brim.geometry.scale(1, .29, 1);
+  const p = brim.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    p.setY(i, p.getY(i) + .1*x*x + .055*x*p.getZ(i));
+  }
+  brim.geometry.computeVertexNormals();
+  g.add(brim);
+  const profile = [[.66,-.04],[.655,.06],[.59,.24],[.46,.47],[.34,.67],[.23,.82],[.13,.94],[.055,.99],[0,1]];
+  const crown = new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y*h/r)),48);
+  const v = crown.attributes.position;
+  for (let i = 0; i < v.count; i++) {
+    const t = Math.max(0, v.getY(i)*r/h);
+    v.setX(i, v.getX(i) - .62*t**3);
+    v.setY(i, v.getY(i) - .28*t**8);
+  }
+  crown.computeVertexNormals();
+  g.add(new THREE.Mesh(crown, felt));
+  const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(.62,.678,.235,48), toon(band));
+  ribbon.position.y = .175; g.add(ribbon);
+  const gold = toon(0xffcf61);
+  const moon = new THREE.Shape();
+  moon.moveTo(.09,.16);
+  moon.bezierCurveTo(-.26,.23,-.25,-.24,.12,-.14);
+  moon.bezierCurveTo(-.04,-.11,-.07,.08,.09,.16);
+  const pin = new THREE.Mesh(new THREE.ExtrudeGeometry(moon,{depth:.025,bevelThickness:.008,bevelSize:.008,bevelSegments:2}),gold);
+  pin.position.set(.07,.225,.675); g.add(pin);
+  solid(gold,[.14,.24,.69],[.043,.043,.03],g);
+  g.scale.setScalar(r);
   return g;
 }
 function tricorn(r) {
@@ -1971,7 +2017,19 @@ function devilTail(pts, w) {
   tip.position.copy(end).addScaledVector(dir, w * 2); tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(tip);
   return g;
 }
-function horn(r, h) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 16), toon(0xc8202c)); m.geometry.translate(0, h / 2, 0); return m; }
+function horn(r, h, side) {
+  const geo = new THREE.LatheGeometry([[.88,0],[1,.14],[.95,.29],[.72,.53],[.42,.78],[.16,.95],[0,1]]
+    .map(([x,y]) => new THREE.Vector2(x*r,y*h)), 24);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i)/h;
+    p.setX(i, p.getX(i) + side*r*(1.55*t*t-.5*t));
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, toon(0xcc2138));
+}
+const classicWraps = [];
+const costumeClearance = new Map(Object.entries({ witch:.55, ghost:.36, pirate:.22, santa:.16, devil:.11, traveller:.1 }));
 const bandage = toon(0xf0e8d6);
 {
   // ---- pirates: a tricorn and an eye patch for Barry; a patch and a gold earring for Nom; a little tricorn for Greg
@@ -2002,22 +2060,39 @@ const bandage = toon(0xf0e8d6);
   // a thin strap lying on a surface, through the given (x, y) points
   const strapOn = (pts, surf, r, parent) => wear('pirate', new THREE.Mesh(new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, surf(x, y)))), 40, r, 8), toon(0x111114)), parent);
+  // Nom's knotted kerchief follows the forehead in front of the ear roots.
+  const kerchief = wear('pirate', new THREE.Group(), alienBody);
+  const silk = toon(0xc82a45), thread = toon(0xffb853);
+  const arc = new THREE.CatmullRomCurve3(Array.from({length:33}, (_,i)=>{
+    const a = (i/32-.5)*Math.PI;
+    return new THREE.Vector3(.565*Math.sin(a),1.393-.045*Math.sin(a),.23*Math.cos(a));
+  }));
+  kerchief.add(new THREE.Mesh(new THREE.TubeGeometry(arc,48,.075,16),silk));
+  const seam = new THREE.CatmullRomCurve3(arc.points.map(p=>p.clone().add(new THREE.Vector3(0,.036,.062))));
+  kerchief.add(new THREE.Mesh(new THREE.TubeGeometry(seam,48,.009,8),thread));
+  solid(silk,[-.51,1.42,.145],[.092,.09,.08],kerchief);
+  for (const angle of [.34,1.03]) {
+    const tie = solid(silk,[-.51-.115*Math.cos(angle),1.42+.115*Math.sin(angle),.12],[.15,.051,.045],kerchief);
+    tie.rotation.z = -angle;
+  }
+  const hoop = wear('pirate', new THREE.Mesh(new THREE.TorusGeometry(.071,.016,10,28),thread),alienBody);
+  hoop.position.set(.619,.987,.105);
   const hat = wear('pirate', pirateHat(1.35), bearBody); hat.position.set(0, 2.6, 0.46); hat.rotation.set(-0.12, 0, 0.06);
   const patch = wear('pirate', new THREE.Mesh(new THREE.CircleGeometry(0.115, 32), toon(0x111114)), bearBody);
   patch.position.set(EYE.x, EYE.y, fz(EYE.x, EYE.y) + 0.065); patch.rotation.y = 0.42;
   const bearSurf = (x, y) => Math.max(fz(x, y), 0.05) + 0.03;
-  strapOn([[EYE.x - 0.06, EYE.y + 0.09], [0.15, 2.35], [-0.05, 2.5]], bearSurf, 0.016, bearBody);   // up across his forehead, under the hat
+  strapOn([[EYE.x - 0.06, EYE.y + 0.09], [0.15, 2.35], [-0.05, 2.55]], bearSurf, 0.016, bearBody);   // up across his forehead, under the hat
   strapOn([[EYE.x + 0.1, EYE.y + 0.02], [0.62, 2.2], [0.8, 2.22], [0.92, 2.25]], bearSurf, 0.016, bearBody);   // and round the side of his head
   const nomEye = alienEyes[0];   // the one away from Barry
-  const npatch = new THREE.Mesh(new THREE.CircleGeometry(EYE_R * 0.92, 32), toon(0x111114)); npatch.position.z = 0.075; wear('pirate', npatch, nomEye.white.parent);
+  const npatch = new THREE.Mesh(new THREE.CircleGeometry(EYE_R * 1.04, 40), toon(0x111114)); npatch.position.z = 0.075; wear('pirate', npatch, nomEye.white.parent);
   const nomSurf = (x, y) => Math.max(alienFrontZ(x, y), 0.05) + 0.035;
-  strapOn([[-0.2, 1.27], [-0.1, 1.38], [0.02, 1.47]], nomSurf, 0.014, alienBody);     // up between its ears
+  strapOn([[-0.2, 1.27], [-0.11, 1.35], [-0.07, 1.39]], nomSurf, 0.014, alienBody);     // up between its ears
   strapOn([[-0.47, 1.14], [-0.58, 1.16], [-0.66, 1.18]], nomSurf, 0.014, alienBody);  // and round the side
   const ghat = wear('pirate', tricorn(0.13), croc); ghat.position.set(0.4, 0.55, 0.02); ghat.rotation.set(0, 0, -0.3); ghat.scale.setScalar(1.5);
 
-  // ---- witches: a witch's hat for Barry, a tiny one perched on Nom's ear, a broom leaning by Nom, and Greg's hat
-  const bh = wear('witch', witchHat(0.5, 0.8, 0xff8a1f), bearBody); bh.position.set(-0.06, 2.76, 0.02); bh.rotation.set(0.1, 0, 0.14);
-  const nh = wear('witch', witchHat(0.2, 0.34, 0x8fd14f), alienBody); nh.position.set(0.02, 1.52, 0.06); nh.rotation.set(-0.05, 0, 0.12); nh.scale.setScalar(2.0);   // on top of its head, between the ears
+  // ---- witches: bent felt hats and a broom leaning beside Nom
+  const bh = wear('witch', witchHat(0.56, 0.72, 0xe07425), bearBody); bh.position.set(-0.06, 2.76, 0.02); bh.rotation.set(0.1, 0, 0.14);
+  const nh = wear('witch', witchHat(0.39, 0.58, 0x87b957), alienBody); nh.position.set(0.02, 1.48, 0.25); nh.rotation.set(-0.05, 0, 0.12);   // on top of its head, between the ears
   const broom = new THREE.Group(); wear('witch', broom, alien);
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.5, 10), toon(0x8a5a33)); stick.position.y = 0.75; broom.add(stick);
   const bristles = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 14, 1, true), toon(0xd9a441, { side: THREE.DoubleSide })); bristles.position.y = 0.18; broom.add(bristles);
@@ -2027,11 +2102,11 @@ const bandage = toon(0xf0e8d6);
 
   // ---- mummies: bandages wrapped round them both (and Greg)
   const wrapB = (y, tilt, w) => { const rz = fz(0, y) + 0.01; const m = new THREE.Mesh(new THREE.TorusGeometry(1, w, 8, 64), bandage);
-    m.rotation.set(Math.PI / 2, tilt, 0); m.scale.set(rz * 1.22, rz, 1); m.position.set(0, y, 0); wear('mummy', m, bearBody); };
+    m.rotation.set(Math.PI / 2, tilt, 0); m.scale.set(rz * 1.22, rz, 1); m.position.set(0, y, 0); classicWraps.push(wear('mummy', m, bearBody)); };
   [[0.55, 0.06], [0.95, -0.05], [1.5, 0.07], [1.75, -0.06], [2.38, 0.1]].forEach(([y, tl]) => wrapB(y, tl, 0.05));
   const prof = [[0.3, 0.69], [0.58, 0.7], [1.38, 0.5], [1.48, 0.42]];
   for (const [y, r] of prof) { const rz = alienFrontZ(0, y) + 0.005; const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 8, 64), bandage);
-    m.rotation.set(Math.PI / 2, (y * 7 % 2 - 1) * 0.08, 0); m.scale.set(r + 0.01, rz, 1); m.position.y = y; wear('mummy', m, alienBody); }
+    m.rotation.set(Math.PI / 2, (y * 7 % 2 - 1) * 0.08, 0); m.scale.set(r + 0.01, rz, 1); m.position.y = y; classicWraps.push(wear('mummy', m, alienBody)); }
   const gb = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 40), bandage); gb.rotation.set(0, Math.PI / 2, 0.15); gb.scale.set(0.2, 0.21, 1); gb.position.set(-0.05, 0.03, 0); wear('mummy', gb, croc);
 
   // ---- ghosts: a white sheet over each of them, with a face hole so you can still see who's under there
@@ -2041,7 +2116,8 @@ const bandage = toon(0xf0e8d6);
     rings.forEach(([y, rx, rz, amt], i) => { for (let j = 0; j <= SEG; j++) { const a = open + j / SEG * (Math.PI * 2 - 2 * open);
       const low = Math.pow(1 - (y - yBot) / (yTop - yBot), 1.6);         // 1 at the hem, 0 at the top
       const fold = 1 + (open ? 0.1 : 0.07) * low * Math.sin(a * 9 + 0.6) + 0.03 * low * Math.sin(a * 17) + (open ? 0.18 * low * low : 0);   // folds; the drape belling out at the floor   // soft folds, deeper towards the hem
-      const hem = i === 0 ? 0.07 * Math.sin(a * 7) : 0, flare = i === 0 ? 1.14 : (i === 1 ? 1.04 : 1);   // a wavy, flared hem
+      const hem = bump && i === 0 ? 0.07 * Math.sin(a * 7) : 0;
+      const flare = !bump ? 1 : i === 0 ? 1.14 : i === 1 ? 1.04 : 1;   // a wavy, flared hem
       const se = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2 / sq);
       const px = rx * flare * fold * se(Math.sin(a)); let pz = rz * flare * fold * se(Math.cos(a));
       if (bump && amt && pz > 0) pz += amt * Math.cos(a) * (Math.exp(-(((px - bump.fx) / bump.w) ** 2)) + Math.exp(-(((px + bump.fx) / bump.w) ** 2)));
@@ -2111,10 +2187,11 @@ const bandage = toon(0xf0e8d6);
   function scarfStrip(pts, width, parent, stripesPerUnit = 1.6) {
     const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
     const N = 80, pos = [], uv = [], idx = [], L = curve.getLength();
+    // Carry the ribbon width through bends without flipping at the floor.
+    const side = new THREE.Vector3().crossVectors(curve.getTangentAt(0), new THREE.Vector3(0,0,1));
     for (let i = 0; i <= N; i++) {
       const u = i / N, p = curve.getPointAt(u), tg = curve.getTangentAt(u);
-      const ref = Math.abs(tg.y) > 0.45 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
-      const side = new THREE.Vector3().crossVectors(tg, ref).normalize().multiplyScalar(width / 2);
+      side.addScaledVector(tg,-side.dot(tg)).setLength(width / 2);
       pos.push(p.x - side.x, p.y - side.y, p.z - side.z, p.x + side.x, p.y + side.y, p.z + side.z);
       uv.push(0, u * L * stripesPerUnit, 1, u * L * stripesPerUnit);
       if (i < N) idx.push(2 * i, 2 * i + 1, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 2);
@@ -2123,7 +2200,7 @@ const bandage = toon(0xf0e8d6);
     g.setIndex(idx); g.computeVertexNormals();
     const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, scarfMat));
     const end = curve.getPointAt(1), tg = curve.getTangentAt(1);
-    const ref = Math.abs(tg.y) > 0.45 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), side = new THREE.Vector3().crossVectors(tg, ref).normalize();
+    side.normalize();
     for (let k = 0; k < 6; k++) {
       const f = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.025, width * 0.025, width * 0.35, 5), toon(0xc8902e));
       f.position.copy(end).addScaledVector(side, (k / 5 - 0.5) * width * 0.9).addScaledVector(tg, width * 0.16);
@@ -2159,13 +2236,18 @@ const bandage = toon(0xf0e8d6);
   function fez(r) {
     const g = new THREE.Group(), red = toon(0xb3202e);
     const body = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, r * 1.3, 32), red); body.position.y = r * 0.65; g.add(body);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.03, r * 0.03, r * 0.9, 6), toon(0x15121a));
-    cord.position.set(r * 0.55, r * 1.05, r * 0.2); cord.rotation.z = -0.5; g.add(cord);
+    const piping = new THREE.Mesh(new THREE.TorusGeometry(r*.985,r*.048,8,36),toon(0xffc356));
+    piping.rotation.x = Math.PI/2; piping.position.y = r*.135; g.add(piping);
+    const pivot = new THREE.Group();
+    pivot.position.set(r*.49, r*1.29, r*.73);
+    g.add(pivot); tassels.push(pivot);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(r*.044, r*.044, r*.93, 8), toon(0x251827));
+    cord.position.y = -r*.465; pivot.add(cord);
     const tassel = new THREE.Mesh(new THREE.ConeGeometry(r * 0.12, r * 0.45, 10), toon(0x15121a));
-    tassel.position.set(r * 0.82, r * 0.55, r * 0.25); g.add(tassel);
+    tassel.position.y = -r*1.025; pivot.add(tassel);
     return g;
   }
-  const nfez = wear('traveller', fez(0.2), alienBody); nfez.position.set(0.02, 1.5, 0.08); nfez.rotation.set(-0.05, 0, -0.12); nfez.scale.setScalar(1.15);
+  const nfez = wear('traveller', fez(0.2), alienBody); nfez.position.set(0.02, 1.47, 0.22); nfez.rotation.set(-0.05, 0, -0.12); nfez.scale.setScalar(1.15);
   const gfez = wear('traveller', fez(0.07), croc); gfez.position.set(0.42, 0.56, 0.02); gfez.rotation.z = -0.35; gfez.scale.setScalar(1.6);
   { // Nom's bow tie, under its mouth
     const g = new THREE.Group(), red = toon(0x9b1d2c);
@@ -2198,8 +2280,8 @@ const bandage = toon(0xf0e8d6);
     stars.userData.base = pos.slice(); wear('captain', stars, scene); window.__stars = stars; }
   // ---- devils: little red horns and pointy tails
   for (const sx of [-1, 1]) {
-    const h = wear('devil', horn(0.075, 0.26), bearBody); h.position.set(sx * 0.3, 2.62, 0.2); h.rotation.set(0.15, 0, -sx * 0.35);
-    const nh2 = wear('devil', horn(0.045, 0.15), alienBody); nh2.position.set(sx * 0.11, 1.4, alienFrontZ(0.11, 1.4) - 0.05); nh2.rotation.set(0.4, 0, -sx * 0.3);
+    const h = wear('devil', horn(.109, .33, sx), bearBody); h.position.set(sx * 0.32, 2.62, 0.29); h.rotation.set(0.15, 0, -sx * 0.35);
+    const nh2 = wear('devil', horn(.069, .22, sx), alienBody); nh2.position.set(sx * .125, 1.39, .19); nh2.rotation.set(0.4, 0, -sx * 0.3);
   }
   wear('devil', devilTail([[0.7, 0.3, -0.5], [1.25, 0.25, -0.3], [1.55, 0.55, -0.1], [1.5, 0.95, 0.05]], 0.04), bearBody);
   wear('devil', devilTail([[-0.45, 0.25, -0.25], [-0.85, 0.2, -0.15], [-1.0, 0.5, -0.05], [-0.92, 0.8, 0.0]], 0.03), alienBody);
@@ -2226,7 +2308,7 @@ function patchGhostly() {
   walk(bearBody); walk(alienBody);
 }
 // Captain's Day uniforms: a black band across the shoulders and colour below, painted onto the body by height.
-const UNIFORM = { on: { value: 0 }, tug: { value: 0 }, nomOn: { value: 0 }, santa: { value: 0 }, stand: { value: 0 }, bearStand: { value: 0 } };   // (Nom's suit is on for the captain or Santa; stand: Nom up on his feet)
+const UNIFORM = { wrap: { value: 0 }, on: { value: 0 }, tug: { value: 0 }, nomOn: { value: 0 }, santa: { value: 0 }, stand: { value: 0 }, bearStand: { value: 0 } };   // (Nom's suit is on for the captain or Santa; stand: Nom up on his feet)
 let uniformPatched = false;
 // Each arm pose is its own body mesh, so painting by height would put the shoulder band and chest on arms that
 // pass through them. Instead the arms (found from the sculpt's own arm shapes) get plain sleeves, with the paws
@@ -2253,14 +2335,14 @@ function patchUniforms() {
         m.userData.uniformed = true;
         const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
         m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r);
-          Object.assign(sh.uniforms, { uUni: root === bearBody ? UNIFORM.on : UNIFORM.nomOn, uTug: UNIFORM.tug, uCut: { value: cut }, uCol: { value: col }, uPaw: { value: paw },
+          Object.assign(sh.uniforms, { uWrap: UNIFORM.wrap, uUni: root === bearBody ? UNIFORM.on : UNIFORM.nomOn, uTug: UNIFORM.tug, uCut: { value: cut }, uCol: { value: col }, uPaw: { value: paw },
                                        uSanta: root === bearBody ? { value: 0 } : UNIFORM.santa, uStand: root === bearBody ? UNIFORM.bearStand : UNIFORM.stand, uStandHem: { value: root === bearBody ? BEAR_STAND_HEM : STAND_HEM }, uSantaRed: { value: SANTA_RED } });
           sh.vertexShader = 'attribute vec4 uniRest; varying vec3 vUni, vRest, vPosed; varying float vArm, vLeg;\n' + sh.vertexShader
             .replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvPosed = transformed;')   // (Nom standing: his shape once the legs have swung down)
             .replace('#include <begin_vertex>',
             '#include <begin_vertex>\nvUni = position; vRest = uniRest.xyz; vArm = 1.0 - uniRest.w;\n' +   // (w is 1 where there's no uniRest)
             '#ifdef RIG_LEG\nvLeg = RIG_LEG;\n#elif defined(USE_SKINNING)\nvLeg = skinIndex.y > 0.5 ? skinWeight.y : 0.0;\n#else\nvLeg = 0.0;\n#endif');   // (Nom's leg bones: how much this is leg)
-          sh.fragmentShader = 'uniform float uUni, uTug, uSanta, uStand, uStandHem; uniform vec4 uCut; uniform vec3 uCol; uniform vec4 uPaw; uniform vec3 uSantaRed; varying vec3 vUni, vRest, vPosed; varying float vArm, vLeg;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          sh.fragmentShader = 'uniform float uWrap, uUni, uTug, uSanta, uStand, uStandHem; uniform vec4 uCut; uniform vec3 uCol; uniform vec4 uPaw; uniform vec3 uSantaRed; varying vec3 vUni, vRest, vPosed; varying float vArm, vLeg;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
             { float y = vPosed.y + uTug;                                                 // a tug pulls the whole top down a touch (and the hem stays level when Nom stands)
               float collar = uCut.y - 0.06 * smoothstep(0.0, 0.5, vUni.z) * (1.0 - abs(vUni.x));   // dips a little at the front
               bool feet = uCut.w < 0.5
@@ -2269,6 +2351,29 @@ function patchUniforms() {
                 : (vUni.y < 0.45 && vUni.z > 0.28);
               bool arm = vArm > 0.5;                                                        // the arms: all sleeve, down to the paw
               float toPaw = length(vec3(abs(vRest.x), vRest.y, vRest.z) - uPaw.xyz) - uPaw.w;
+              #ifdef RIG_LEG
+                // A plane through each wrist gives the sleeves an even cuff during a wave.
+                if (arm) {
+                  vec3 wrist = vec3(abs(vRest.x),vRest.y,vRest.z) - uPaw.xyz;
+                  toPaw = dot(wrist, normalize(vec3(.78,.28,-.58))) - .48*uPaw.w;
+                } else feet = RIG_LEG > 0.5;
+                // Wrap the skinned surface in bind space so every fold moves with its limb.
+                if (uWrap > .5 && RIG_EAR < .5) {
+                  bool big = uCut.w < .5;
+                  float unit = big ? .195 : .116;
+                  float slant = vUni.x * (big ? .13 : -.115);
+                  float row = (vUni.y + slant)/unit;
+                  float fold = (vUni.y - slant*1.35)/unit;
+                  bool face = !arm && vUni.y + slant*.48 > (big ? 1.765 : .735) && vUni.y - slant*.6 < (big ? 2.36 : 1.34);
+                  bool ears = vUni.y + slant*.66 > (big ? 2.69 : 1.56);
+                  if (!face && !ears && !feet && (!arm || toPaw > 0.)) {
+                    float strip = arm ? toPaw/unit : (mod(floor(fold),4.) == 1. ? fold : row);
+                    float edge = fract(strip);
+                    float shade = .59 + .35*smoothstep(.0,.17,edge) + .09*smoothstep(.8,.98,edge);
+                    diffuseColor.rgb = vec3(.97,.875,.693)*shade*(.95+.05*sin(floor(strip)*4.1));
+                  }
+                }
+              #endif
               if (uSanta > 0.5) collar += 0.07;                                             // (Santa's suit comes up a little higher)
               float hem = uSanta > 0.5 ? 0.45 : uCut.z;                                     // (and stops above his feet)
               // Every costume painted on: when Nom (or Barry) is up on his feet it ends in one level waistline on his standing
@@ -2282,6 +2387,10 @@ function patchUniforms() {
               if (uUni > 0.5 && (y < collar || arm) && (y > hem || arm) && !feet) {
                 float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
                 vec3 c = y > uCut.x && !arm ? vec3(0.035, 0.032, 0.045) : uCol;   // a black band across the shoulders, colour below
+                float scale = uCut.w < .5 ? 1. : .58;
+                float piping = arm ? toPaw : abs(y-uCut.x);
+                if (arm && piping < .09*scale) c = vec3(.035,.032,.045);
+                if (abs(piping - (arm ? .06*scale : 0.)) < .015*scale) c = vec3(.94,.61,.16);
                 if (uSanta > 0.5) {   // Santa: a red suit with fluffy white trim at the collar, hem and cuffs, and a black belt
                   bool trim = arm ? toPaw < 0.045 : (y < hem + 0.07 || y > collar - 0.08);
                   c = trim ? vec3(0.98, 0.96, 0.93) : (!arm && abs(y - belt) < 0.035 ? vec3(0.012, 0.01, 0.012) : uSantaRed); }
@@ -3047,6 +3156,7 @@ function pose(t) {
   const patB = patWho === 'B' && patAge < 1.6, patN = patWho === 'N' && patAge < 1.8, patG = patWho === 'G' && patAge < 1.6, patP = patWho === 'P' && patAge < 1.6;
   const squish = patB ? 0.1 * Math.sin(patAge * 13) * Math.exp(-patAge * 2.6) : 0;
   const now = today(), hour = now.getHours();
+  const costume = costumeToday(now);
   const night = hour >= 18 || hour < 5, dark = hour >= 19 || hour < 6;
   // the beat (when jamming): a quick pulse on each beat, and a slow sway every two beats
   const sinceBeat = params.has('jam') ? (t % (60 / 112)) : (performance.now() - MUSIC.lastBeat) / 1000;
@@ -3084,7 +3194,7 @@ function pose(t) {
   bear.position.y = cast ? cast.bear.stand(bearStand) : bearLegs.set(bearStand);   // up on his feet for his stretch
   bearBlob.position.y = -bear.position.y / bear.scale.y;   // (his shadow stays on the floor)
   UNIFORM.bearStand.value = bearStand;
-  roomAbove(bear.position.y);                                // (and the view eases back to keep his head in)
+  roomAbove(bear.position.y + (costumeClearance.get(costume) || 0));                                // (and the view eases back to keep his head in)
   const tapHit = W.jamSet === 'groove' ? ((D.beatN || 0) % 2 === 0) : true;
   if (cast) {
     cast.bear.arms(bearArms.rotation.x, W.stretch, W.waveB ? W.waveT : Infinity,
@@ -3201,7 +3311,8 @@ function pose(t) {
   bearHappy.forEach(e => (e.visible = happy));
   bearSleepy.forEach(e => (e.visible = sleepy));
   updateSteam(t, isHot() ? 0 : (1 - bs) * (1 - bearDown) * (1 + 0.8 * W.holdOut));
-  bearHat.visible = alienHat.visible = W.hats;
+  const headwear = costumeClearance.has(costume);
+  bearHat.visible = alienHat.visible = W.hats && !headwear;
   // cocoa with a marshmallow in the evening, coffee the rest of the day
   M.coffee.color.setHex(night ? 0x6b3f22 : C.coffee);
   const icedDay = isHot();   // a cold drink on a scorcher (no steam)
@@ -3216,13 +3327,14 @@ function pose(t) {
   bearSunnies.visible = hot && W.sleep < 0.5; nomSunnies.forEach(l => (l.visible = hot && W.sleep < 0.5)); nomBridge.visible = hot && W.sleep < 0.5;
   // the festive season (1 Dec - 6 Jan): Santa hats, the tree, and presents on Christmas Day
   const festive = isFestive(now);
-  bearSanta.visible = festive && !W.hats && costumeToday(now) !== 'santa'; nomSanta.visible = festive && !W.hats;
+  bearSanta.visible = festive && !W.hats && !headwear;
+  nomSanta.visible = costume === 'santa' || bearSanta.visible;
   pigSanta.visible = false; PIG_SWEATER.value = festive || params.has('sweater') ? 1 : 0;   // (on Santa Nom days Barry's a reindeer instead)
-  bearScarf.visible = !!(cold || (festive && D.giftScarf));
+  bearScarf.visible = costume !== 'traveller' && !!(cold || (festive && D.giftScarf));
   bearScarf.scale.setScalar(1); if (W.presentsT < 4) bearScarf.scale.setScalar(Math.max(0.01, smooth((W.presentsT - 2.5) / 0.6)));
   bearScarf.scale.x *= 1.08; bearScarf.scale.z *= 0.87;
-  nomScarf.visible = cold;
-  gregSanta.visible = !!(festive && (D.giftHat || params.has("gifthat")));
+  nomScarf.visible = cold && costume !== 'traveller';
+  gregSanta.visible = !['pirate','witch','traveller'].includes(costume) && !!(festive && (D.giftHat || params.has("gifthat")));
   tree.visible = festive && !tv.visible;
   tree.position.set(...(W.visitT < visitLen() ? [1.72, 0, -0.15] : [1.4, 0, 1.45]));   // (stepped aside for Puedco)
   if (tree.visible) treeLights.forEach((b, i) => b.material.color.copy(b.userData.col).multiplyScalar(0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))));
@@ -3295,12 +3407,22 @@ function pose(t) {
   const halloween = params.has('halloween') || (mon === 9 && day >= 24);
   pumpkin.visible = halloween && !tv.visible;
   // a different costume each day of Halloween week
-  const costume = costumeToday(now);
   for (const k in COSTUME) COSTUME[k].forEach(o => (o.visible = k === costume));
+  const wrapped = cast && costume === 'mummy';
+  if (wrapped) for (const wrap of classicWraps) wrap.visible = false;
+  UNIFORM.wrap.value = wrapped ? 1 : 0;
   if (costume === 'ghost' && !ghostPatched) { patchGhostly(); ghostPatched = true; }
   GHOST.value = costume === 'ghost' ? 1 : 0;
   const captain = costume === 'captain', santa = costume === 'santa';
-  if ((captain || santa) && !uniformPatched) { patchUniforms(); uniformPatched = true; }
+  if (santa) {
+    const swing = .1*W.stretch + .16*W.waveB + .23*W.jamIn;
+    bellPivot.rotation.z = -bearBody.rotation.z + swing*Math.sin(7*t);
+  }
+  if (costume === 'traveller') {
+    const swing = .08 + .15*W.waveN + .1*W.nomStretch + .2*W.jamIn;
+    tassels.forEach((pivot, i) => { pivot.rotation.z = .66 + swing*Math.sin(5*t + i); });
+  }
+  if ((captain || santa || wrapped) && !uniformPatched) { patchUniforms(); uniformPatched = true; }
   if ((captain || santa) && uniformQueue.length) uniformQueue.shift()();
   UNIFORM.on.value = captain ? 1 : 0; UNIFORM.nomOn.value = captain || santa ? 1 : 0; UNIFORM.santa.value = santa ? 1 : 0;
   { const tg = params.has('tug') ? +params.get('tug') : lastStart(t, TUG_TIMES).since;      // the tug: down sharply, then it settles back

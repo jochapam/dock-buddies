@@ -25,9 +25,11 @@ def exercise(page, url, web):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
-    page.goto(url + '?preview&date=5-20', timeout=90000)
+    page.goto(url + '?preview&date=5-20' + ('&wardrobe' if web else ''), timeout=90000)
     page.wait_for_function('!!window.__rigReady', timeout=90000)
     assert page.evaluate('window.__rigReady'), 'Rigs failed to load'
+    if web:
+        page.wait_for_selector('#wardrobe select')
     assert page.evaluate('exportBaked()') == 'AAAAAA==', 'Unbaked sculpt on startup'
     page.evaluate("""() => {
       const check = (ok, label) => { if (!ok) throw Error(label) };
@@ -97,6 +99,14 @@ def exercise(page, url, web):
       check(__W.midnight, 'New Year');
     }""")
     if web:
+        picker = page.locator('#wardrobe select')
+        for costume in ('witch', 'pirate', 'mummy', 'santa', 'captain', ''):
+            picker.select_option(costume)
+            assert page.evaluate('sceneState().costume') == costume
+        page.locator('[data-pose=wave]').click()
+        assert page.evaluate('__D.pendingWave')
+        page.locator('[data-pose=stretch]').click()
+        assert page.evaluate("__D.pendingAct === 'stretch'")
         page.wait_for_selector('#menuBtn')
         page.locator('#menuBtn').click()
         page.locator('[data-act="story"]').click()
@@ -109,6 +119,7 @@ def exercise(page, url, web):
         assert page.evaluate('window.__rigReady')
         page.wait_for_function('!!window.buddyChat && !document.querySelector("#loading")')
         page.wait_for_function('window.__D?.lastT > 0', timeout=60000)
+        assert page.locator('#wardrobe').is_hidden()
         page.context.set_offline(False)
     else:
         for costume in ('captain', 'ghost', 'santa', 'witch', 'pirate', 'mummy', 'traveller', 'devil', 'vampire'):

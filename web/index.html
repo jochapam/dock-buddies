@@ -64,10 +64,28 @@
     border: inherit; border-top: 0; border-left: 0; transform: translateX(-50%) rotate(45deg); border-radius: 0 0 3px 0; }
   #hint { position: fixed; left: 14px; right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); background: var(--card); border-radius: 12px; padding: 10px 12px;
     font-size: 14px; box-shadow: 0 2px 10px rgba(74,58,46,.18); display: none; }
+  #wardrobe { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; padding: 4px; gap: 4px; border-radius: 26px;
+    background: var(--card); border: 1px solid var(--line); box-shadow: 0 3px 12px #49281712; }
+  #wardrobe[hidden] { display: none; }
+  #wardrobe select, #wardrobe button { font: inherit; font-weight: 600; color: var(--ink);
+    height: 44px; padding: 0 12px; border: none; border-radius: 23px; background: transparent; cursor: pointer; }
+  #wardrobe select { background: var(--ink); color: var(--card); }
+  #wardrobe button:active { background: var(--bg); }
 </style>
 </head><body>
 <canvas id="c"></canvas>
 <div id="loading"><div>Waking them up…<div class="bar"><i></i></div></div></div>
+<div id="wardrobe" role="group" aria-label="Costume preview" hidden>
+  <select aria-label="Costume">
+    <option value="witch">Witch</option><option value="pirate">Pirate</option>
+    <option value="mummy">Mummy</option><option value="captain">Captain</option>
+    <option value="santa">Santa</option><option value="traveller">Traveller</option>
+    <option value="ghost">Ghost</option><option value="devil">Devil</option>
+    <option value="">No costume</option>
+  </select>
+  <button data-pose="wave">Wave</button><button data-pose="stretch">Stretch</button>
+</div>
 <button id="menuBtn" aria-label="Menu">☕</button>
 <form id="talk" autocomplete="off"><input id="talkIn" type="text" placeholder="Say something…" enterkeyhint="send" maxlength="300" aria-label="Say something to Barry and Nom"><button id="talkGo" aria-label="Send">➤</button></form>
 <div id="hint">To keep them on your Home Screen: tap <b>Share</b>, then <b>Add to Home Screen</b>. <a href="#" id="hintClose">OK</a></div>
