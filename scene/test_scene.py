@@ -44,6 +44,23 @@ def exercise(page, url, web):
       for (const api of ['setMouse','nudge','setWeather','doActivity','sceneState','pat','sayLines',
         'wearCostume','playBirthday','setBirthdayDay','birthdayThanks','friendReady','setReview','setMusic'])
         check(typeof window[api] === 'function', api);
+      // Test the actual idle schedule without the accelerated preview sips.
+      __params.delete('preview');
+      setMouse(-1000,-1000); // Keep the web shell's arrival wave out of idle samples.
+      for (const [time, key] of [[1,'Sleep smile'],[6.9,'Smile'],[8,'Sleep smile'],[15,'Curious'],[18,'Sleep smile']]) {
+        frame({},time);
+        check(weight(key) > .95, 'idle at '+time+' expected '+key);
+        for (const part of ['Nom_mouth4','Nom_mouth5','Nom_mouth6']) {
+          const m = get(part), weights = m.morphTargetInfluences;
+          check(Math.abs(weights.reduce((a,b)=>a+b,0)-1)<1e-5 && weights[m.morphTargetDictionary[key]]>.95, part);
+        }
+      }
+      for (const name of ['Nom_mouth5','Nom_mouth6']) {
+        const m = get(name), v = m.position.clone();
+        m.getVertexPosition(0,v);
+        check(v.y > .79 && v.y < .87 && v.z > .35, 'teeth below closed smile');
+      }
+      __params.set('preview','');
       frame({expr:'curious'},2);
       check(weight('Curious') > .95, 'curious O');
       frame({wave:.73});

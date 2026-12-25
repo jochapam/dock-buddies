@@ -46,6 +46,18 @@ async function character(name, data, bands) {
         m.geometry.setAttribute('uniRest', rest);
       }
     }
+    if (/^Nom_mouth[56]$/.test(m.name)) {
+      // Keep the little incisors just below the arc of the closed lip. Change
+      // only this relative morph, leaving the sip, vowels and yawn intact.
+      const index = m.morphTargetDictionary['Sleep smile'];
+      const targets = m.geometry.morphAttributes.position;
+      const delta = targets[index].clone();
+      for (let i = 0; i < delta.count; i++) {
+        const x = m.geometry.attributes.position.getX(i);
+        delta.setXYZ(i, Math.sign(x)*.002, -.08, .005);
+      }
+      targets[index] = delta;
+    }
     for (const [key, i] of Object.entries(m.morphTargetDictionary || {})) {
       if (!morphs.has(key)) morphs.set(key, []);
       morphs.get(key).push(value => { m.morphTargetInfluences[i] = value; });
@@ -131,7 +143,7 @@ async function character(name, data, bands) {
     }
     return height;
   }
-  function face(ears, smile, round, sleep, yawn, sip, wave, curious) {
+  function face(ears, { grin, round, sleep, yawn, sip, wave }) {
     for (const [k,s] of sides) {
       const lean = -(ears.x+s*ears.y);
       turn('EarMid'+k,0,0,.7*lean);
@@ -139,17 +151,18 @@ async function character(name, data, bands) {
     }
     const u = wave * 4.02 / 3.2;
     const helloE = gate(u,.63,.88,1.02,1.23), helloO = gate(u,1.23,1.48,1.77,2.13);
-    const greeting = gate(u,.22,.46,2.37,2.72);
-    const quiet = (1-greeting)*(1-yawn);
-    const doze = smooth(sleep,.05,.85);
-    shape('Hello E', helloE);
-    shape('Hello O', helloO);
-    shape('Sleep smile', Math.max(0, greeting-helloE-helloO) + quiet*doze);
+    // "Smile" is a toothy grin. Use the closed smile for the
+    // remaining weight, including the pause between vowels.
+    const awake = (1-yawn)*(1-smooth(sleep,.05,.85));
+    const vowel = helloE + helloO;
+    const free = awake*(1-vowel)*(1-sip);
     shape('Yawn', yawn);
-    const awake = quiet*(1-doze);
-    shape('Sip', awake*sip);
-    shape('Curious', awake*(1-sip)*(round ? curious : 0));
-    shape('Smile', awake*(1-sip)*(smile ? 1 : 0));
+    shape('Hello E', awake*helloE);
+    shape('Hello O', awake*helloO);
+    shape('Sip', awake*(1-vowel)*sip);
+    shape('Curious', free*round);
+    shape('Smile', free*grin);
+    shape('Sleep smile', (1-yawn-awake) + free*(1-round-grin));
   }
   return { model, stand, arms, face };
 }

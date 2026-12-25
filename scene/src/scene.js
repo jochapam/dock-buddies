@@ -641,6 +641,12 @@ const mouthSmile = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 10, 32, 
 mouthSmile.rotation.z = Math.PI;                       // curve downward = a smile
 mouthSmile.position.set(0, 0.9, alienFrontZ(0, 0.9) + 0.005 + FUR_LIFT * 1.1);
 mouthSmile.visible = false; alienBody.add(mouthSmile);
+// The fallback smile is a half torus rotated by π, so local +Y points down.
+for (const side of [-1, 1]) {
+  const tooth = mouthOpen.children[1].clone();
+  tooth.position.set(side*.022, .093, .022);
+  mouthSmile.add(tooth);
+}
 const mouthO = solid(M.mouth, [0, 0.86, alienFrontZ(0, 0.86) + FUR_LIFT * 1.1], [0.045, 0.055, 0.02], alienBody);
 mouthO.visible = false;
 function setMouth(kind) { mouthOpen.visible = kind === 'open'; mouthSmile.visible = kind === 'smile'; mouthO.visible = kind === 'o'; }
@@ -3740,7 +3746,8 @@ function pose(t) {
 
   // eyes
   const blink = blinking(t, BLINKS_N);
-  const glance = !params.has('rest') && !mood && lastStart(t, GLANCES).since < 1.9;
+  const glanceAge = lastStart(t, GLANCES).since;
+  const glance = !params.has('rest') && !mood && glanceAge < 1.9;
   const sipping = us > 0.5;
   const mmm = params.get('expr') === 'content' || (!mood && afterSip && sinceSip < 4.8);   // eyes stay happily closed just after a sip
   const upAndAbout = F.stand > 0.05 && nz < 0.5;   // eyes open while he's up on his feet (turning round for Greg)
@@ -3764,22 +3771,26 @@ function pose(t) {
     else placePupil(pupil, -s * 0.06, 0.035);                 // a bright, slightly upward gaze
   });
 
-  // mouth: closed while drinking and for a while after, a small "o" when curious, a smile when giggly or sleepy
-  mouthO.scale.set(0.045 * (1 + 0.6 * W.nomYawn), 0.055 * (1 + 1.3 * W.nomYawn), 0.02);
-  if (W.nomYawn > 0.05) setMouth('o');                       // a big yawn
-  else if (nomTalking) setMouth(Math.sin(t * 13) > 0 ? 'o' : 'smile');   // chatting away
-  else if (W.jamIn > 0.5) setMouth(beat > 0.4 ? 'open' : 'smile');
-  else if (W.scary > 0.3 || D.kernelCatch) setMouth('o');
-  else if (nFace === 'o') setMouth('o');
-  else if (nFace === 'groan') setMouth('smile');
-  else if (nz > 0.3 || cuddle || W.bookOut > 0.5) setMouth('smile');
-  else if (mood === 'curious') setMouth('o');
-  else if (mood === 'giggle' || mood === 'sleepy' || afterSip || us > 0.3 || params.get('expr') === 'content') setMouth('smile');
-  else setMouth('open');
+  // Rest on a closed smile. The eyes lead both the glance at Barry and the
+  // curious O. Use elapsed time so the expression survives skipped frames.
+  let grin = 0, round = 0;
+  if (nomTalking) round = smooth(.5 + .5*Math.sin(W.chat.lineT*13));
+  else if (W.jamIn > .5) grin = smooth((beat-.15)/.5);
+  else if (W.scary > .3 || D.kernelCatch || nFace === 'o') round = 1;
+  else if (nz < .3 && !cuddle && W.bookOut <= .5 && !W.waveN) {
+    if (mood === 'curious') round = smooth(Math.min((moodT-.1)/.35, (3.6-moodT)/.45));
+    else if (mood === 'giggle') grin = ease * (.83 + .17*Math.cos(12*moodT));
+    else if (nFace === 'happy' || mood === 'grin') grin = 1;
+    else if (glance && !afterSip && !us && !W.chat && !W.watching && !upAndAbout)
+      grin = smooth(Math.min((glanceAge-.18)/.36, (1.9-glanceAge)/.48));
+  }
   if (cast) {
-    cast.alien.face(EAR.value, mouthSmile.visible, mouthO.visible, nz, W.nomYawn,
-      smooth((drink-.3)/.5), W.waveN ? W.waveT : Infinity, mood === 'curious' && !nomTalking ? ease : 1);
+    cast.alien.face(EAR.value, { grin, round, sleep: nz, yawn: W.nomYawn,
+      sip: smooth((drink-.3)/.5), wave: W.waveN ? W.waveT : Infinity });
     mouthOpen.visible = mouthSmile.visible = mouthO.visible = false;
+  } else {
+    mouthO.scale.set(.045*(1+.6*W.nomYawn), .055*(1+1.3*W.nomYawn), .02);
+    setMouth(W.nomYawn > .05 || round > .5 ? 'o' : grin > .5 ? 'open' : 'smile');
   }
 }
 // Thursday 10 December: the office replaces the usual scene
