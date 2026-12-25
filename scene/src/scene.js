@@ -1,7 +1,8 @@
 // Dock Buddies 3D — plush bear and bunny, measured from the reference renders, with tufted shell fur.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { CHATS, SURPRISES, BOOS, NYE_COUNT, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE, VAMP_SCARES, VAMP_CAUGHT, VAMP_SHRIEKS } from './chats.js';
+import { specialDay, DAY_NOTES } from './days.js';
+import { CHATS, SURPRISES, BOOS, NYE_COUNT, DAY_CHATS, DAY_HELLO, OOMPHA_INSPECTION, OOMPHA_LEAVING, PUEDCO, PUEDCO_HELLO, PUEDCO_BYE, VAMP_SCARES, VAMP_CAUGHT, VAMP_SHRIEKS } from './chats.js';
 import * as S from './sculpt.js';
 import { follower, bendCrown, looseScarf } from './cloth.js';
 import { bedsheet } from './sheet.js';
@@ -325,6 +326,15 @@ function solid(mat, [x, y, z], [sx, sy, sz], parent) {
   parent.add(m);
   return m;
 }
+function latteTex() {
+  if (latteTex.tx) return latteTex.tx;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#b07a4a'; x.fillRect(0, 0, 128, 128);                                       // crema
+  x.fillStyle = '#f6ead8'; x.translate(64, 60); x.beginPath(); x.moveTo(0, 34);               // a foam heart
+  x.bezierCurveTo(-56, 0, -32, -44, 0, -16); x.bezierCurveTo(32, -44, 56, 0, 0, 34); x.fill();
+  x.strokeStyle = '#b07a4a'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -12); x.lineTo(0, 30); x.stroke();   // (the pull through it)
+  latteTex.tx = new THREE.CanvasTexture(c); latteTex.tx.colorSpace = THREE.SRGBColorSpace; return latteTex.tx;
+}
 /** A glossy mug with a thick rim, coffee inside and a round loop handle. */
 function mug(r, h, parent) {
   const g = new THREE.Group();
@@ -375,6 +385,9 @@ function mug(r, h, parent) {
   const marsh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.24, r * 0.24, r * 0.22, 16), new THREE.MeshToonMaterial({ color: 0xfff6ea, gradientMap: TOON_BANDS.cel }));
   marsh.rotation.x = Math.PI / 2; marsh.position.set(r * 0.25, -r * 0.1, r * 0.06); coffee.add(marsh);   // floats on the cocoa
   marsh.visible = false; g.userData.marsh = marsh;
+  // Coffee Day: latte art (a foam heart) on top
+  const latte = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 40), new THREE.MeshToonMaterial({ map: latteTex(), gradientMap: TOON_BANDS.cel }));
+  latte.position.z = 0.002; latte.visible = false; coffee.add(latte); g.userData.latte = latte;
   const handle = new THREE.Mesh(new THREE.TorusGeometry(h * 0.27, r * 0.115, 16, 48, Math.PI * 1.3), M.ceramic);
   handle.rotation.z = -Math.PI * 0.65; handle.position.set(r * 0.95, 0.01, 0);
   g.add(handle);
@@ -1769,6 +1782,75 @@ const heartTex = (() => {
 })();
 const hearts = [0, 1, 2].map(() => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, toneMapped: false })); h.visible = false; scene.add(h); return h; });
 
+// Special days (days.js): the props
+const dayProps = {};
+{
+  const t = (color, extra) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: TOON_BANDS.cel }, extra || {}));
+  // Lunar New Year: two red paper lanterns hanging from above, gold caps and tassels
+  dayProps.lanterns = [[-2.1, 2.6, 0.1, 1.25], [1.55, 2.75, 0.6, 1.1]].map(([x, y, z, k]) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);   // (pivots at the string's top: they sway)
+    const red = t(0xe0302a), gold = t(0xe8b53a);
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 6), t(0x3a2a20)); string.position.y = 0.6; g.add(string);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22 * k, 28, 18), red); body.scale.y = 0.8; body.position.y = -0.22 * k; g.add(body);
+    for (const sy of [-1, 1]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * k, 0.11 * k, 0.05 * k, 20), gold); cap.position.y = -0.22 * k + sy * 0.18 * k; g.add(cap); }
+    for (let i = 0; i < 6; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.221 * k, 0.004, 4, 32, Math.PI), t(0xb01e1a)); rib.scale.y = 0.8; rib.rotation.set(0, i * Math.PI / 6, Math.PI / 2); rib.position.y = -0.22 * k; g.add(rib); }
+    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.03 * k, 0.16 * k, 10), gold); tassel.position.y = -0.52 * k; g.add(tassel);
+    g.visible = false; return g;
+  });
+  // Valentine's Day: a folded card between them (a heart on the front) and hearts drifting up behind
+  const card = new THREE.Group(); card.position.set(-0.75, 0, 1.75); card.rotation.y = 0.3; card.scale.setScalar(1.6); scene.add(card);
+  const cardTex = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#fff4f6'; x.fillRect(0, 0, 96, 128); x.strokeStyle = '#ff8fab'; x.lineWidth = 6; x.strokeRect(6, 6, 84, 116);
+    x.drawImage(heartTex.image, 12, 26, 72, 72); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; })();
+  for (const side of [-1, 1]) {
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), side > 0 ? t(0xffffff, { map: cardTex }) : t(0xfff4f6, { side: THREE.DoubleSide }));
+    leaf.geometry.translate(side * 0.12, 0.16, 0); leaf.rotation.y = side * 0.5; leaf.position.z = side > 0 ? 0.01 : 0; leaf.rotation.x = -0.12; card.add(leaf);
+  }
+  card.visible = false; dayProps.card = card;
+  dayProps.hearts = Array.from({ length: 7 }, () => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, toneMapped: false })); h.visible = false; scene.add(h); return h; });
+  // Easter: painted eggs about the floor (and one on Barry's head: he's bad at hiding them), bunny ears for Nom (not a bunny)
+  const eggCols = [[0x8fd3f4, 0xfff1a8], [0xffb3c7, 0xffffff], [0xc5e8a5, 0xff9fb8], [0xffe08a, 0x9ad0f5], [0xd8b8f0, 0xfff1a8]];
+  const eggTex = ([a, b]) => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#' + a.toString(16).padStart(6, '0'); x.fillRect(0, 0, 64, 64); x.fillStyle = '#' + b.toString(16).padStart(6, '0');
+    for (const y of [20, 40]) x.fillRect(0, y, 64, 6); for (let i = 0; i < 8; i++) { x.beginPath(); x.arc(i * 8 + 4, 30, 2.5, 0, 7); x.fill(); }
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+  dayProps.eggs = [[-0.85, 1.75, 0.3], [0.95, 1.65, -0.4], [-2.05, 1.45, 0.8], [1.55, 1.3, 0.2], [-0.1, 1.95, -1.1]].map(([x, z, a], i) => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 16), t(0xffffff, { map: eggTex(eggCols[i]) }));
+    e.scale.set(1.6, 2.1, 1.6); e.position.set(x, 0.075 * 2.1, z); e.rotation.set(0, a, i % 2 ? 0.5 : 0); if (i % 2) e.position.y = 0.12; scene.add(e); e.visible = false; return e;
+  });
+  const headEgg = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), t(0xffffff, { map: eggTex(eggCols[1]) }));
+  headEgg.scale.set(1.3, 1.7, 1.3); headEgg.position.set(0.05, 2.72, 0.2); headEgg.rotation.z = -0.2; bearBody.add(headEgg); headEgg.visible = false; dayProps.headEgg = headEgg;
+  const ears = new THREE.Group(); ears.position.set(0, 1.34, 0.12); ears.rotation.x = 0.1; ears.scale.setScalar(1.7); alienBody.add(ears);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.016, 8, 32, Math.PI), t(0xffffff)); band.scale.set(1, 0.55, 1); ears.add(band);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Group(); ear.position.set(sx * 0.07, 0.1, 0); ear.rotation.z = -sx * 0.18; ears.add(ear);
+    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.05, 18, 12), t(0xffffff)); outer.scale.set(1, 2.6, 0.45); outer.position.y = 0.12; ear.add(outer);
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10), t(0xffb6c9)); inner.scale.set(1, 3.2, 0.4); inner.position.set(0, 0.12, 0.016); ear.add(inner);
+  }
+  ears.visible = false; dayProps.bunnyEars = ears;
+  // Teddy Bear Day: a rosette on Barry's chest ("Best Bear")
+  const rosette = new THREE.Group(); rosette.position.set(0.52, 1.55, 0.92); rosette.rotation.set(-0.15, 0.45, 0); rosette.scale.setScalar(1.45); bearBody.add(rosette);
+  const blue = t(0x3d7fd9), goldR = t(0xf2c94c);
+  for (const sx of [-1, 1]) { const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.01), blue); tail.position.set(sx * 0.035, -0.12, -0.01); tail.rotation.z = sx * 0.25; rosette.add(tail); }
+  const frill = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14), blue); frill.rotation.x = Math.PI / 2; rosette.add(frill);
+  const middle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 24), goldR); middle.rotation.x = Math.PI / 2; middle.position.z = 0.01; rosette.add(middle);
+  rosette.visible = false; dayProps.rosette = rosette;
+}
+
+function showDayProps(t, sp, W, costume) {
+  dayProps.lanterns.forEach((g, i) => { g.visible = sp === 'lunar'; g.rotation.z = 0.05 * Math.sin(t * 0.9 + i * 2); g.rotation.x = 0.03 * Math.sin(t * 0.7 + i); });
+  dayProps.card.visible = sp === 'valentine';
+  dayProps.hearts.forEach((h, i) => {   // drifting up behind them, each on its own slow loop
+    h.visible = sp === 'valentine';
+    if (!h.visible) return;
+    const k = ((t * 0.07 + i * 0.37) % 1), x = -2.6 + ((i * 0.83) % 1) * 5 + 0.15 * Math.sin(t * 0.8 + i);
+    h.position.set(x, 0.3 + 2.6 * k, -0.8); h.scale.setScalar(0.22 + 0.07 * (i % 3)); h.material.opacity = Math.min(1, Math.min(k / 0.15, (1 - k) / 0.25)) * 0.85;
+  });
+  dayProps.eggs.forEach(e => (e.visible = sp === 'easter'));
+  dayProps.headEgg.visible = sp === 'easter' && !costumeClearance.has(costume) && !W.hats;
+  dayProps.bunnyEars.visible = sp === 'easter' && !costumeClearance.has(costume) && !W.hats;
+  dayProps.rosette.visible = sp === 'teddy';
+}
 // weather: rain behind them, sunglasses on hot days, scarves when it's cold
 const rain = Array.from({ length: 46 }, (_, i) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.2), new THREE.MeshBasicMaterial({ color: 0x9fc4e8, transparent: true, opacity: 0.55, depthWrite: false }));
@@ -1993,6 +2075,7 @@ function costumeToday(n) {
   if (costumeAsked && performance.now() < costumeAsked.until) return costumeAsked.name;
   if (params.has('halloween')) return 'vampire';
   if (santaDay(n)) return 'santa';
+  if (special(n) === 'pirate') return 'pirate';   // (Talk Like a Pirate Day)
   return n.getMonth() === 9 && n.getDate() >= 24 ? COSTUME_DAYS[n.getDate() - 24] : null;
 }
 const COSTUME = { vampire: [vampire, ...batWings, gregWitch], pirate: [], witch: [], mummy: [], devil: [], ghost: [], traveller: [], captain: [], santa: [] };
@@ -2765,17 +2848,20 @@ const BOO_TIMES = sipSchedule(31337, 90, 180, 360);   // ghost day: a spooky noi
 const lineLength = (ln) => ln[4] ?? (ln[1] ? 1.6 + 0.065 * ln[1].length : 1.6);   // (a line can give its own length: the New Year countdown ticks once a second)
 const chatCtx = () => { const n = today(); return { hour: n.getHours(), day: n.getDay(), month: n.getMonth(), date: n.getDate() }; };
 /** one of Puedco's hellos or byes that fits the day (the Christmas ones on Christmas Day) */
-const pickFit = (list) => { const c = chatCtx(), fits = list.filter(x => !x.when || x.when(c)), xm = fits.filter(x => x.xmas), from = xm.length ? xm : fits; return from[Math.floor(Math.random() * from.length)]; };
+const pickFit = (list) => { const sp = list === PUEDCO_HELLO && DAY_HELLO[special()]; if (sp) return sp[Math.floor(Math.random() * sp.length)];   // (his Pig Day and Pizza Day hellos first)
+  const c = chatCtx(), fits = list.filter(x => !x.when || x.when(c)), xm = fits.filter(x => x.xmas), from = xm.length ? xm : fits; return from[Math.floor(Math.random() * from.length)]; };
 /** a chat that fits the moment, not one heard recently (time-of-day ones get first go) */
 function pickChat() {
   const n = today();
-  const c = { hour: n.getHours(), day: n.getDay(), month: n.getMonth(), date: n.getDate(), rain: isRainy(), hot: isHot(), cold: isCold(), costume: costumeToday(n),
+  const c = { hour: n.getHours(), day: n.getDay(), month: n.getMonth(), date: n.getDate(), rain: isRainy(), hot: isHot(), cold: isCold(), costume: costumeToday(n), special: special(n),
               activeMin: D.activeSince == null ? 0 : (performance.now() - D.activeSince) / 60000 };
   D.heard = D.heard || [];
   const pig = D.visiting ? PUEDCO.filter(x => (!x.when || x.when(c)) && !D.heard.includes(x)) : [];
   const pigX = pig.filter(x => x.xmas);   // (on Christmas Day, his Christmas chats first)
   if (pigX.length) { const pick = pigX[Math.floor(Math.random() * pigX.length)]; D.heard.push(pick); return pick; }
   if (pig.length && Math.random() < 0.85) { const pick = pig[Math.floor(Math.random() * pig.length)]; D.heard.push(pick); return pick; }   // (while he's here, mostly his chats)
+  const day = (DAY_CHATS[c.special] || []).filter(x => !D.heard.includes(x));   // (on a special day, its chats first)
+  if (day.length && Math.random() < 0.75) { const pick = day[Math.floor(Math.random() * day.length)]; D.heard.push(pick); return pick; }
   const fits = CHATS.filter(x => !x.when || x.when(c));   // (Puedco's chats come up more while he's here)
   let fresh = fits.filter(x => !D.heard.includes(x));
   if (!fresh.length) { D.heard = []; fresh = fits; }
@@ -2792,7 +2878,8 @@ window.friendReady = () => params.has('visit') || today() >= PUEDCO_FROM;
 function visitDueNow(n) {
   if (n < PUEDCO_FROM) return false;
   if (isXmasDay(n)) return n.getHours() >= 7 && n.getHours() * 60 + n.getMinutes() < XMAS_LEAVE - 30;   // (Christmas Day: from 7 am, all day, even after a restart)
-  if (n.getDay() !== 2 || n.getHours() >= 21) return false;
+  const pigDay = ['pig', 'pizza', 'pancakepizza'].includes(special(n));   // (he also turns up on Pig Day and Pizza Day, hoping)
+  if ((n.getDay() !== 2 && !pigDay) || n.getHours() >= 21) return false;
   const key = n.toDateString(), dueMin = 600 + ((n.getFullYear() * 53 + n.getMonth() * 31 + n.getDate() * 17) % 480);
   if (n.getHours() * 60 + n.getMinutes() < dueMin) return false;
   try { return localStorage.getItem('dbPuedco') !== key; } catch { return !D.visitedToday; }
@@ -2851,6 +2938,8 @@ function nyeSecs(t) {
   if (n.getMonth() === 0 && n.getDate() === 1 && s < 1200) return s;
   return null;
 }
+/** today's special day (days.js), or null; test ?day=name */
+const special = (n = today()) => specialDay(n, params.get('day'));
 const isFestive = (n) => n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6);
 window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit' && !D.visiting && window.friendReady()) D.pendingVisit = true; };
 let lastActivityMs = performance.now();
@@ -2865,7 +2954,8 @@ window.sceneState = () => {
   const n = today();
   return { hour: n.getHours(), minute: n.getMinutes(), weekday: n.getDay(), month: n.getMonth() + 1, date: n.getDate(),
     costume: costumeToday(n), festive: isFestive(n), weather: WEATHER.known ? { code: WEATHER.code, temp: Math.round(WEATHER.temp), day: WEATHER.day } : null,
-    hot: isHot(), cold: isCold(), rain: isRainy(), activity: D.act, asleep: D.sleep > 0.5, puedco: !!D.visiting, friendKnown: window.friendReady() };
+    hot: isHot(), cold: isCold(), rain: isRainy(), activity: D.act, asleep: D.sleep > 0.5, puedco: !!D.visiting, friendKnown: window.friendReady(),
+    dayNote: DAY_NOTES[special(n)] || null };
 };
 window.playBirthday = () => { D.pendingBday = true; lastActivityMs = performance.now(); };   // hats for the party; all day only on the birthday itself
 window.nudge = () => { lastActivityMs = performance.now(); D.napUntil = 0; };
@@ -3436,9 +3526,12 @@ function pose(t) {
   const headwear = costumeClearance.has(costume);
   bearHat.visible = alienHat.visible = W.hats && !headwear;
   // cocoa with a marshmallow in the evening, coffee the rest of the day
-  M.coffee.color.setHex(night ? 0x6b3f22 : C.coffee);
+  const sp = special(), cocoa = night || sp === 'chocolate';   // (cocoa all day on Chocolate Day)
+  M.coffee.color.setHex(cocoa ? 0x6b3f22 : C.coffee);
   const icedDay = isHot();   // a cold drink on a scorcher (no steam)
-  bearMug.userData.marsh.visible = alienMug.userData.marsh.visible = night && !icedDay;
+  bearMug.userData.marsh.visible = alienMug.userData.marsh.visible = cocoa && !icedDay;
+  bearMug.userData.latte.visible = alienMug.userData.latte.visible = sp === 'coffee' && !cocoa && !icedDay;
+  showDayProps(t, sp, W, costume);
   bearMug.userData.setCold(icedDay); alienMug.userData.setCold(icedDay);
   // the lamp after dark
   lamp.visible = dark;
@@ -3615,7 +3708,8 @@ function pose(t) {
   const fx = W.chat && W.chat.fx;
   if (fx === 'hiccup' && /hic/.test(W.chat.text) && W.chat.lineT < 0.35) alien.position.y += 0.09 * Math.sin(Math.PI * W.chat.lineT / 0.35);   // hic!
   if (patN) alien.position.y += 0.05 * Math.abs(Math.sin(patAge * 9)) * Math.exp(-patAge * 1.5);
-  alien.position.y += .145*floatN + 0.07 * beat + .24*W.nyeHopN*W.nomFree;   // (and jumping for the New Year)                                                              // bouncing to the beat
+  alien.position.y += .145*floatN + 0.07 * beat + .24*W.nyeHopN*W.nomFree;   // (and jumping for the New Year)
+  if (special() === 'coffee' && pickup.stand < 0.05) alien.position.y += 0.06 * (1 - W.sleep) * pulse(t % 23, 0, 0.3, 2.6, 3) * Math.abs(Math.sin(t * 9));   // (Coffee Day: little bursts of very bouncy Nom)                                                              // bouncing to the beat
   let tilt = params.has('rest') ? 0 : 0.035 * Math.sin(t * 1.3);
   if (mood === 'curious') tilt += 0.14 * ease;                  // head tilt
   if (mood === 'sleepy') tilt += 0.07 * ease * Math.sin(moodT * 1.2);   // slow, dozy sway
