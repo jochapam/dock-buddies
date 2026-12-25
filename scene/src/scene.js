@@ -2970,7 +2970,10 @@ function direct(t) {
   const stretch = wakeT < 6.5 ? smooth(Math.min((wakeT - 0.8) / 1.2, (4.8 - wakeT) / 1.0)) : 0;
   const yawn = wakeT < 6.5 ? smooth(Math.min((wakeT - 1.2) / 0.6, (3.9 - wakeT) / 0.6)) : 0;
   const nomYawn = wakeT < 6.5 ? smooth(Math.min((wakeT - 2.2) / 0.5, (4.4 - wakeT) / 0.5)) : 0;
-  const nomStretchAmt = wakeT < 6.5 ? smooth(Math.min((wakeT - 2.0) / 0.7, (4.7 - wakeT) / 0.7)) : 0;
+  // (he doesn't get up for it until Greg's put away: a slow start-up can hold him back with Greg, and getting up while he's
+  //  still turned round with his arms down for him looks like stray legs)
+  const nomFree = 1 - smooth01(Math.max(D.croc, D.pot) / 0.12);
+  const nomStretchAmt = wakeT < 6.5 ? nomFree * smooth(Math.min((wakeT - 2.0) / 0.7, (4.7 - wakeT) / 0.7)) : 0;
 
   // the toast: turn towards each other 0-1 s, clink at 1.5 s, a sip together, settle back by 5 s
   // Story time: Barry lifts the book and opens it. A page turns every 5 s, Nom dozes off towards the end,
@@ -3091,7 +3094,7 @@ function direct(t) {
   const clink = toastT < 5 ? Math.max(0, 1 - Math.abs(toastT - 1.6) / 0.35) : 0;
   return { act, actT, visitT, wakeT, idle, sleep: D.sleep, bdayT, cheer: Math.max(cheer, midnight && D.sleep < 0.5 ? 0.7 * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks,
            hats: D.hats || bdayT < BDAY_LEN || thanksT < 4 || params.has('bday') || params.has('hats') || nyeEvening || midnight, presentsT, midnight,
-           stretch, yawn, nomYawn, nomStretch: nomStretchAmt, bMug: D.bMug, nMug: D.nMug, croc: D.croc, beamIn, beamSpark,
+           stretch, yawn, nomYawn, nomStretch: nomStretchAmt, nomFree, bMug: D.bMug, nMug: D.nMug, croc: D.croc, beamIn, beamSpark,
            toastTurn, toastRaise, clink, bookOut, bookOpen, reading, page, pageT, doze,
            pot: D.pot || 0, pourBarry, pourNom, holdOut, chat, movieT, tvOn, bowl, scary: Math.max(scary, D.vampScare || 0), watching, jamIn: D.jamIn || 0, jamSet: D.jamSet || 'party', waveN, waveB, waveT, dt };
 }
@@ -3582,7 +3585,7 @@ function pose(t) {
   const pickup = gregFetch(params.has('greg') ? 0 : W.croc || W.pot);
   // he gets up on his feet for a big stretch too (ahead of his arms going up), and up on tiptoes at the top of it
   const tiptoe = 0.05 * smooth01((W.nomStretch - 0.75) / 0.25);
-  pickup.stand = W.wakeT>4 ? 1-smooth((W.wakeT-4.03)/.73) : smooth01(W.nomStretch*1.6);
+  pickup.stand = W.nomFree * (W.wakeT>4 ? 1-smooth((W.wakeT-4.03)/.73) : smooth01(W.nomStretch*1.6));
   UNIFORM.stand.value = pickup.stand; placeBuckle(smooth01((pickup.stand - 0.2) / 0.6));
   alien.position.y = 0;
   alien.position.y += (cast ? cast.alien.stand(pickup.stand) : nomLegs.set(pickup.stand)) + tiptoe;
