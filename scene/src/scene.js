@@ -2699,6 +2699,38 @@ chatBubble.visible = false; chatBubble.renderOrder = 10; scene.add(chatBubble);
 const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: BUBBLES[0], transparent: true, depthWrite: false }));
 bubble.visible = false; scene.add(bubble);
 
+// Pancake Day: Barry's frying pan (held out in both paws), the pancake in it, and the plate they land on
+const pan = new THREE.Group(); bearArms.add(pan); pan.visible = false;
+{
+  const iron = new THREE.MeshToonMaterial({ color: 0x2c2c30, gradientMap: TOON_BANDS.cel }), wood = new THREE.MeshToonMaterial({ color: 0x8a5a34, gradientMap: TOON_BANDS.cel });
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.21, 0.06, 36, 1, true), iron); dish.material.side = THREE.DoubleSide; pan.add(dish);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(0.21, 36), iron); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.03; pan.add(floor);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.36, 12), wood); handle.rotation.z = Math.PI / 2; handle.position.set(0.42, 0.01, 0); pan.add(handle);
+}
+const pancakeMat = new THREE.MeshToonMaterial({ color: 0xf0c27a, gradientMap: TOON_BANDS.cel });
+const pancakeGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.035, 32);
+const pancake = new THREE.Mesh(pancakeGeo, pancakeMat); pan.add(pancake); pancake.position.y = -0.005;
+const panPlate = new THREE.Group(); scene.add(panPlate); panPlate.position.set(0.95, 0, 1.55); panPlate.visible = false;
+panPlate.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.02, 36), gloss(0xfbf8f2, 0.2)));
+const panStack = Array.from({ length: 6 }, (_, i) => { const c = new THREE.Mesh(pancakeGeo, pancakeMat); c.position.y = 0.03 + i * 0.036; c.rotation.y = i; panPlate.add(c); return c; });
+const butter = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), new THREE.MeshToonMaterial({ color: 0xfff0a0, gradientMap: TOON_BANDS.cel })); panPlate.add(butter);
+// Lunar New Year: a little lion-dance head for Nom (red, gold trim, big eyes, a mouth that flaps)
+const lionHead = new THREE.Group(); lionHead.visible = false;
+{
+  const red = new THREE.MeshToonMaterial({ color: 0xe0302a, gradientMap: TOON_BANDS.cel }), gold = new THREE.MeshToonMaterial({ color: 0xf2c94c, gradientMap: TOON_BANDS.cel }), white = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_BANDS.cel });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 20), red); head.scale.set(1.1, 0.8, 0.95); lionHead.add(head);
+  const brow = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 32, Math.PI), gold); brow.position.set(0, 0.06, 0.12); brow.rotation.x = -0.4; lionHead.add(brow);
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), white); eye.position.set(sx * 0.13, 0.08, 0.27); lionHead.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 10), new THREE.MeshBasicMaterial({ color: 0x111111 })); pupil.position.set(sx * 0.13, 0.08, 0.35); lionHead.add(pupil);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 12), gold); ear.position.set(sx * 0.24, 0.27, 0.02); ear.rotation.z = -sx * 0.4; lionHead.add(ear);
+  }
+  const horn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), gold); horn.position.set(0, 0.3, 0.12); lionHead.add(horn);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), gold); jaw.position.set(0, -0.08, 0.14); lionHead.add(jaw); lionHead.userData.jaw = jaw;
+  const fringe = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.05, 8, 32), white); fringe.rotation.x = Math.PI / 2 - 0.2; fringe.position.y = -0.14; fringe.scale.set(1.1, 0.95, 1); lionHead.add(fringe);
+}
+alienBody.add(lionHead); lionHead.position.set(0, 1.12, 0.3);
+
 const book = new THREE.Group();
 bearArms.add(book);
 book.position.set(...BA([0, 1.13, 1.42]));
@@ -2890,7 +2922,8 @@ const D = { sleep: params.has('preview') || params.has('rest') ? 0 : 1,   // the
             pendingAct: null, actStart: null, act: null, pot: 0, waveStart: null, lastWave: -1e9, wasNear: false, barryJoin: false };
 // Little things they do now and then while awake (one every 4-8 minutes), in this order.
 const ACTS = ['toast', 'croc', 'refill', 'story', 'stretch', 'toast', 'croc', 'refill', 'toast', 'story', 'stretch'];
-const ACT_LEN = { toast: 5, croc: 19, stretch: 10, story: 48, refill: 17, movie: 62, presents: 15 };
+const ACT_LEN = { toast: 5, croc: 19, stretch: 10, story: 48, refill: 17, movie: 62, presents: 15, pancakes: 15, dance: 12 };
+const FLIPS = [4.2, 7.4, 10.6], FLIP_AIR = 1.1;   // pancakes: when Barry tosses each one (the last flips twice: showing off, deadpan)
 const MUG_MOVE = 1.6;
 /** presents are opened once a year (remembered in this Mac's web storage) */
 function giftsOpened() { try { return localStorage.getItem('dbGifts') === String(today().getFullYear()) || D.giftHat; } catch { return !!D.giftHat; } }
@@ -3079,6 +3112,9 @@ function direct(t) {
         if ((h >= 19 || h < 5) && t - (D.lastCosy ?? -1e9) > 3600) { D.act = D.cosyFlip ? 'movie' : 'story'; D.cosyFlip = !D.cosyFlip; D.lastCosy = t; }
         else if ((wd === 0 || wd === 6) && h >= 10 && h < 17 && t - (D.lastMovie ?? -1e9) > 7200) D.act = 'movie';
         if (D.act === 'movie') D.lastMovie = t;
+        const sd = special(td);   // (special days: pancakes, a lion dance)
+        if ((sd === 'pancake' || sd === 'pancakepizza') && D.act !== 'refill' && a.i % 2 === 0) D.act = 'pancakes';
+        if (sd === 'lunar' && D.act !== 'refill' && a.i % 2 === 0) D.act = 'dance';
       }
     }
     if (D.act) { actT = t - D.actStart; act = D.act; if (actT > ACT_LEN[act] || D.sleep > 0.3) { D.act = null; act = null; actT = Infinity; } }
@@ -3104,7 +3140,7 @@ function direct(t) {
   const stretchWindow = wakeT > -MUG_MOVE - 0.5 && wakeT < 5;
   // (mugs also go down to jump for midnight: nyeS)
   D.stretchSoon = stretchWindow;   // (Nom puts his mug beside him, out of the way of his feet, when he gets up to stretch)
-  const bearWants = D.sleep > 0.02 || stretchWindow || (nyeS != null && nyeS > -6 && nyeS < 13) || (act === 'story' && actT < ACT_LEN.story - MUG_MOVE - 0.2)
+  const bearWants = D.sleep > 0.02 || stretchWindow || (nyeS != null && nyeS > -6 && nyeS < 13) || ((act === 'pancakes' || act === 'dance') && actT < ACT_LEN[act] - MUG_MOVE - 0.2) || (act === 'story' && actT < ACT_LEN.story - MUG_MOVE - 0.2)
                   || (act === 'refill' && actT < 14.8)    // Barry sets his mug down next to Nom for a top-up
                   || (act === 'movie' && actT < ACT_LEN.movie - MUG_MOVE - 0.2) || (act === 'presents' && actT < ACT_LEN.presents - MUG_MOVE - 0.2) || jamming || D.jamIn > 0;
   const wantPot = act === 'refill' && actT < 11.4;
@@ -3258,14 +3294,25 @@ function direct(t) {
   const nyeUp = nyeS == null ? 0 : smooth(Math.min(nyeS / 0.4, (11 - nyeS) / 1.2));
   const nyeCrouch = nyeS == null ? 0 : pulse(nyeS, -1.2, -0.35, -0.1, 0.2);
   const nyeHopB = nyeS == null ? 0 : nyeUp * Math.abs(Math.sin(Math.PI * nyeS * 1.5)), nyeHopN = nyeS == null ? 0 : nyeUp * Math.abs(Math.cos(Math.PI * nyeS * 1.5));
-  const nyeHug = nyeS == null ? 0 : smooth(Math.min((nyeS - 13) / 2, (45 - nyeS) / 2));
+  let nyeHug = nyeS == null ? 0 : smooth(Math.min((nyeS - 13) / 2, (45 - nyeS) / 2));
+  // the lion dance (Lunar New Year): up on their feet, hopping in turn and swaying, Nom in a little lion head
+  const danceT = act === 'dance' ? actT : Infinity, danceUp = danceT < 12 ? smooth(Math.min((danceT - MUG_MOVE) / 0.6, (12 - MUG_MOVE * 0.5 - danceT) / 0.8)) : 0;
+  const danceSway = danceUp ? danceUp * Math.sin(danceT * 2.4) : 0;
+  // pancakes: Barry brings out a pan, tosses three, and they land on a plate on the floor
+  const panT = act === 'pancakes' ? actT : Infinity, panOut = panT < 15 ? smooth(Math.min((panT - MUG_MOVE - 0.2) / 0.7, (15 - MUG_MOVE - panT) / 0.7)) : 0;
+  const flipK = FLIPS.findIndex(f => panT >= f && panT < f + FLIP_AIR), flipU = flipK < 0 ? -1 : (panT - FLIPS[flipK]) / FLIP_AIR;
+  const landed = FLIPS.filter(f => panT >= f + FLIP_AIR + 0.4).length;
+  if (panT < 15 && landed > (D.panLanded || 0)) { D.panLanded = landed; D.pancakes = Math.min(6, (D.pancakes || 0) + 1); }
+  if (panT >= 15) D.panLanded = 0;
   const midnight = params.has('fireworks') || (nyeS != null && nyeS >= 0) || (td2.getMonth() === 0 && td2.getDate() === 1 && td2.getHours() === 0 && td2.getMinutes() < 20);
   const toastT = act === 'toast' ? actT : Infinity;
   const toastTurn = toastT < 5 ? smooth(Math.min(toastT / 1.0, (5 - toastT) / 1.0)) : 0;
   const toastRaise = toastT < 5 ? Math.max(0.5 * smooth(Math.min((toastT - 0.4) / 0.8, (4.2 - toastT) / 0.6)),
                                             smooth(Math.min((toastT - 1.9) / 0.6, (3.6 - toastT) / 0.6))) : 0;
   const clink = toastT < 5 ? Math.max(0, 1 - Math.abs(toastT - 1.6) / 0.35) : 0;
-  return { act, actT, visitT, wakeT, idle, sleep: D.sleep, bdayT, cheer: Math.max(cheer, nyeUp, midnight && D.sleep < 0.5 ? 0.7 * (1 - nyeHug) * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks, nyeUp, nyeCrouch, nyeHopB, nyeHopN, nyeHug,
+  return { act, actT, visitT, wakeT, idle, sleep: D.sleep, bdayT, cheer: Math.max(cheer, nyeUp, danceUp * 0.7, midnight && D.sleep < 0.5 ? 0.7 * (1 - nyeHug) * smooth(Math.sin(t * 0.8) * 2) : 0), party, thanks, nyeUp: Math.max(nyeUp, danceUp), nyeCrouch,
+           nyeHopB: Math.max(nyeHopB, danceUp ? 0.5 * danceUp * Math.abs(Math.sin(Math.PI * danceT * 1.2)) : 0), nyeHopN: Math.max(nyeHopN, danceUp ? 0.5 * danceUp * Math.abs(Math.cos(Math.PI * danceT * 1.2)) : 0),
+           nyeHug, danceUp, danceSway, panT, panOut, flipK, flipU,
            hats: D.hats || bdayT < BDAY_LEN || thanksT < 4 || params.has('bday') || params.has('hats') || nyeEvening || midnight, presentsT, midnight,
            stretch, yawn, nomYawn, nomStretch: nomStretchAmt, nomFree, bMug: D.bMug, nMug: D.nMug, croc: D.croc, beamIn, beamSpark,
            toastTurn, toastRaise, clink, bookOut, bookOpen, reading, page, pageT, doze,
@@ -3424,7 +3471,7 @@ function pose(t) {
   // Bear: breathes; sips now and then; on birthdays he raises his mug for a toast.
   let bs = params.has('preview') ? sip(t, 9, 4.8) : sipAt(t, BEAR_SIPS);
   const munch = W.bowl > 0.9 && W.watching > 0.9 && W.scary < 0.1 ? smooth(Math.min(((W.movieT + 2) % 7) / 0.5, (1.6 - ((W.movieT + 2) % 7)) / 0.5)) : 0;
-  bs = Math.max(bs * (1 - bearDown) * (1 - W.waveB), W.cheer * 0.6, W.toastRaise * 0.8, W.bookOut * 0.35,
+  bs = Math.max(bs * (1 - bearDown) * (1 - W.waveB), W.cheer * 0.6, W.toastRaise * 0.8, W.bookOut * 0.35, W.panOut * 0.4,
                 W.bowl * 0.25 + 0.5 * munch, W.jamSet === 'party' ? W.jamIn * (0.22 + 0.3 * beat) : 0);   // book / popcorn bowl / tambourine held up
   const breath = 1 + .035*life.inhale - .029*life.sigh + (0.012 + 0.014 * zz) * Math.sin(t * (1.6 - 0.8 * zz));   // slower, deeper breaths when asleep
   const tall = 1 + 0.045 * W.stretch;          // stretching up tall
@@ -3459,6 +3506,7 @@ function pose(t) {
   bear.position.y = (cast ? cast.bear.stand(bearStand) : bearLegs.set(bearStand)) + .21*floatB + .16*W.nyeHopB;   // up on his feet for his stretch (or jumping for the New Year)
   bearBody.scale.y *= 1 - .07*W.nyeCrouch;
   bear.rotation.y -= .22*W.nyeHug;   // (turned to Nom, snuggled up against him)
+  bearBody.rotation.z += .09*W.danceSway;   // (swaying in the lion dance)
   bearBlob.position.y = (.005 - bear.position.y) / bear.scale.y;   // (his shadow stays on the floor)
   UNIFORM.bearStand.value = bearStand;
   roomAbove(bear.position.y + (costumeClearance.get(costume) || 0));                                // (and the view eases back to keep his head in)
@@ -3507,6 +3555,24 @@ function pose(t) {
   if (W.scary > 0.3 || munch > 0.3) { bearYawn.visible = true; bearMouthLine.visible = false; }
   bearYawn.scale.set(0.075 * (0.6 + 0.4 * mo), 0.1 * mo, 0.04);
 
+  // the pan: out in front at chest height, a little jerk up on each toss, the pancake up, over and back down
+  pan.visible = W.panOut > 0.01;
+  if (pan.visible) {
+    const toss = W.flipK >= 0 ? pulse(W.flipU, 0, 0.08, 0.15, 0.3) : 0, catchDip = W.flipK >= 0 ? pulse(W.flipU, 0.85, 0.95, 1, 1.15) : 0;
+    pan.position.set(...BA([0.05, 0.75 + 0.35 * W.panOut + 0.08 * toss - 0.04 * catchDip, 1.25 + 0.2 * W.panOut]));
+    pan.scale.setScalar(smooth(W.panOut / 0.4));
+    pan.rotation.set(BEAR_ARM_LIFT * bs + 0.25 - 0.25 * toss, 0.35, 0);   // (kept level, tipped towards us so the pancake shows)
+    const u = W.flipU, n = W.flipK === FLIPS.length - 1 ? 2 : 1;
+    pancake.visible = W.panT < FLIPS[FLIPS.length - 1] + FLIP_AIR + 0.4 || W.flipK >= 0;
+    pancake.position.y = u >= 0 ? -0.005 + 0.9 * Math.sin(Math.PI * u) : -0.005;
+    pancake.rotation.x = u >= 0 ? -Math.PI * 2 * n * smooth01(u) : 0;
+  }
+  // the plate on the floor: the day's pancakes pile up (from the first batch on)
+  const pcakes = special() === 'pancake' || special() === 'pancakepizza' ? (D.pancakes || 0) : 0;
+  panPlate.visible = pcakes > 0 && !tv.visible;
+  panStack.forEach((c, i) => (c.visible = i < pcakes)); butter.position.y = 0.03 + pcakes * 0.036 + 0.01;
+  lionHead.visible = W.danceUp > 0.02;
+  if (lionHead.visible) { lionHead.scale.setScalar(1.55 * smooth(W.danceUp / 0.5)); lionHead.userData.jaw.rotation.x = 0.35 * Math.max(0, Math.sin(t * 9)); }
   // the book: appears from his lap, opens, and turns its pages
   book.visible = W.bookOut > 0.01;
   if (book.visible) {
@@ -3549,7 +3615,8 @@ function pose(t) {
     chatBubble.material.map = chatTexture(c.who, c.text); chatBubble.material.opacity = a;
     const sz = 1.0 * (0.85 + 0.15 * smooth(c.lineT / 0.25));
     chatBubble.scale.set(1.7 * sz, 1.7 * sz * 300 / 640, 1);
-    chatBubble.position.set(c.who === 'P' ? 1.05 : c.who === 'O' ? 0.55 + camera.position.x - CAM_POS.x : -1.35, c.who === 'P' ? 1.75 : c.who === 'O' ? 2.55 : 2.42, 1.6);
+    const insp = c.who === 'O' && D.inspectAt != null;   // (Oompha's inspection: beside him, in the living room)
+    chatBubble.position.set(c.who === 'P' ? 1.05 : insp ? 1.25 : c.who === 'O' ? 0.55 + camera.position.x - CAM_POS.x : -1.35, c.who === 'P' ? 1.75 : insp ? 1.85 : c.who === 'O' ? 2.55 : 2.42, 1.6);
   } else chatBubble.visible = false;
   // a speech bubble with the picture he's describing
   const bub = W.reading ? smooth(Math.min((W.pageT - 0.9) / 0.4, (4.3 - W.pageT) / 0.4)) : 0;
@@ -3787,6 +3854,7 @@ function pose(t) {
   tilt -= .052*pulse(W.wakeT,4.22,4.66,4.72,5.2);
   alienBody.rotation.z = tilt * (1 - nz) - 0.205 * nz + .038*meet.tap + .024*sleepN.twitch;   // asleep: leans over onto Barry
   { const k = booSway(W, 'N', t); alienBody.rotation.z += 0.09 * k; alien.position.y += 0.05 * Math.abs(k); }   // floaty ghost wobble
+  alienBody.rotation.z -= .1*W.danceSway;   // (swaying in the lion dance)
   alienTwist.rotation.y = pickup.turn + .43*W.pourBarry;
   if (!params.has('soloalien')) alien.rotation.y = 0.3 * W.toastTurn + 0.35 * W.watching + .42*meet.offer + .24*meet.tug + .22*pair.look - .23*pair.away;
   const nomTall = 1 + 0.06 * W.nomYawn + .012*nz*Math.sin(.95*t);
@@ -4199,6 +4267,29 @@ function pose(t) {
     setMouth(W.nomYawn > .05 || round > .5 ? 'o' : grin > .5 ? 'open' : 'smile');
   }
 }
+// World Elephant Day: Oompha hops in for a surprise inspection (once, from 11 am or as soon as they're awake after;
+// remembered for the day in buddies.inspected; test ?inspect=s, seconds into it)
+const INSPECT_LEN = 46, INSPECT_KEY = 'buddies.inspected';
+function inspectPose(t) {
+  if (ceoOn()) return;
+  const n = today(), key = n.toDateString();
+  if (params.has('inspect')) { if (D.inspectAt == null) D.inspectAt = t - +params.get('inspect'); }
+  else if (D.inspectAt == null && special(n) === 'elephant' && n.getHours() >= 11 && n.getHours() < 21 && D.sleep < 0.05 && !D.act && !D.visiting && !D.chat) {
+    let done = false; try { done = localStorage.getItem(INSPECT_KEY) === key; } catch {}
+    if (!done) { D.inspectAt = t; try { localStorage.setItem(INSPECT_KEY, key); } catch {} }
+  }
+  const it = D.inspectAt == null ? Infinity : t - D.inspectAt;
+  if (it > INSPECT_LEN) { if (oompha.parent === scene && oompha.visible) oompha.visible = false; return; }
+  if (oompha.parent !== scene) { scene.add(oompha); oompha.rotation.set(0, 0, 0); }
+  oompha.visible = true; oompha.scale.setScalar(0.62);
+  // hops in from the right (little stiff hops: he doesn't hurry), surveys, hops out again
+  const inK = smooth01(it / 3.2), outK = smooth01((it - (INSPECT_LEN - 3.4)) / 3.2);
+  oompha.position.set(1.4 + 2.2 * (1 - inK) + 2.2 * outK, 0.08 * Math.abs(Math.sin(it * 6)) * (inK < 1 || outK > 0 ? 1 : 0), 1.35);
+  oompha.rotation.y = -0.35 + 0.25 * Math.sin(it * 0.5) * inK * (1 - outK) + (outK > 0 ? 0.9 * smooth01(outK * 3) : 0);   // (turning to go)
+  oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6), 0, 0);
+  if (it > 3.4 && !D.inspectSaid) { D.inspectSaid = true; D.chat = { conv: OOMPHA_INSPECTION[Math.floor(Math.random() * OOMPHA_INSPECTION.length)], start: t }; }
+  if (it > INSPECT_LEN - 9 && !D.inspectBye) { D.inspectBye = true; D.chat = { conv: OOMPHA_LEAVING[Math.floor(Math.random() * OOMPHA_LEAVING.length)], start: t }; }
+}
 // Thursday 10 December: the office replaces the usual scene
 function ceoPose(t) {
   const on = ceoOn(); ceo.visible = on;
@@ -4348,7 +4439,7 @@ if (params.has('soloalien')) { bear.visible = false; alien.position.set(-0.45, 0
 if (params.has('greg')) { bear.visible = false; alien.visible = false; scene.add(croc); croc.position.set(-0.4, 1.0, 0.8); croc.scale.setScalar(1.75); croc.rotation.y = -0.3; }   // Greg on his own
 if (params.has('solo')) { if (params.has('nomug')) bearMug.visible = false; alien.visible = false; bear.position.x = -0.45; bear.rotation.y = THREE.MathUtils.degToRad(+params.get('turn') || 0); }
 const outline = STYLE === 'toon' ? new OutlineEffect(renderer, { defaultThickness: 0.0045, defaultColor: [0.16, 0.11, 0.08] }) : null;
-function renderAt(t) { vampTick(t); pose(t); ceoPose(t); vampPose(t); (outline || renderer).render(scene, camera); }
+function renderAt(t) { vampTick(t); pose(t); ceoPose(t); inspectPose(t); vampPose(t); (outline || renderer).render(scene, camera); }
 window.renderAt = renderAt;
 window.__params = params;   // (for test stills)
 window.__camera = camera; window.__pose = pose; window.__D = D; window.__dbg = { bearScarf, nomScarf, scene };       // (for stepping through time in tests without drawing)
