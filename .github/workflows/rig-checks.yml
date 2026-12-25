@@ -1,7 +1,7 @@
 name: Dock Buddies review builds
 on:
   push:
-    branches: [review/dock-buddies-rigs]
+    branches: [main]
 permissions:
   contents: read
 jobs:
