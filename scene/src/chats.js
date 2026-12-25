@@ -208,6 +208,18 @@ export const SURPRISES = [
 ];
 
 // Ghost day: every few minutes one of them does a spooky ghost noise (fx 'boo' sways them about while they do)
+// New Year's Eve: the countdown, one line a second in time with the clock (the 5th item is a line's length), started 11 s
+// before midnight, then the cheers as they jump for joy
+export const NYE_COUNT = { lines: [
+  ['N', 'Here it comes!', 'happy', 'happy', 1], ['N', 'Ten!', 'happy', 'happy', 1], ['B', 'Nine.', 'normal', 'happy', 1],
+  ['N', 'Eight!', 'happy', 'happy', 1], ['B', 'Seven.', 'normal', 'happy', 1], ['N', 'Six!', 'happy', 'happy', 1],
+  ['B', 'Five.', 'normal', 'happy', 1], ['N', 'Four!', 'happy', 'happy', 1], ['B', 'Three.', 'normal', 'happy', 1],
+  ['N', 'Two!', 'happy', 'happy', 1], ['B', 'One.', 'normal', 'happy', 1],
+  ['N', 'HAPPY NEW YEAR!!!', 'happy', 'happy', 3.5], ['B', 'Happy New Year, Nom.', 'happy', 'happy', 3],
+  ['B', 'Barry has made some resolutions.', 'normal', 'curious'], ['N', 'Ooh! What are they?', 'normal', 'curious'],
+  ['B', 'Barry will tell Nom next year.', 'happy', 'normal'], ['N', 'Hahaha! Next year!', 'happy', 'giggle'],
+] };
+
 export const BOOS = [
   { fx: 'boo', lines: [['B', 'Boooooo…', 'normal', 'o'], ['N', 'Eek!', 'normal', 'o'], ['N', 'Boo to you too!', 'happy', 'giggle']] },
   { fx: 'boo', lines: [['N', 'Ooooooooh…', 'normal', 'o'], ['B', 'Very spooky, Nom.', 'happy', 'giggle']] },

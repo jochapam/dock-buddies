@@ -241,14 +241,20 @@ async function character(name, data, bands) {
     }
   }
 
-  function face(ears, { grin, round, sleep, yawn, sip, wave }) {
+  // talk: { t, end, rounds } while he says a line: his mouth opens and closes about 4.5 times a second through the
+  // line's vowels ("o"/"u" round, the rest "ee"), easing in and out
+  function face(ears, { grin, round, sleep, yawn, sip, wave, talk }) {
     for (const [k,s] of sides) {
       const lean = -(ears.x+s*ears.y);
       turn('EarMid'+k,0,0,.7*lean);
       turn('EarTip'+k,0,0,.45*lean);
     }
     const u = wave * 4.02 / 3.2;
-    const helloE = gate(u,.63,.88,1.02,1.23), helloO = gate(u,1.23,1.48,1.77,2.13);
+    let helloE = gate(u,.63,.88,1.02,1.23), helloO = gate(u,1.23,1.48,1.77,2.13);
+    if (talk && talk.t < talk.end) {
+      const k = Math.floor(talk.t * 4.5), open = .75 * Math.sin(Math.PI * (talk.t * 4.5 - k)) ** 2 * smooth(talk.t / .1) * smooth((talk.end - talk.t) / .15);
+      if (talk.rounds.length && talk.rounds[k % talk.rounds.length]) helloO = Math.max(helloO, open); else helloE = Math.max(helloE, open);
+    }
     // "Smile" is a toothy grin. Use the closed smile for the
     // remaining weight, including the pause between vowels.
     const awake = (1-yawn)*(1-smooth(sleep,.05,.85));
