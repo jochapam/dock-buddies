@@ -55,7 +55,10 @@ export function looseScarf(group) {
       const x = rest[3*i]+lag.x*k*.94;
       const z = rest[3*i+2] - lag.y*k*.47;
       const floor = (.025-e[13]-e[1]*x-e[9]*z)/Math.max(.4,e[5]);
-      const y = Math.max(floor,rest[3*i+1]+Math.abs(lag.x)*k*k*.23);
+      // Unfold the lower bend as the neck rises away from the floor.
+      const unfold = T.MathUtils.smoothstep(k,.41,.84);
+      const drop = Math.min(0,floor-.02)*unfold;
+      const y = Math.max(floor,rest[3*i+1]+drop+Math.abs(lag.x)*k*k*.23);
       p.setXYZ(i,x,y,z);
       if (i===p.count-1) offset.set(x-rest[3*i],y-rest[3*i+1],z-rest[3*i+2]);
     }

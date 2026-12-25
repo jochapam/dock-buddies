@@ -1823,32 +1823,45 @@ const nomSunnies = alienEyes.map(({ white }) => {
 });
 const nomBridge = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.022, 8, 20, Math.PI), nomFrameMat);
 nomBridge.position.set(0, 1.14, alienFrontZ(0, 1.14) + 0.05); nomBridge.visible = false; alienBody.add(nomBridge);
-function scarf(radius, tube, sx, sz, parent, y) {
+// Ellipses fitted to the rigged torsos. Rise over the shoulder sockets
+// while keeping the front edge below the moving mouths.
+function neckBand(nom, tube, mat) {
+  const radius = nom ? .718 : 1.155, depth = nom ? .438 : .958;
+  const geo = new THREE.TorusGeometry(radius,tube,16,80);
+  const p = geo.attributes.position;
+  for (let i=0;i<p.count;i++) {
+    const x = p.getX(i), z = p.getY(i);
+    const side = x/Math.hypot(x,z);
+    const lift = nom ? .245*THREE.MathUtils.smoothstep(Math.abs(side),.315,.87) : .105*side**4;
+    p.setXYZ(i,x,z*depth/radius,p.getZ(i)-lift);
+  }
+  geo.computeVertexNormals();
+  const ring = new THREE.Mesh(geo,mat);
+  ring.rotation.x = Math.PI/2;
+  return ring;
+}
+function scarf(nom, parent) {
+  const radius = nom ? .626 : .98, tube = nom ? .064 : .1;
   const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d');
   for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d8343a'; g.fillRect(i * 8, 0, 8, 8); }
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.repeat.x = 10;
   const mat = new THREE.MeshToonMaterial({ map: tx, gradientMap: TOON_BANDS.cel });
-  const grp = new THREE.Group(); parent.add(grp); grp.position.y = y; grp.scale.set(sx, 1, sz);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, 48), mat); ring.rotation.x = Math.PI / 2; grp.add(ring);
+  const grp = new THREE.Group(); parent.add(grp); grp.position.y = nom ? .642 : 1.66;
+  grp.add(neckBand(nom,tube,mat));
   const end = new THREE.Mesh(new RoundedBoxGeometry(tube * 2, radius * 0.7, tube * 1.2, 3, tube * 0.5), mat);
   end.geometry.translate(0,-radius*.35,0);
   // Continue the stripes across the end, including its rounded edges.
   const tip = end.geometry.attributes.position;
   const uv = end.geometry.attributes.uv;
   for (let i=0;i<tip.count;i++) uv.setXY(i,-tip.getY(i)/radius*.12,.5);
-  end.position.set(-radius*.45,0,radius*.9); end.rotation.z = .15; grp.add(end);
+  end.position.set(nom ? -.092 : -.23,0,nom ? .44 : .99);
+  if (nom) end.scale.y = .75;
+  grp.add(end);
   grp.userData.tail = end;
   grp.visible = false; return grp;
 }
-const bearScarf = scarf(0.98, 0.11, 1.08, 0.87, bearBody, 1.66);
-const nomScarf = scarf(.626, .066, .903, .706, alienBody, .685);
-// Tuck the wrap above the arm sockets, with the free end between the paws.
-nomScarf.userData.tail.position.set(-.102,0,.647);
-nomScarf.userData.tail.scale.y = .75;
-const nomWrap = nomScarf.children[0].geometry;
-const band = nomWrap.attributes.position;
-for (let i=0;i<band.count;i++) band.setZ(i,band.getZ(i)-.12*band.getX(i)**2/.626**2);
-nomWrap.computeVertexNormals();
+const bearScarf = scarf(false,bearBody);
+const nomScarf = scarf(true,alienBody);
 
 // festive: Santa hats, a little tree with twinkling lights, presents on Christmas Day, fireworks at New Year
 const bearLag = follower(12), nomLag = follower(14);
@@ -2017,8 +2030,8 @@ const bellPivot = new THREE.Group(), tassels = [];
 {
   const collar = wear('santa', new THREE.Group(), bearBody);
   const felt = toon(0x276045), brass = toon(0xffbe36);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(1,.075,16,64),felt);
-  band.rotation.x = Math.PI/2; band.position.y = 1.63; band.scale.set(1.08,.866,1.18); collar.add(band);
+  const band = neckBand(false,.088,felt);
+  band.position.y = 1.63; collar.add(band);
   collar.add(bellPivot);
   bellPivot.position.set(0, 1.63, fz(0, 1.49) + .102);
   const bell = new THREE.Group(); bellPivot.add(bell);
@@ -2232,15 +2245,14 @@ const bandage = toon(0xf0e8d6);
     return wear('traveller', grp, parent);
   }
   { // Barry's scarf: wrapped round his neck, one end down his front and trailing along the floor, the other over his shoulder
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 12, 64), scarfMat);
     const rc = document.createElement('canvas'); rc.width = 256; rc.height = 8; const rg = rc.getContext('2d');
     rg.translate(0, 8); rg.rotate(-Math.PI / 2); rg.drawImage(scarfTex.image, 0, 0);   // the same stripes, turned to run round the ring
     const st = new THREE.CanvasTexture(rc); st.colorSpace = THREE.SRGBColorSpace; st.wrapS = THREE.RepeatWrapping; st.repeat.set(2.5, 1); st.magFilter = THREE.NearestFilter;
-    ring.material = toon(0xffffff, { map: st }); ring.rotation.x = Math.PI / 2; ring.position.y = 1.66; ring.scale.set(0.98 * 1.08, 0.98 * 0.87, 1.3);
+    const ring = neckBand(false,.123,toon(0xffffff, { map: st })); ring.position.y = 1.66;
     wear('traveller', ring, bearBody);
-    const on = (x, y, out) => [x, y, fz(x, y) + out];
-    scarfStrip([on(-0.3, 1.62, 0.1), on(-0.4, 1.3, 0.07), on(-0.45, 0.95, 0.06), on(-0.42, 0.62, 0.08), [-0.35, 0.32, 1.45], [-0.15, 0.03, 1.78], [0.35, 0.02, 1.95], [0.75, 0.02, 1.85]], 0.3, bearBody);
-    scarfStrip([on(0.55, 1.66, 0.1), [0.98, 1.62, 0.35], [1.12, 1.25, 0.25], [1.2, 0.8, 0.3], [1.26, 0.35, 0.4], [1.3, 0.03, 0.62]], 0.3, bearBody);
+    // Pass outside the mug on the floor, with the second end behind the arm.
+    scarfStrip([[-.2,1.68,1.03],[-.23,1.32,1.045],[-.33,.95,1.04],[-.5,.62,1.2],[-.61,.32,1.48],[-.62,.03,1.8],[-.32,.02,2.08],[.17,.02,2.15]], .28, bearBody);
+    scarfStrip([[.88,1.73,-.61],[1.12,1.54,-.43],[1.24,1.25,-.27],[1.32,.8,-.16],[1.36,.35,-.12],[1.38,.03,.08]], .28, bearBody);
   }
   { // Barry's fedora: a pinched crown with a dark band and a wide brim
     const felt = toon(0x6e5440), g = new THREE.Group();
@@ -3415,10 +3427,11 @@ function pose(t) {
   bearSanta.visible = festive && !W.hats && !headwear;
   nomSanta.visible = costume === 'santa' || bearSanta.visible;
   pigSanta.visible = false; PIG_SWEATER.value = festive || params.has('sweater') ? 1 : 0;   // (on Santa Nom days Barry's a reindeer instead)
-  bearScarf.visible = costume !== 'traveller' && !!(cold || (festive && D.giftScarf));
+  // Cold weather must not put a second wrap over a collar, sheet or uniform.
+  const winterWrap = !['traveller','santa','ghost','captain','mummy'].includes(costume);
+  bearScarf.visible = winterWrap && !!(cold || (festive && D.giftScarf));
   bearScarf.scale.setScalar(1); if (W.presentsT < 4) bearScarf.scale.setScalar(Math.max(0.01, smooth((W.presentsT - 2.5) / 0.6)));
-  bearScarf.scale.x *= 1.08; bearScarf.scale.z *= 0.87;
-  nomScarf.visible = cold && costume !== 'traveller';
+  nomScarf.visible = cold && winterWrap;
   gregSanta.visible = !['pirate','witch','traveller'].includes(costume) && !!(festive && (D.giftHat || params.has("gifthat")));
   tree.visible = festive && !tv.visible;
   tree.position.set(...(W.visitT < visitLen() ? [1.72, 0, -0.15] : [1.4, 0, 1.45]));   // (stepped aside for Puedco)
@@ -3881,8 +3894,8 @@ function pose(t) {
     tie.rotation.set(0,.65*nTrail.y,-swing);
     tie.position.set(-.51-.115*Math.cos(swing),1.42+.115*Math.sin(swing),.12-.07*nTrail.y);
   }
-  bearScarf.userData.tail.rotation.set(-.34*bTrail.y,0,.15+.94*bTrail.x);
-  nomScarf.userData.tail.rotation.set(-.4*nTrail.y,0,.16+.75*nTrail.x);
+  bearScarf.userData.tail.rotation.set(-.135-.22*bTrail.y,0,.15+.94*bTrail.x);
+  nomScarf.userData.tail.rotation.set(-.09-.19*nTrail.y,0,.16+.75*nTrail.x);
   if (costume==='traveller') for (const drape of longScarves) drape(bTrail);
   if (ghost) {
     bearSheet.move(t,bearBody,floatB,cast?.bear);

@@ -237,6 +237,33 @@ def exercise(page, url, web):
           outfit.value='winter'; clips.selectedIndex=15; clips.onchange();
           range.value=2.1; range.oninput();
           if (!__dbg.nomScarf.visible || !__puedco.visible) throw Error('winter accessories');
+          // Compare the band's outer ellipse to skinned torso samples at
+          // neck height, in the scarf parent's frame. Arms may pass in front.
+          for (const [name,scarf] of [['Nom_Body',__dbg.nomScarf],['Barry_Body',__dbg.bearScarf]]) {
+            const body = __dbg.scene.getObjectByName(name), ring = scarf.children[0];
+            const p = scarf.position.clone();
+            const local = scarf.parent.matrixWorld.clone().invert();
+            const band = local.clone().multiply(ring.matrixWorld);
+            let width=0, depth=0, samples=0;
+            for (let i=0;i<ring.geometry.attributes.position.count;i++) {
+              ring.getVertexPosition(i,p).applyMatrix4(band);
+              width=Math.max(width,p.x);
+              depth=Math.max(depth,p.z);
+            }
+            local.multiply(body.matrixWorld);
+            for (let i=0;i<body.geometry.attributes.position.count;i++) {
+              body.getVertexPosition(i,p).applyMatrix4(local);
+              if (p.z<0 || Math.abs(p.y-scarf.position.y)>.04) continue;
+              if (Math.hypot(p.x/width,p.z/depth)>.98) throw Error(name+' scarf inside torso');
+              samples++;
+            }
+            if (!samples) throw Error(name+' missing neck samples');
+          }
+          for (const name of ['santa','traveller','ghost','captain','mummy']) {
+            __params.set('costume',name);
+            __pose(2.1);
+            if (__dbg.nomScarf.visible || __dbg.bearScarf.visible) throw Error('double wrap '+name);
+          }
           return pairs;
         }""")
         print('Checked costume and animation pairs',count,flush=True)
