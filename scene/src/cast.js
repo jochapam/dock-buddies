@@ -103,9 +103,9 @@ async function character(name, data, bands) {
   const lower = aim('Forearm', ...(big ? [-.39,-.11,.42] : [-.17,-.11,.16]), .19,1,.2);
   const axis = zAxis.clone().applyQuaternion(lower.parent.invert());
   const pivot = big ? new T.Vector3(0,-.1128,.2228) : new T.Vector3(0,-.0912,.0912);
-  function arms(angle, stretch, waveTime, instrument, beat, phase, hold, {adjust=0, reach=0, hug} = {}) {
+  function arms(angle, stretch, waveTime, instrument, beat, phase, hold, {adjust=0, reach=0, hug, pickup} = {}) {
     const squeeze = hug?.squeeze || 0;
-    shape('Grip', (.35+.34*adjust)*hold + .7*squeeze);
+    shape('Grip', (.35+.34*adjust)*hold + .7*squeeze + .52*(pickup?.carry || 0));
     const u = (waveTime - (big ? 1.2 : 0)) * 4.02 / (big ? 3 : 3.2);
     const lift = gate(u, .22, 1.15, 2.91, 3.74) * (1 - stretch);
     for (const [k,s] of sides) {
@@ -124,6 +124,11 @@ async function character(name, data, bands) {
       delta.multiplyScalar((1-up)*(1-tidy)*(k === side ? 1-lift : 1));
       delta.x += s*.019*adjust + .19*tidy;
       delta.z += .24*tidy;
+      if (pickup) {
+        delta.x += (s>0 ? .12 : .018)*pickup.grab;
+        delta.z += .125*pickup.grab + .135*pickup.carry;
+        delta.y += -.058*pickup.grab + .048*pickup.carry;
+      }
       if (hug) {
         delta.x += -.052*s*squeeze + .047*hug.nuzzle - .073*hug.shift;
         delta.y += .12*hug.lift + .044*hug.shift;

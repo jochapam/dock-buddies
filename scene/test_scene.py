@@ -95,6 +95,25 @@ def exercise(page, url, web):
       check(__puedco.visible && __pigTea().visible, 'Puedco and tea');
       frame({croc:1});
       check(__W.croc === 1 && get('Greg_detail0').parent.parent.visible, 'Greg');
+      // Sample pickup and return. Neither the standing morph nor the old
+      // root-height hop should run while Nom is reaching for Greg.
+      const nom = get('Nom_Body');
+      let seat = nom;
+      while (seat.parent !== __dbg.scene) seat = seat.parent;
+      const seatedY = seat.position.y;
+      const toy = get('Greg_detail0').parent.parent;
+      let previous = null;
+      for (let i=0; i<=100; i++) {
+        const c = 1-Math.abs(1-i/50);
+        frame({croc:c,rest:1},i*.068);
+        check(nom.morphTargetInfluences[nom.morphTargetDictionary.Standing] === 0, 'stood for Greg');
+        check(Math.abs(seat.position.y-seatedY) < .001, 'jumped for Greg');
+        if (c > 0 && c < .94) {
+          const p = toy.getWorldPosition(toy.position.clone());
+          if (previous) check(p.distanceTo(previous)<.2, 'Greg jumped at '+c);
+          previous = p;
+        } else previous = null;
+      }
       for (const [act,len] of Object.entries({toast:5,croc:19,stretch:10,story:48,refill:17,movie:62,presents:15})) {
         for (let at=0;at<=len;at+=.5) {
           frame({act,at},at);

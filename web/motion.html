@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dock Buddies · Animation review</title>
 <style>
@@ -29,7 +30,7 @@ const clips = [
   ['Ghosts · Hello and boo',10,t=>({costume:'ghost', wave:t, ...(t>=4.6 ? {boo:2,ct:t-4.6} : {})})],
   ['Copycat · Caught looking',6.5,t=>({moment:'copy',mt:t})],
   ['Straightening the hat',4.8,t=>({costume:'witch',moment:'fix',mt:t})],
-  ['A hug for Greg',12,t=>({croc:Math.min(1,t/2.8)}),5.8],
+  ['Nom picks up Greg',15.4,t=>({croc:Math.min(1,t/3.4,(15.4-t)/3.4)}),5.2],
   ['Puedco · The last pearl',5.6,t=>({visit:15,pearl:t})],
   ['Hello',5,t=>({wave:t})],
   ['Stand, stretch and yawn',6.5,t=>({wake:t,mug:1})],
@@ -40,7 +41,8 @@ const clips = [
 ];
 for (const [name] of clips) select.add(new Option(name));
 const start = async () => {
-  history.replaceState(null,'','?preview');
+  if (location.hash==='#greg') select.selectedIndex=3;
+  history.replaceState(null,'','?preview'+location.hash);
   window.__WEB = true;
   Object.defineProperty(window,'__WEB_BOTTOM',{get:()=>$('footer').offsetHeight+8});
   const get = async path => {

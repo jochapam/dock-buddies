@@ -2515,22 +2515,36 @@ flip.position.z = 0.022;
 book.visible = false;
 const CROC_HUG = { p: [0.04, 0.46, 0.68], r: [0, -0.4, 0.08] };
 const CROC_SCALE = 0.76;       // across Nom's tummy, resting on its paws
-const CROC_HOLD = { p: [0.02, 0.66, 0.6], r: [0, -0.4, 0.08] };   // carried in front of Nom's chest
-const CROC_FLOOR = { p: [0, 0.16, 0.85], r: [0, -0.4, 0.0] };    // lying on the floor where Nom picks him up (in front of Nom, once he's turned round)
+const CROC_FLOOR = { p: [-.31,.19,-.83], r: [0,-1.55,0] };
 const CROC_FETCH = 3.4;        // seconds to fetch Greg (or put him back)
-const NOM_TURN = -Math.PI;     // Nom turns right round to reach him (he waits directly behind Nom, out of sight)
-// The fetch, as Greg's progress c goes 0 -> 1 (and the same backwards to put him away): Nom gets up on his feet, hops round
-// to face Greg, leans down and picks him up, hops back round carrying him, and plops down for a cuddle.
+
+// Greg waits behind Nom. Turn in the seat, gather him with both paws,
+// lift him clear of the mug, then settle him in Nom’s lap. Reversible.
 function gregFetch(c) {
+  const phase = (a,b) => smooth01((c-a)/(b-a));
+  const gather = pulse(c,.18,.36,.43,.63);
+  const carry = pulse(c,.42,.61,.79,.97);
+  return {
+    stand:0, hop:0, sit:1,
+    turn:-1.68*pulse(c,.055,.35,.49,.88),
+    glance:pulse(c,0,.095,.43,.78),
+    grab:gather, held:phase(.30,.58), carry,
+    lean:.09*pulse(c,.03,.19,.28,.45)-.068*pulse(c,.54,.68,.72,.89),
+    plop:.65*gather+.42*pulse(c,.81,.92,.94,1),
+  };
+}
+
+// The refill still uses the standing turn to retrieve the coffee pot.
+function potFetch(c) {
   const ph = (a, b) => smooth01((c - a) / (b - a));
   const turnT = c < 0.5 ? (c - 0.18) / 0.24 : (c - 0.58) / 0.24;      // 0..1 through each turn
   return {
     stand: ph(0, 0.16) * (1 - ph(0.84, 1)),                          // up on his feet, and back down
-    turn: NOM_TURN * (ph(0.18, 0.42) - ph(0.58, 0.82)),
+    turn: -Math.PI * (ph(0.18, 0.42) - ph(0.58, 0.82)),
     hop: turnT > 0 && turnT < 1 ? Math.abs(Math.sin(2 * Math.PI * turnT)) : 0,   // two little hops each way
-    grab: c > 0.42 && c < 0.58 ? Math.sin(Math.PI * (c - 0.42) / 0.16) : 0,     // leaning down to Greg
+    grab: c > 0.42 && c < 0.58 ? Math.sin(Math.PI * (c - 0.42) / 0.16) : 0,     // leaning down to the pot
     held: ph(0.46, 0.54),                                            // 0 on the floor, 1 in his arms
-    sit: ph(0.84, 1),                                                // settling Greg into a cuddle as he sits
+    sit: ph(0.84, 1),                                                // settling the pot as he sits
     plop: c > 0.9 ? Math.sin(Math.PI * (c - 0.9) / 0.1) : (c > 0 && c < 0.08 ? Math.sin(Math.PI * c / 0.08) : 0),   // a squash as he lands (or pushes off)
   };
 }
@@ -2669,6 +2683,7 @@ const ALIEN_MUG_SIDE = UA([-0.55, 0.22, 0.62]);   // out of the way while Nom cu
 // while they lean and turn.
 const bearFloor = new THREE.Object3D(); bearFloor.position.set(0, 0.24, 1.55); bear.add(bearFloor);
 const nomFloor = new THREE.Object3D(); alien.add(nomFloor);
+const GREG_MUG_SPOT = [.58, .22, .83];  // opposite the paw reaching for Greg
 const NOM_FLOOR = [0, 0.22, 0.78], NOM_SIDE = [-0.55, 0.22, 0.62];
 const D = { sleep: params.has('preview') || params.has('rest') ? 0 : 1,   // they start the day asleep and wake up with a stretch
             lastT: null, bdayStart: null, thanksStart: null, pendingBday: false, pendingThanks: false, hats: false,
@@ -2890,7 +2905,7 @@ function direct(t) {
   if (params.has('mug')) D.bMug = D.nMug = +params.get('mug');
   else { D.bMug = step(D.bMug, bearWants); D.nMug = step(D.nMug, nomWants); }
   if (params.has('croc')) { D.nMug = 1; D.croc = +params.get('croc'); }
-  else if (wantCroc && D.nMug >= 1) D.croc = Math.min(1, D.croc + dt / CROC_FETCH);   // gets up, hops round and brings Greg out
+  else if (wantCroc && D.nMug >= 1) D.croc = Math.min(1, D.croc + dt / CROC_FETCH);   // scoops Greg into his lap
   else if (!wantCroc) D.croc = Math.max(0, D.croc - dt / CROC_FETCH);                // and puts him back the same way
   if (D.croc === 0 && !beamChat) D.beamAt = null;
   // the sparkles build while Barry speaks and die away as Greg appears; Greg fades in over 1.8 s
@@ -3477,15 +3492,14 @@ function pose(t) {
   const nomTalking = W.chat && W.chat.who === 'N' && W.chat.text && W.chat.lineT < W.chat.len - 0.5;
   const ease = mood ? smooth(Math.min(moodT / 0.4, (3.6 - moodT) / 0.4)) : 0;   // fade in and out
 
-  const hp = t % 5;
-  const hopping = false;   // the little hop is switched off
-  const F = gregFetch(params.has('greg') ? 0 : W.croc > 0 ? W.croc : W.pot);   // (the coffee pot waits behind him too)
+  const pickup = gregFetch(params.has('greg') ? 0 : W.croc);
+  const F = !W.croc && W.pot ? potFetch(W.pot) : pickup;
   // he gets up on his feet for a big stretch too (ahead of his arms going up), and up on tiptoes at the top of it
   const tiptoe = 0.05 * smooth01((W.nomStretch - 0.75) / 0.25);
   F.stand = Math.max(F.stand, smooth01(W.nomStretch * 1.6));
   UNIFORM.stand.value = F.stand; placeBuckle(smooth01((F.stand - 0.2) / 0.6));
-  alien.position.y = (hopping ? Math.sin(Math.PI * hp / 0.45) * 0.12 : 0) + 0.16 * W.pourBarry;   // up on tiptoes to reach Barry's mug
-  alien.position.y += (cast ? cast.alien.stand(F.stand) : nomLegs.set(F.stand)) + 0.09 * F.hop + tiptoe;   // up on his feet (and hopping round) to fetch Greg, or to stretch
+  alien.position.y = 0.16 * W.pourBarry;   // up on tiptoes to reach Barry's mug
+  alien.position.y += (cast ? cast.alien.stand(F.stand) : nomLegs.set(F.stand)) + 0.09 * F.hop + tiptoe;   // up on his feet (and hopping round) for the coffee pot, or to stretch
   if (mood === 'giggle') alien.position.y += Math.abs(Math.sin(moodT * 16)) * 0.035 * ease;   // little giggly bounce
   const fx = W.chat && W.chat.fx;
   if (fx === 'hiccup' && /hic/.test(W.chat.text) && W.chat.lineT < 0.35) alien.position.y += 0.09 * Math.sin(Math.PI * W.chat.lineT / 0.35);   // hic!
@@ -3499,7 +3513,7 @@ function pose(t) {
   if (nFace === 'groan') tilt += 0.05 * Math.sin(t * 9) * Math.max(0, 1 - W.chat.lineT / 1.2);   // a little head shake              // rocking the crocodile side to side
   tilt -= 0.07 * W.toastTurn + 0.12 * W.pourBarry;            // leans in for a toast, or to pour for Barry
   if (W.waveN > 0) tilt += 0.022 * Math.sin(W.waveT * 9) * W.waveN;   // wiggles as it waves
-  tilt += pair.nom - .06*pair.look + .072*pair.away + .036*weightN + waveLeanN
+  tilt += pickup.lean + pair.nom - .06*pair.look + .072*pair.away + .036*weightN + waveLeanN
     + .068*hug.nuzzle - (patN ? .11*patSide*patLean : 0);
   alienBody.rotation.z = tilt * (1 - nz) - 0.205 * nz + .024*sleepN.twitch;   // asleep: leans over onto Barry
   { const k = booSway(W, 'N', t); alienBody.rotation.z += 0.09 * k; alien.position.y += 0.05 * Math.abs(k); }   // floaty ghost wobble
@@ -3526,12 +3540,13 @@ function pose(t) {
     EAR.value.set(0.12 * Math.tanh(E.x / 0.12), 0.1 * Math.tanh(E.s / 0.1), 0); }   // never more than a soft flop
   if (params.has('ears')) { const [ex, es] = params.get('ears').split(',').map(Number); EAR.value.set(ex, es, 0); }   // (test stills: ?ears=sideways,splay)
   // bending down for the mug, and leaning down to pick up Greg or the pot from behind him
-  alienBody.rotation.x = NOM_BEND * Math.sin(Math.PI * nomDown) + 0.32 * F.grab;
+  alienBody.rotation.x = NOM_BEND * Math.sin(Math.PI * nomDown) + (F === pickup ? .22 : .32) * F.grab;
   if (fx === 'sneeze' && W.chat.line === 0) alienBody.rotation.x -= 0.14 * smooth(W.chat.lineT / W.chat.len);            // ah… ah…
   if (fx === 'sneeze' && W.chat.line === 1) alienBody.rotation.x += 0.2 * Math.exp(-W.chat.lineT * 4) - 0.14 * Math.exp(-W.chat.lineT * 12);   // ACHOO!
   alienBody.rotation.x += balance(F.stand,W.nomStretch) + sleepN.pitch + .10*slumpN
     - .072*sipN.swallow + .045*sipN.exhale + .105*hug.lift - (patN ? .065*patLean : 0);
   pivotAbout(alienBody, NOM_BEND_AT);
+  alienBody.position.y -= .071*pickup.grab;   // keep his seat down during the reach
   if (ghost) {
     bearSheet.move(t,bearBody,floatB);
     nomSheet.move(t,alienBody,floatN);
@@ -3539,12 +3554,12 @@ function pose(t) {
   // while he's up, his arms come up a little: sitting, his paws rest on his thighs and are melted into them in the sculpt,
   // so with the legs swung down they'd fuse; held out, they're clear (test other heights with ?standarms=)
   const STAND_ARMS = params.has('standarms') ? +params.get('standarms') : 0.5;
-  us = Math.max(us, 0.3 * F.grab + 0.12 * F.held * (1 - F.sit), STAND_ARMS * F.stand);   // arms out to pick Greg (or the pot) up, and round him to carry him
+  us = Math.max(us, F === pickup ? .51*pickup.carry : .3*F.grab + .12*F.held*(1-F.sit), STAND_ARMS * F.stand);   // arms out to pick Greg (or the pot) up, and round him to carry him
   alienArms.rotation.x = -ALIEN_ARM_LIFT * us - .064*weightN - .034*sipN.swallow;
   if (cast) {
     cast.alien.arms(alienArms.rotation.x, W.nomStretch, W.waveN ? W.waveT : Infinity,
-      strum && W.jamIn > .3, D.beatN || 0, beatPhase, 1-nomDown, {adjust:weightN, hug});
-    cast.toy.sway(.19*hug.tail + .09 * F.hop + (patG ? .16 * Math.sin(patAge*12) * Math.exp(-patAge*2) : 0));
+      strum && W.jamIn > .3, D.beatN || 0, beatPhase, 1-nomDown, {adjust:weightN, hug, pickup});
+    cast.toy.sway(.19*hug.tail + .14*pickup.carry + (patG ? .16 * Math.sin(patAge*12) * Math.exp(-patAge*2) : 0));
   } else {
     alienPoses.show(us);
     if (W.nomStretch > 0.06) {                    // arms up for a big yawn
@@ -3561,7 +3576,10 @@ function pose(t) {
     } else nomStrum.meshes.forEach(m => (m.visible = false));
   }
   alienMug.rotation.set((MUG_TILT + ALIEN_ARM_LIFT * us - (0.4 + MUG_TILT) * smooth((us - 0.6) / 0.4)), 0, 0);
-  nomFloor.position.set(...lerp3(NOM_FLOOR, NOM_SIDE, smooth(Math.max(W.croc * 3, W.jamSet === 'band' ? W.jamIn * 3 : 0, D.crocSide || 0))));
+  // Choose the clear side as the mug goes down and keep it there until lifted.
+  if (nomDown < .5 || params.has('croc') || D.gregCup == null)
+    D.gregCup = !!(W.croc || D.wantCroc || params.has('croc') || W.sleep > .02 || W.presentsT < 100);
+  nomFloor.position.set(...lerp3(NOM_FLOOR, D.gregCup ? GREG_MUG_SPOT : NOM_SIDE, smooth(Math.max(D.gregCup ? 1 : 0, W.jamSet === 'band' ? W.jamIn * 3 : 0, D.crocSide || 0))));
   nomFloor.position.applyAxisAngle(_yAxis, -F.turn); nomFloor.rotation.y = -F.turn;   // (stays where it is while Nom turns round)
   const nomUp = Math.max(0, alien.position.y);                    // how far he's off the floor (standing, hopping, bouncing)
   nomFloor.position.y -= nomUp / alien.scale.y;                   // and stays on the floor while he's up
@@ -3690,20 +3708,26 @@ function pose(t) {
     }
   }
   // Greg: Nom turns round, picks him up from behind and turns back hugging him (and the reverse to put him away)
-  croc.visible = W.croc > 0.42 || params.has('greg');   // (behind Nom, out of sight, until he's turned right round)
+  croc.visible = W.croc > 0 || params.has('greg');   // (behind Nom, out of sight, until he's turned right round)
   if (croc.visible && !params.has('greg')) {
-    // on the floor he stays put in the room while Nom turns; once picked up he's carried round with Nom,
-    // then settles into the cuddle as Nom sits down
-    _gp.set(...CROC_FLOOR.p).applyAxisAngle(_yAxis, NOM_TURN - F.turn); _gp.y -= Math.max(0, alien.position.y) / alien.scale.y;   // (on the floor, whatever Nom is doing)
-    _gq.setFromEuler(_ge.set(...CROC_FLOOR.r)).premultiply(_gq2.setFromAxisAngle(_yAxis, NOM_TURN - F.turn));
-    alienBody.updateMatrix(); _gp.applyMatrix4(_gm.copy(alienBody.matrix).invert()); _gq.premultiply(_gq2.copy(alienBody.quaternion).invert());
-    const hold = lerp3(CROC_HOLD.p, CROC_HUG.p, F.sit);
-    croc.position.set(_gp.x + (hold[0] - _gp.x) * F.held, _gp.y + (hold[1] - _gp.y) * F.held + 0.12 * Math.sin(Math.PI * F.held), _gp.z + (hold[2] - _gp.z) * F.held);
+    // Keep Greg planted in room space until the paws close. Blend into
+    // the body's frame during the lift, so he follows the return turn.
+    _gp.set(...CROC_FLOOR.p).applyAxisAngle(_yAxis, -F.turn);
+    _gp.y -= alien.position.y / alien.scale.y;
+    _gq.setFromEuler(_ge.set(...CROC_FLOOR.r)).premultiply(_gq2.setFromAxisAngle(_yAxis,-F.turn));
+    alienBody.updateMatrix();
+    _gp.applyMatrix4(_gm.copy(alienBody.matrix).invert());
+    _gq.premultiply(_gq2.copy(alienBody.quaternion).invert());
+    croc.position.set(...CROC_HUG.p);
+    croc.position.y += .29*pickup.carry;
+    croc.position.z += .07*pickup.carry;
+    croc.position.lerp(_gp,1-pickup.held);
+    croc.position.z += .15*Math.sin(Math.PI*pickup.held);
     croc.position.y += .135*hug.lift + .045*hug.shift;
     croc.position.x += .055*hug.nuzzle - .095*hug.shift;
     croc.position.z -= .055*hug.squeeze;
     croc.position.y += 0.36 * W.scary; croc.position.z += 0.1 * W.scary;   // hiding behind Greg
-    croc.quaternion.copy(_gq.slerp(_gq2.setFromEuler(_ge.set(...lerp3(CROC_HOLD.r, CROC_HUG.r, F.sit))), F.held));
+    croc.quaternion.copy(_gq.slerp(_gq2.setFromEuler(_ge.set(...CROC_HUG.r)), F.held));
     const sq = cuddle ? 1 - 0.05 * Math.max(0, Math.sin(t * 4.4)) : 1;   // a squeeze now and then
     croc.rotateZ(.095*hug.shift + .055*hug.nuzzle);
     if (patG) croc.rotateZ(0.3 * Math.sin(patAge * 15) * Math.exp(-patAge * 2.5));   // Greg wobbles
@@ -3781,6 +3805,7 @@ function pose(t) {
     else if (W.watching > 0.5) placePupil(pupil, 0.1, -0.03);                  // watching the TV
     else if (W.bookOut > 0.5) placePupil(pupil, 0.08, -0.03);                      // looking at the pictures in the book
     else if (W.pourNom > 0.3) placePupil(pupil, 0, -0.1);                      // watching its own mug fill up
+    else if (pickup.glance) placePupil(pupil,-.093*pickup.glance,-.089*pickup.glance);
     else if (pair.look || pair.away) placePupil(pupil,.105*(pair.look-pair.away), .068*pair.look-.036*pair.away);
     else if (watchingMouse() && W.sleep < 0.3) lookAtMouse(white, pupil);          // following your mouse pointer
     else if (nFace === 'wonder') placePupil(pupil, -s * 0.02, 0.1);   // gazing up at the big questions
