@@ -10,6 +10,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 460, 'height': 340}, device_scale_factor=2)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(base, timeout=900000)
+    pg.evaluate('() => window.__rigReady')   # (wait for the rigged cast, or stills show the old pose system)
     for js, label, t in shots:
         d = pg.evaluate(f"() => {{ {js}; renderAt({t}); return document.getElementById('c').toDataURL('image/png'); }}")
         im = Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGBA')

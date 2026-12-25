@@ -12,6 +12,7 @@ const [out, q = '', ...shots] = process.argv.slice(2);
   const pg = await b.newPage({ viewport: { width: 460, height: 340 }, deviceScaleFactor: 2 });
   const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await pg.goto('file://' + path.resolve(__dirname, '../buddies.html') + q, { timeout: 600000 });
+  await pg.evaluate(() => window.__rigReady);   // (the rigged cast loads just after the page: wait for it, or stills show the old pose system)
   const saved = [];
   for (const [i, s] of shots.entries()) {
     const [js, label = '', t = '0'] = s.split('|');

@@ -10,6 +10,7 @@ with sync_playwright() as p:
     for q,l,t in shots:
         pg=b.new_page(viewport={'width':460,'height':340},device_scale_factor=2); pg.on('pageerror',lambda e: errs.append(str(e)))
         pg.goto(base+q,timeout=600000)
+        pg.evaluate('() => window.__rigReady')   # (wait for the rigged cast, or stills show the old pose system)
         d=pg.evaluate(f"() => {{ renderAt({t}); return document.getElementById('c').toDataURL('image/png'); }}"); pg.close()
         open('d.png','wb').write(base64.b64decode(d.split(',')[1]))
         im=Image.open('d.png').convert('RGBA'); bg=Image.new('RGBA',im.size,(243,236,226,255)); bg.alpha_composite(im); bg=bg.convert('RGB').resize((460,340))

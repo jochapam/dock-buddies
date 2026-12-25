@@ -13,6 +13,7 @@ const [out, q = '', specFile] = process.argv.slice(2); const spec = JSON.parse(f
   const pg = await b.newPage({ viewport: { width: 460, height: 340 }, deviceScaleFactor: 2 });
   const errs = []; pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto('file://' + path.resolve(__dirname, '../buddies.html') + q, { timeout: 600000 });
+  await pg.evaluate(() => window.__rigReady);   // (the rigged cast loads just after the page: wait for it, or stills show the old pose system)
   const shots = await pg.evaluate((spec) => {
     const ev = (spec.events || []).slice().sort((a, b) => a.at - b.at), caps = spec.captures.slice().sort((a, b) => a.at - b.at), shots = [];
     const end = Math.max(...caps.map(c => c.at)) + 0.05;
