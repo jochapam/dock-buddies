@@ -1835,6 +1835,48 @@ const dayProps = {};
   const frill = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14), blue); frill.rotation.x = Math.PI / 2; rosette.add(frill);
   const middle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 24), goldR); middle.rotation.x = Math.PI / 2; middle.position.z = 0.01; rosette.add(middle);
   rosette.visible = false; dayProps.rosette = rosette;
+  // World Crocodile Day: a party hat for Greg and a tiny cake with one candle in front of Nom
+  dayProps.gregHat = partyHat(0xff8fb8, 0xfff1a8, 0.15, 0.34, croc); dayProps.gregHat.position.set(0.33, 0.56, 0.12); dayProps.gregHat.rotation.set(0.35, 0, -0.3);
+  const cake = new THREE.Group(); cake.position.set(-0.62, 0, 1.75); cake.scale.setScalar(1.5); scene.add(cake);
+  const sponge = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 32), t(0xf7e3c0)); sponge.position.y = 0.05; cake.add(sponge);
+  const icing = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.03, 32), t(0x9ed98a)); icing.position.y = 0.11; cake.add(icing);   // (green, for Greg)
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.015, 32), gloss(0xfbf8f2, 0.2)); plate.position.y = 0.008; cake.add(plate);
+  const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 10), t(0xff8fb8)); candle.position.y = 0.17; cake.add(candle);
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc24a })); flame.scale.y = 1.7; flame.position.y = 0.235; cake.add(flame);
+  cake.visible = false; dayProps.cake = cake; dayProps.flame = flame;
+  // World UFO Day: a little flying saucer that drifts across the sky every so often (Nom waves at it)
+  const ufo = new THREE.Group(); scene.add(ufo);
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 16), gloss(0xb9c3cc, 0.3)); hull.scale.y = 0.28; ufo.add(hull); ufo.scale.setScalar(1.5);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: 0x9ff0d8, gradientMap: TOON_BANDS.cel, transparent: true, opacity: 0.85 }));
+  dome.position.y = 0.05; ufo.add(dome);
+  dayProps.ufoLights = [0, 1, 2, 3, 4, 5].map(i => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    l.position.set(0.25 * Math.cos(i * Math.PI / 3), -0.01, 0.25 * Math.sin(i * Math.PI / 3)); ufo.add(l); return l; });
+  ufo.visible = false; dayProps.ufo = ufo;
+  // Friday the 13th: a black cat strolls across the front now and then
+  const cat = new THREE.Group(); scene.add(cat);
+  const fur = t(0x26222a), eyeY = new THREE.MeshBasicMaterial({ color: 0xf5d442 });
+  const catBody = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 16), fur); catBody.scale.set(1.6, 0.85, 0.85); catBody.position.y = 0.24; cat.add(catBody);
+  const catHead = new THREE.Group(); catHead.position.set(0.25, 0.36, 0); cat.add(catHead);
+  catHead.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), fur));
+  for (const sz of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 10), fur); ear.position.set(0, 0.1, sz * 0.055); ear.rotation.x = sz * 0.3; catHead.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), eyeY); eye.scale.set(0.5, 1.1, 1); eye.position.set(0.09, 0.02, sz * 0.045); catHead.add(eye);
+  }
+  catHead.rotation.y = -0.6;   // (glancing out at us as it goes)
+  dayProps.catLegs = [[0.15, 0.07], [0.15, -0.07], [-0.15, 0.07], [-0.15, -0.07]].map(([x, z]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.2, 10), fur); leg.geometry.translate(0, -0.1, 0); leg.position.set(x, 0.2, z); cat.add(leg); return leg; });
+  const tailCurve = new THREE.CatmullRomCurve3([[-0.22, 0.27, 0], [-0.33, 0.35, 0], [-0.36, 0.5, 0], [-0.3, 0.6, 0]].map(p => new THREE.Vector3(...p)));
+  const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 16, 0.022, 8), fur); cat.add(tail); dayProps.catTail = tail;
+  cat.visible = false; dayProps.cat = cat;
+  // Pizza Day, Pig Day: an open pizza box on the floor (Puedco's hopes, fulfilled)
+  const pizza = new THREE.Group(); pizza.position.set(-0.55, 0, 1.6); pizza.rotation.y = 0.3; pizza.scale.setScalar(1.25); scene.add(pizza);
+  const board = t(0xd9b98a);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), board); base.position.y = 0.02; pizza.add(base);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.5), board); lid.geometry.translate(0, 0, -0.25); lid.position.set(0, 0.04, -0.25); lid.rotation.x = 1.35; pizza.add(lid);
+  const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 40, 1, false, 0, Math.PI * 2 * 7 / 8), t(0xf2c35a)); pie.position.y = 0.05; pizza.add(pie);   // (one slice already gone)
+  const sauce = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.022, 40, 1, false, 0, Math.PI * 2 * 7 / 8), t(0xe8963a)); sauce.position.y = 0.052; pizza.add(sauce);
+  for (let i = 0; i < 7; i++) { const a = (i + 0.5) * Math.PI * 2 / 8, pep = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 16), t(0xc0392b)); pep.position.set(0.11 * Math.sin(a), 0.066, 0.11 * Math.cos(a)); pizza.add(pep); }
+  pizza.visible = false; dayProps.pizza = pizza;
 }
 
 function showDayProps(t, sp, W, costume) {
@@ -1850,6 +1892,27 @@ function showDayProps(t, sp, W, costume) {
   dayProps.headEgg.visible = sp === 'easter' && !costumeClearance.has(costume) && !W.hats;
   dayProps.bunnyEars.visible = sp === 'easter' && !costumeClearance.has(costume) && !W.hats;
   dayProps.rosette.visible = sp === 'teddy';
+  dayProps.gregHat.visible = sp === 'croc' && !gregSanta.visible;
+  dayProps.cake.visible = sp === 'croc' && !tv.visible; dayProps.flame.scale.set(1 + 0.15 * Math.sin(t * 17), 1.7 + 0.3 * Math.sin(t * 23), 1);
+  // the UFO: across the sky every 5 minutes, 14 s a pass (test ?ufo=s, seconds into a pass)
+  const up = params.has('ufo') ? +params.get('ufo') + t : t % 300, ufoOn = sp === 'ufo' && up < 14 && !ceoOn();
+  dayProps.ufo.visible = ufoOn;
+  if (ufoOn) {
+    const k = up / 14;
+    dayProps.ufo.position.set(-3.3 + 6.6 * k, 2.35 + 0.12 * Math.sin(up * 1.7), -1.6);
+    dayProps.ufo.rotation.set(0.15 * Math.sin(up * 2.3), up * 1.5, 0.12 * Math.sin(up * 1.9));
+    dayProps.ufoLights.forEach((l, i) => l.material.color.setHex((Math.floor(up * 6) + i) % 3 ? 0xffe066 : 0x7ff5c8));
+    if (up > 4 && D.ufoWaved !== Math.floor(t / 300) && !params.has('ufo')) { D.ufoWaved = Math.floor(t / 300); D.pendingWave = true; }   // (hello…?)
+  }
+  // the black cat: across the front every 7 minutes, 11 s a stroll (test ?cat=s)
+  const cs = params.has('cat') ? +params.get('cat') + t : t % 420, catOn = sp === 'friday13' && cs < 11 && !ceoOn();
+  dayProps.cat.visible = catOn;
+  if (catOn) {
+    dayProps.cat.position.set(-3.4 + 6.8 * cs / 11, 0.01 * Math.abs(Math.sin(cs * 7)), 1.85);
+    dayProps.catLegs.forEach((l, i) => (l.rotation.z = 0.45 * Math.sin(cs * 7 + (i === 0 || i === 3 ? 0 : Math.PI))));
+    dayProps.catTail.rotation.x = 0.2 * Math.sin(cs * 2);
+  }
+  dayProps.pizza.visible = ['pizza', 'pig', 'pancakepizza'].includes(sp) && !tv.visible;
 }
 // weather: rain behind them, sunglasses on hot days, scarves when it's cold
 const rain = Array.from({ length: 46 }, (_, i) => {
@@ -3035,7 +3098,7 @@ function direct(t) {
   const beamChat = D.chat && D.chat.conv.fx === 'beam' ? D.chat : null;
   const beamT = beamChat ? t - beamChat.start - lineLength(beamChat.conv.lines[0]) : -Infinity;   // from the start of Nom's line
   if (beamT >= 0 && D.beamAt == null && D.nMug >= 1) { D.beamAt = t; D.croc = 1; }
-  const wantCroc = (beamChat && D.beamAt != null) || (D.pendingAct === 'croc' && D.croc > 0) || (act === 'presents' && actT > 5.5 && actT < ACT_LEN.presents - 2 * MUG_MOVE - 0.4) || ((act === 'croc' || act === 'story' || act === 'movie') && actT < ACT_LEN[act] - 2 * MUG_MOVE - 0.4) || D.sleep > 0.5 || (nyeS != null && nyeS > 13 && nyeS < 45);   // Greg listens to stories and watches movies too
+  const wantCroc = (beamChat && D.beamAt != null) || (D.pendingAct === 'croc' && D.croc > 0) || (act === 'presents' && actT > 5.5 && actT < ACT_LEN.presents - 2 * MUG_MOVE - 0.4) || ((act === 'croc' || act === 'story' || act === 'movie') && actT < ACT_LEN[act] - 2 * MUG_MOVE - 0.4) || D.sleep > 0.5 || (nyeS != null && nyeS > 13 && nyeS < 45) || (special() === 'croc' && t % 600 > 120 && !act);   // (Crocodile Day: Greg gets cuddles most of the day)   Greg listens to stories and watches movies too
   D.wantCroc = wantCroc;   // (so the mug goes straight down in its spot beside him, out of Greg's way)
   // mugs: put down (bending over) before sleeping, stretching or cuddling Greg; picked up again afterwards
   const stretchWindow = wakeT > -MUG_MOVE - 0.5 && wakeT < 5;
