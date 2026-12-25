@@ -13,10 +13,20 @@ const gate = (x, a, b, c, d) => smooth(x, a, b) * (1 - smooth(x, c, d));
 const sides = [['R', -1], ['L', 1]];
 const zAxis = new T.Vector3(0, 0, 1);
 
+// A model is gzipped GLB: embedded as base64 (Mac app), or a function that
+// fetches its slice of models.bin (web app; see rig-assets.mjs).
+async function unpack(data) {
+  let bytes;
+  if (typeof data === 'function') bytes = await data();
+  else {
+    const raw = atob(data); bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  }
+  return gunzipSync(bytes).buffer;
+}
+
 async function character(name, data, bands) {
-  const raw = atob(data), bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  const { scene: model } = await new GLTFLoader().parseAsync(gunzipSync(bytes).buffer, '');
+  const { scene: model } = await new GLTFLoader().parseAsync(await unpack(data), '');
   const big = name === 'Barry', toy = name === 'Greg';
   const joints = {}, morphs = new Map(), redundant = [];
   model.updateMatrixWorld(true);
@@ -157,9 +167,7 @@ async function character(name, data, bands) {
 // arms that hold it, his Santa hat; Oompha's buttons and lapel pin) and
 // passes in the material (Puedco's paints the Christmas sweater).
 async function guest(name, data, material) {
-  const raw = atob(data), bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  const { scene: model } = await new GLTFLoader().parseAsync(gunzipSync(bytes).buffer, '');
+  const { scene: model } = await new GLTFLoader().parseAsync(await unpack(data), '');
   model.updateMatrixWorld(true);
   const joints = {}, eyes = [];
   let body, skeleton;

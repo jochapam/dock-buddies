@@ -3,9 +3,12 @@
 const PREFIX = 'buddies-' + self.registration.scope + '-';
 const CACHE = PREFIX + '%REVISION%';
 const CORE = ['./', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  'meshes.bin?v=%REVISION%', 'scene.js?v=%REVISION%', 'chat.js?v=%REVISION%', 'shell.js?v=%REVISION%'];
+  'meshes.bin?v=%MESHESV%', 'models.bin?v=%MODELSV%', 'scene.js?v=%REVISION%', 'chat.js?v=%REVISION%', 'shell.js?v=%REVISION%'];
 
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
+// (the big files are versioned by their content: one already in an older cache is the same file, so it's copied over, not downloaded)
+const KEEP = (u) => /^(meshes|models)\.bin\?v=/.test(u);
+const fill = (c) => Promise.all(CORE.map(u => (KEEP(u) ? caches.match(u) : Promise.resolve()).then(hit => hit ? c.put(u, hit) : c.add(u))));
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(fill).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

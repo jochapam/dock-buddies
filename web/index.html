@@ -112,8 +112,10 @@
   Object.defineProperty(window, '__WEB_BOTTOM', { get: () => innerHeight - document.getElementById('talk').getBoundingClientRect().top + 8 });
   (async () => {
     const bar = document.querySelector('#loading i');
+    window.__rigBin = fetch('models.bin?v=%MODELSV%').then(r => { if (!r.ok) throw new Error('models.bin ' + r.status); return r.arrayBuffer(); });   // (the rigged models, alongside; see cast.js)
+    window.__rigBin.catch(() => {});   // (without them the scene uses its own sculpted buddies)
     try {
-      const res = await fetch('meshes.bin?v=%REVISION%');
+      const res = await fetch('meshes.bin?v=%MESHESV%');
       const total = +res.headers.get('content-length') || 0, chunks = []; let got = 0;
       const reader = res.body.getReader();
       for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; if (total) bar.style.width = Math.min(100, got / total * 100) + '%'; }
