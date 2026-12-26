@@ -3986,6 +3986,10 @@ function pose(t) {
       const pigStand = Math.max(smooth01(Math.max(W.stretch, W.nomStretch) * 1.6), smooth01(Math.min(vt, visitLen() - vt) < PIG_IN + 0.6 ? 1 : 0), mvMove);
       const step = 0.45 * Math.max(moving, mvMove) * (1 - trip);   // (legs stepping in turn while he walks)
       if (cast) puedco.position.y += cast.pig.stand(pigStand, step * Math.sin(t * 7 + Math.PI) - 0.35 * trip, step * Math.sin(t * 7) + 0.2 * trip) * puedco.scale.y;
+      // standing, the rig moves his body forward (so his feet stay put): his eyes, his tea-holding arms and the cup ride along
+      // (they're on puedcoBody, not on the rig, and were left behind inside his head and tee while he walked)
+      if (cast) { const dz = cast.pig.model.position.z;
+        for (const o of [...pigEyes, ...pigHoldArms, pigTeaPivot]) { o.userData.z0 ??= o.position.z; o.position.z = o.userData.z0 + dz; } }
       else {
         puedco.position.y += pigLegs.set(pigStand);
         pigLegs.bones.forEach((b, i) => (b.rotation.x += step * Math.sin(t * 7 + i * Math.PI)));
