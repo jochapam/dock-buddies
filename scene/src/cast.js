@@ -330,20 +330,41 @@ async function guest(name, data, material) {
   let colSit = null, colStand = null;
   if (name === 'Oompha' && col) {
     colSit = col.array.slice(); const grey = [0, 0, 0]; let n = 0;
-    for (let i = 0; i < p.count; i++) {   // (his grey: the plain plush around his middle, above the legs)
+    for (let i = 0; i < p.count; i++) {   // (his grey: the plain plush of his head, where nothing's painted on)
       const y = p.getY(i), l = lum(i), sat = Math.max(col.getX(i), col.getY(i), col.getZ(i)) - Math.min(col.getX(i), col.getY(i), col.getZ(i));
-      if (y > .45 && y < .7 && l > .1 && sat < .2 * Math.max(col.getX(i), col.getY(i), col.getZ(i))) { grey[0] += col.getX(i); grey[1] += col.getY(i); grey[2] += col.getZ(i); n++; }
+      if (y > .95 && l > .05 && sat < .2 * Math.max(col.getX(i), col.getY(i), col.getZ(i))) { grey[0] += col.getX(i); grey[1] += col.getY(i); grey[2] += col.getZ(i); n++; }
     }
     if (!n) { console.warn('Oompha: no leg grey found'); n = 1; grey[0] = grey[1] = grey[2] = .5; }
     for (const [i, leg, z] of legs) {   // (the soles stay cream: the very front of his seated feet)
-      const k = leg * (1 - smooth((z - .49) / .03));   // (his legs reach z .55 sitting; the flat of the sole is past .5)
+      const k = leg * (1 - smooth((z - .525) / .02));   // (his legs reach z .55 sitting; the flat of the sole is past .53, the outline round it is grey too)
       col.setXYZ(i, col.getX(i) + (grey[0] / n - col.getX(i)) * k, col.getY(i) + (grey[1] / n - col.getY(i)) * k, col.getZ(i) + (grey[2] / n - col.getZ(i)) * k);
+    }
+    // and the rest of the fringe across the front of his lap (below his tummy, not bound to the legs), and the lap itself, plain grey
+    const gl = .3 * grey[0] / n + .59 * grey[1] / n + .11 * grey[2] / n;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), z = p.getZ(i); if (y > .5) continue;
+      const k = Math.max(smooth((.42 - y) / .04) * smooth((gl - lum(i)) / (.5 * gl)), smooth((.5 - y) / .07) * smooth(z / .08) * Math.max(smooth((gl - lum(i)) / (.5 * gl)), smooth((.47 - y) / .04) * (1 - smooth((z - .525) / .02))));   // (darker than his grey; and everything low on the lap but the soles; below the jacket hem all round, anything darker)
+      if (k > 0) col.setXYZ(i, col.getX(i) + (grey[0] / n - col.getX(i)) * k, col.getY(i) + (grey[1] / n - col.getY(i)) * k, col.getZ(i) + (grey[2] / n - col.getZ(i)) * k);
     }
     colStand = col.array.slice(); col.array.set(colSit);
   }
   idx.needsUpdate = w.needsUpdate = true;
   // k: 0 sitting, 1 standing; steps: extra swing of each leg (walking).
   // Returns how far he rises, in his own units.
+  // how far standing lifts Oompha: his feet onto the floor (his actor group's y = 0), from the lowest point of his standing body
+  // (not sitting minus standing: a plush sitting on the floor sinks into it a little, and that sank his feet into it too)
+  const _v = new T.Vector3(), _inv = new T.Matrix4();
+  const lowest = () => {
+    const frame = model.parent?.parent || model.parent; frame?.updateMatrixWorld(true); skeleton.update(); _inv.copy(frame ? frame.matrixWorld : new T.Matrix4()).invert();
+    let low = Infinity;
+    for (let i = 0; i < p.count; i += 2) { body.getVertexPosition(i, _v); _v.applyMatrix4(body.matrixWorld).applyMatrix4(_inv); low = Math.min(low, _v.y); }
+    return low;
+  };
+  function measuredRise(k) {
+    const m = body.morphTargetDictionary.Standing;
+    body.morphTargetInfluences[m] = k; turn('ThighL', k * Math.PI / 2); turn('ThighR', k * Math.PI / 2);
+    return k ? -lowest() : 0;
+  }
   let lastStand, height;
   function stand(k, stepL = 0, stepR = 0) {
     const angle = k * Math.PI / 2;
@@ -358,6 +379,7 @@ async function guest(name, data, material) {
         low = Math.min(low, h + wt * ((.22 - h) * (1 - c) - (z + k * dz - .0756) * sn));
       }
       height = -low;
+      if (name === 'Oompha') height = measuredRise(k);   // (Puedco's sole numbers don't quite fit him: his feet went into the floor)
       if (name !== 'Oompha') model.position.z = .36 * (1 - c);   // (his feet stay where they were; Oompha just stands up where he is)
     }
     turn('ThighL', angle + stepL); turn('ThighR', angle + stepR);
