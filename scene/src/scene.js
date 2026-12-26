@@ -4297,7 +4297,7 @@ function inspectPose(t) {
   }
   const it = D.inspectAt == null ? Infinity : t - D.inspectAt;
   D.inspecting = it <= INSPECT_LEN;
-  if (it > INSPECT_LEN) { if (oompha.parent === scene && oompha.visible) { oompha.visible = false; if (cast) for (const b of ['ThighL', 'ThighR', 'ShinL', 'ShinR']) cast.oom.turn(b, 0); } return; }
+  if (it > INSPECT_LEN) { if (oompha.parent === scene && oompha.visible) { oompha.visible = false; if (cast) { cast.oom.stand(0); for (const b of ['ShinL', 'ShinR']) cast.oom.turn(b, 0); } } return; }   // (seated again for his office)
   if (oompha.parent !== scene) { scene.add(oompha); oompha.rotation.set(0, 0, 0); }
   oompha.visible = true; oompha.scale.setScalar(0.62);
   // walks in from the right (a brisk, purposeful little stride), stops, surveys the room, turns and walks out again
@@ -4306,11 +4306,10 @@ function inspectPose(t) {
   const stride = Math.sin(it * 7);   // (about two steps a second)
   oompha.position.set(1.4 + 1.4 * (1 - inK) + 1.6 * outK, 0.025 * gait * Math.abs(Math.sin(it * 7)), 1.35);
   const face = inK < 1 ? -1.1 * (1 - smooth01((it - (WALK - 0.6)) / 0.6)) : 0, turnAway = outK > 0 || it > INSPECT_LEN - WALK - 0.6 ? 1.1 * smooth01((it - (INSPECT_LEN - WALK - 0.6)) / 0.6) : 0;
-  oompha.rotation.y = -0.35 + face + turnAway + 0.25 * Math.sin(it * 0.5) * (1 - walking);   // (towards where he's going; a slow look round while he stands)
+  oompha.rotation.y = -0.35 + face + turnAway + 0.25 * Math.sin(it * 0.5) * (1 - walking) + (+params.get('oomturn') || 0);   // (test: ?oomturn=radians) (towards where he's going; a slow look round while he stands)
   oomphaBody.rotation.set(0.04 * Math.sin(t * 0.6) + 0.05 * gait, 0, 0.04 * gait * stride);
-  if (cast) {   // legs stepping in turn, arms swinging the other way
-    cast.oom.turn('ThighL', 0.45 * gait * stride); cast.oom.turn('ThighR', -0.45 * gait * stride);
-    cast.oom.turn('ShinL', 0.3 * gait * Math.max(0, -stride)); cast.oom.turn('ShinR', 0.3 * gait * Math.max(0, stride));
+  if (cast) {   // on his feet the whole visit (he's inspecting); legs stepping in turn, arms swinging the other way
+    oompha.position.y += cast.oom.stand(1, 0.4 * gait * stride, -0.4 * gait * stride) * oompha.scale.y;
     cast.oom.turn('ArmL', -0.35 * gait * stride, 0, 0.25); cast.oom.turn('ArmR', 0.35 * gait * stride, 0, -0.25);
   }
   if (it > WALK + 0.6 && !D.inspectSaid) { D.inspectSaid = true; D.chat = { conv: OOMPHA_INSPECTION[Math.floor(Math.random() * OOMPHA_INSPECTION.length)], start: t }; }
@@ -4465,7 +4464,9 @@ if (params.has('soloalien')) { bear.visible = false; alien.position.set(-0.45, 0
 if (params.has('greg')) { bear.visible = false; alien.visible = false; scene.add(croc); croc.position.set(-0.4, 1.0, 0.8); croc.scale.setScalar(1.75); croc.rotation.y = -0.3; }   // Greg on his own
 if (params.has('solo')) { if (params.has('nomug')) bearMug.visible = false; alien.visible = false; bear.position.x = -0.45; bear.rotation.y = THREE.MathUtils.degToRad(+params.get('turn') || 0); }
 const outline = STYLE === 'toon' ? new OutlineEffect(renderer, { defaultThickness: 0.0045, defaultColor: [0.16, 0.11, 0.08] }) : null;
-function renderAt(t) { vampTick(t); pose(t); ceoPose(t); inspectPose(t); vampPose(t); (outline || renderer).render(scene, camera); }
+function renderAt(t) { vampTick(t); pose(t); ceoPose(t); inspectPose(t); vampPose(t);
+  if (params.has('oomstand') && cast) { bear.visible = alien.visible = false; oompha.visible = true; oompha.scale.setScalar(1.4); oompha.position.set(-0.45, 0, 0.3); oompha.rotation.y = +params.get('oomturn') || 0; oompha.position.y = cast.oom.stand(+params.get('oomstand'), +(params.get('oomstep') || 0), -(params.get('oomstep') || 0)) * oompha.scale.y; }   // (test, with ?inspect=10: ?oomstand=0..1&oomturn=&oomstep=)
+  (outline || renderer).render(scene, camera); }
 window.renderAt = renderAt;
 window.__params = params;   // (for test stills)
 window.__camera = camera; window.__pose = pose; window.__D = D; window.__dbg = { bearScarf, nomScarf, scene };       // (for stepping through time in tests without drawing)

@@ -308,13 +308,12 @@ async function guest(name, data, material) {
   }
   // Oompha sits behind his desk: the scene turns his arms (the same angles as
   // his old arm pieces, about the shoulder), ears and trunk.
-  if (name === 'Oompha') return { model, turn, ears };
   // Bind the underside of each foot to that foot, away from the belly seam
   // (as the viewer does), and keep the soles for floor contact.
   const id = k => skeleton.bones.indexOf(joints[k].bone);
   const delta = body.geometry.morphAttributes.position[body.morphTargetDictionary.Standing];
   const { position: p, skinWeight: w, skinIndex: idx } = body.geometry.attributes;
-  const sole = [];
+  const sole = [], legs = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     if (y > .43) continue;
@@ -323,6 +322,24 @@ async function guest(name, data, material) {
     if (x > 0 && y < .27 && z > .08) sole.push([y, z, leg, delta.getY(i), delta.getZ(i)]);
     idx.setXYZW(i, id('Hips'), id('Thigh' + side), id('Foot' + side), 0);
     w.setXYZW(i, 1 - leg, leg * (1 - foot), leg * foot, 0);
+    if (leg > .05) legs.push([i, leg, z]);
+  }
+  // Oompha's jacket fringe is painted over his lap; standing, it would streak down his thighs: there the legs are plain
+  // grey (his own leg colour) while he's up, and the painted colours come back when he sits.
+  const col = body.geometry.attributes.color, lum = i => .3 * col.getX(i) + .59 * col.getY(i) + .11 * col.getZ(i);
+  let colSit = null, colStand = null;
+  if (name === 'Oompha' && col) {
+    colSit = col.array.slice(); const grey = [0, 0, 0]; let n = 0;
+    for (let i = 0; i < p.count; i++) {   // (his grey: the plain plush around his middle, above the legs)
+      const y = p.getY(i), l = lum(i), sat = Math.max(col.getX(i), col.getY(i), col.getZ(i)) - Math.min(col.getX(i), col.getY(i), col.getZ(i));
+      if (y > .45 && y < .7 && l > .1 && sat < .2 * Math.max(col.getX(i), col.getY(i), col.getZ(i))) { grey[0] += col.getX(i); grey[1] += col.getY(i); grey[2] += col.getZ(i); n++; }
+    }
+    if (!n) { console.warn('Oompha: no leg grey found'); n = 1; grey[0] = grey[1] = grey[2] = .5; }
+    for (const [i, leg, z] of legs) {   // (the soles stay cream: the very front of his seated feet)
+      const k = leg * (1 - smooth((z - .49) / .03));   // (his legs reach z .55 sitting; the flat of the sole is past .5)
+      col.setXYZ(i, col.getX(i) + (grey[0] / n - col.getX(i)) * k, col.getY(i) + (grey[1] / n - col.getY(i)) * k, col.getZ(i) + (grey[2] / n - col.getZ(i)) * k);
+    }
+    colStand = col.array.slice(); col.array.set(colSit);
   }
   idx.needsUpdate = w.needsUpdate = true;
   // k: 0 sitting, 1 standing; steps: extra swing of each leg (walking).
@@ -333,6 +350,7 @@ async function guest(name, data, material) {
     if (lastStand !== k) {
       lastStand = k;
       body.morphTargetInfluences[body.morphTargetDictionary.Standing] = k;
+      if (colSit) { col.array.set(k > .3 ? colStand : colSit); col.needsUpdate = true; }
       const c = Math.cos(angle), sn = Math.sin(angle);
       let low = 0;
       for (const [y, z, wt, dy, dz] of sole) {
@@ -340,11 +358,13 @@ async function guest(name, data, material) {
         low = Math.min(low, h + wt * ((.22 - h) * (1 - c) - (z + k * dz - .0756) * sn));
       }
       height = -low;
-      model.position.z = .36 * (1 - c);   // (his feet stay where they were)
+      if (name !== 'Oompha') model.position.z = .36 * (1 - c);   // (his feet stay where they were; Oompha just stands up where he is)
     }
     turn('ThighL', angle + stepL); turn('ThighR', angle + stepR);
     return height;
   }
+  // Oompha (the same skeleton as Puedco) stands up to walk on Elephant Day: the scene turns his arms, ears and trunk itself.
+  if (name === 'Oompha') return { model, turn, ears, stand };
   // The same angles the scene gave his old arm pieces (pitch, then a swing
   // out from his side), plus a wag of the forearm for waving.
   function arms(pitch, outL, outR, wag = 0, show = true) {
