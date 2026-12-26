@@ -29,7 +29,7 @@ export const CHATS = [
   { lines: [['B', 'What do you call a bear with no teeth?', 'normal', 'curious'], ['N', 'Hmm?', 'normal', 'curious'],
             ['B', 'A gummy bear!', 'happy', 'normal'], ['N', 'Hehehe!', 'happy', 'giggle']] },
   { lines: [['B', 'Barry told Greg crocodile joke.', 'normal', 'normal'], ['N', 'Did he laugh?', 'normal', 'curious'],
-            ['B', 'No. Tough crowd. Very snappy.', 'happy', 'normal'], ['N', 'Snappy! Hahaha!', 'happy', 'giggle']] },
+            ['B', 'Yes, yes, yes... no. Tough crowd. Very snappy.', 'happy', 'normal'], ['N', 'Snappy! Hahaha!', 'happy', 'giggle']] },
   { lines: [['B', 'How do you throw a party in space?', 'normal', 'curious'], ['N', 'Ooh! How?', 'normal', 'wonder'],
             ['B', 'You planet.', 'happy', 'normal'], ['N', 'Hehe! I love space.', 'happy', 'giggle']] },
   { lines: [['B', 'Barry has bean thinking about decaf.', 'normal', 'normal'], ['N', 'And?', 'normal', 'curious'],
@@ -109,7 +109,7 @@ export const CHATS = [
   { when: morning, lines: [['N', 'Good morning, sunshine!', 'normal', 'giggle'], ['B', 'Too early for sunshine.', 'sleepy', 'giggle']] },
   { when: (c) => c.day === 1, lines: [['B', 'Monday again.', 'sleepy', 'normal'], ['N', 'Mondays need extra coffee.', 'sleepy', 'curious'],
                                         ['B', 'Agreed.', 'happy', 'happy']] },
-  { when: (c) => c.day === 3, lines: [['N', 'Is it Wednesday?', 'normal', 'curious'], ['B', 'Halfway there!', 'happy', 'giggle']] },
+  { when: (c) => c.day === 3, lines: [['N', 'Is it Wednesday?', 'normal', 'curious'], ['B', 'Yes, yes, yes. Halfway there!', 'happy', 'giggle']] },
   { when: (c) => c.day === 5, lines: [['N', 'It\'s Friday!!', 'normal', 'giggle'], ['B', 'Weekend mode: loading…', 'happy', 'giggle']] },
   { when: (c) => c.day === 5 && c.hour >= 15, lines: [['B', 'Is it the weekend yet?', 'normal', 'curious'], ['N', 'Almost!!', 'happy', 'giggle']] },
   { when: (c) => c.day === 0 || c.day === 6, lines: [['N', 'Why are we up on the weekend?', 'normal', 'curious'],
@@ -128,7 +128,7 @@ export const CHATS = [
   { when: (c) => c.cold, lines: [['N', 'Brrr… it\'s chilly.', 'normal', 'sleepy'], ['B', 'Good thing we\'re fluffy.', 'happy', 'giggle']] },
 
   // ---------------- the festive season ----------------
-  { when: festive, lines: [['N', 'Is it nearly Christmas?', 'normal', 'giggle'], ['B', 'Only a few more sleeps!', 'happy', 'giggle']] },
+  { when: festive, lines: [['N', 'Is it nearly Christmas?', 'normal', 'giggle'], ['B', 'Yes, yes, yes. Only a few more sleeps!', 'happy', 'giggle']] },
   { when: festive, lines: [['B', 'Santa hats in summer.', 'happy', 'normal'], ['N', 'The Aussie way!', 'normal', 'giggle']] },
   { when: festive, lines: [['N', 'What should I get Greg?', 'normal', 'wonder'], ['B', 'A tiny Santa hat?', 'happy', 'happy'],
                            ['N', 'PERFECT.', 'happy', 'giggle']] },
@@ -144,7 +144,7 @@ export const CHATS = [
                            ['N', 'AMAZING!', 'normal', 'giggle'], ['B', 'Barry burned turkey.', 'happy', 'o']] },
   { when: festive, lines: [['N', 'What do you want for Christmas?', 'normal', 'curious'], ['B', 'Barry wants quiet year.', 'normal', 'curious'],
                            ['N', "That's it?", 'normal', 'curious'], ['B', 'And money back from Vegas.', 'happy', 'giggle']] },
-  { when: festive, lines: [['N', 'Should we send Bernard a card?', 'normal', 'curious'], ['B', 'No.', 'normal', 'o'],
+  { when: festive, lines: [['N', 'Should we send Bernard a card?', 'normal', 'curious'], ['B', 'Yes, yes, yes... no.', 'normal', 'o'],
                            ['N', 'Why not?', 'normal', 'curious'], ['B', 'Card has return address.', 'normal', 'curious']] },
   { when: festive, lines: [['N', 'I got you a present!', 'normal', 'giggle'], ['B', 'Barry is pleased.', 'happy', 'giggle'],
                            ['N', "It's pancakes!", 'normal', 'happy'], ['B', 'Barry is very pleased.', 'happy', 'giggle']] },
@@ -213,7 +213,7 @@ export const DAY_CHATS = {
   lunar: [
     { lines: [['N', 'Happy Lunar New Year!', 'happy', 'happy'], ['B', 'Barry has hung lanterns.', 'happy', 'happy'],
               ['N', 'They\'re so red!', 'wonder', 'wonder'], ['B', 'Red is lucky. Barry needs luck.', 'normal', 'giggle']] },
-    { lines: [['N', 'Can we do a lion dance?', 'normal', 'curious'], ['B', 'Barry will be the back half.', 'normal', 'giggle'],
+    { lines: [['N', 'Can we do a lion dance?', 'normal', 'curious'], ['B', 'Yes, yes, yes. Barry will be the back half.', 'normal', 'giggle'],
               ['N', 'You\'re always the back half!', 'happy', 'giggle'], ['B', 'Back half is comfortable.', 'happy', 'happy']] },
     { lines: [['B', 'Barry was in Hong Kong for New Year, 1967.', 'normal', 'curious'], ['N', 'What happened?', 'normal', 'curious'],
               ['B', 'Fireworks. Dumplings. Barry lost a shoe.', 'normal', 'giggle'], ['N', 'You don\'t wear shoes!', 'happy', 'giggle'],
@@ -229,7 +229,7 @@ export const DAY_CHATS = {
   pizza: [
     { lines: [['N', 'It\'s Pizza Day!', 'happy', 'happy'], ['B', 'Barry senses a pig is coming.', 'normal', 'curious']] },
     { lines: [['B', 'Barry ate pizza in Naples, 1944.', 'normal', 'curious'], ['N', 'Was it good?', 'normal', 'curious'],
-              ['B', 'Barry still thinks about it.', 'wonder', 'wonder']] },
+              ['B', 'Yes, yes, yes. Barry still thinks about it.', 'wonder', 'wonder']] },
   ],
   pancakepizza: [
     { lines: [['N', 'Wait. Pancake Day AND Pizza Day?', 'normal', 'wonder'], ['B', 'Barry has concerns.', 'normal', 'curious'],
@@ -274,7 +274,7 @@ export const DAY_CHATS = {
     { lines: [['N', 'I made Greg a cake!', 'happy', 'happy'], ['B', 'Greg looks pleased.', 'normal', 'happy'],
               ['N', 'He always looks pleased.', 'happy', 'giggle'], ['B', 'Greg has good teeth for cake.', 'normal', 'giggle']] },
     { lines: [['B', 'Barry met real crocodile once.', 'normal', 'curious'], ['N', 'Was it nice like Greg?', 'normal', 'curious'],
-              ['B', 'No.', 'normal', 'o']] },
+              ['B', 'Yes, yes, yes... no.', 'normal', 'o']] },
   ],
   ufo: [
     { lines: [['N', 'Barry! Is that a UFO?', 'normal', 'wonder'], ['B', 'Barry sees it.', 'wonder', 'wonder'],
@@ -295,7 +295,7 @@ export const DAY_CHATS = {
     { lines: [['N', 'You\'re the best bear.', 'happy', 'happy'], ['B', 'Barry is only bear.', 'normal', 'giggle'],
               ['N', 'Still the best!', 'happy', 'giggle'], ['B', 'Barry is moved.', 'wonder', 'happy']] },
     { lines: [['B', 'Barry was named after a president.', 'normal', 'curious'], ['N', 'President Barry?', 'normal', 'curious'],
-              ['B', 'No. Barry also wondered.', 'normal', 'giggle']] },
+              ['B', 'Yes, yes, yes... no. Barry also wondered.', 'normal', 'giggle']] },
   ],
   pirate: [
     { lines: [['N', 'Arrr!', 'happy', 'giggle'], ['B', 'Arrr.', 'normal', 'giggle'],
