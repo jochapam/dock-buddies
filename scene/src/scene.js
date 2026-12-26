@@ -2071,7 +2071,8 @@ const pigSanta = santaHat(0.17, 0.34, puedcoBody); pigSanta.position.set(0, 1.73
 const gregSanta = santaHat(0.13, 0.27, croc); gregSanta.position.set(0.37, 0.43, 0.03); gregSanta.rotation.set(0.15, 0, -0.35);   // on top of his head, in front of his horns
 // now and then over the festive season Nom dresses up as Santa: the suit is painted on like the Captain's Day uniform
 // (see patchUniforms), with a gold buckle on the belt; Barry keeps his Santa hat
-const santaDay = (n) => isFestive(n) && ((n.getMonth() === 11 && (n.getDate() === 24 || n.getDate() === 25))
+const santaDay = (n) => isFestive(n) && !(n.getMonth() === 11 && n.getDate() === 31) && !(n.getMonth() === 0 && n.getDate() === 1)   // (party hats for New Year's Eve and Day)
+  && ((n.getMonth() === 11 && (n.getDate() === 24 || n.getDate() === 25))
   || (n.getFullYear() * 37 + n.getMonth() * 31 + n.getDate() * 7) % 3 === 0);   // about one festive day in three, and always on Christmas Eve and Day
 // Halloween costumes (the pumpkin week): Barry is a vampire (cape with a tall red-lined collar, little fangs),
 // Nom is his bat (flapping wings), and Greg gets a tiny witch's hat
@@ -3031,9 +3032,23 @@ function today() {
 function nyeSecs(t) {
   if (params.has('nye')) return +params.get('nye') + t;
   const n = today(), s = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds() + n.getMilliseconds() / 1000;
-  if (n.getMonth() === 11 && n.getDate() === 31 && s > 86400 - 600) return s - 86400;
-  if (n.getMonth() === 0 && n.getDate() === 1 && s < 1200) return s;
+  if (n.getMonth() === 11 && n.getDate() === 31 && s > 86400 - 600) { D.nyeLive = true; return s - 86400; }
+  if (n.getMonth() === 0 && n.getDate() === 1 && s < 1200 && D.nyeLive) return s;   // (open before midnight: the show runs on into the new year)
+  // Missed it (the Mac asleep, the phone closed)? The first time they're opened on New Year's Day, the whole show plays
+  // once, a "midnight" of their own 30 s after opening: countdown, the jump, Greg, fireworks (remembered, NYE_KEY).
+  if (n.getMonth() === 0 && n.getDate() === 1) {
+    if (D.nyeReplay === undefined) {
+      let seen = false; try { seen = localStorage.getItem(NYE_KEY) === String(n.getFullYear()); } catch {}
+      D.nyeReplay = seen ? null : t + 30;   // (after they've woken up and had their stretch)
+    }
+    if (D.nyeReplay != null && t - D.nyeReplay < 1200) return t - D.nyeReplay;
+  }
   return null;
+}
+const NYE_KEY = 'buddies.nyeSeen';
+function markNyeSeen() {   // (once midnight's happened, live or replayed: no replay later that day)
+  if (D.nyeMarked) return; D.nyeMarked = true;
+  const n = today(); try { localStorage.setItem(NYE_KEY, String(n.getFullYear() + (n.getMonth() === 11 ? 1 : 0))); } catch {}
 }
 /** today's special day (days.js), or null; test ?day=name */
 const special = (n = today()) => specialDay(n, params.get('day'));
@@ -3074,6 +3089,7 @@ function wantsSleep() {
 function direct(t) {
   const dt = D.lastT === null ? 0 : Math.max(0, Math.min(0.5, t - D.lastT)); D.lastT = t;
   const nyeS = D.nyeS = nyeSecs(t);
+  if (nyeS != null && nyeS >= 0 && !params.has('nye')) markNyeSeen();
   if (D.pendingBday) { D.bdayStart = t; D.pendingBday = false; }
   if (D.pendingThanks) { D.thanksStart = t; D.pendingThanks = false; }
   let bdayT = params.has('bday') ? +params.get('bday') : (D.bdayStart === null ? Infinity : t - D.bdayStart);
@@ -3269,7 +3285,7 @@ function direct(t) {
   if (nyeS != null && nyeS >= -11 && nyeS < -8 && !D.nyeCounted) { D.nyeCounted = true; D.chat = { conv: NYE_COUNT, start: t - (nyeS + 11) }; }
   let chat = null;
   if (D.chat) {
-    if ((act && !D.chat.conv.talk) || D.sleep > 0.1) D.chat = null;   // something else came up
+    if (((act && !D.chat.conv.talk) || D.sleep > 0.1) && D.chat.conv !== NYE_COUNT) D.chat = null;   // something else came up (never the New Year countdown)
     else {
       let ct = t - D.chat.start;
       for (const ln of D.chat.conv.lines) {
@@ -3294,9 +3310,9 @@ function direct(t) {
   const presentsT = act === 'presents' ? actT : Infinity;
   if (presentsT > 2.5 && presentsT < 100) D.giftScarf = true;
   if (presentsT > 5.5 && presentsT < 100) { D.giftHat = true; markGiftsOpened(); }
-  // New Year: party hats from 6 pm on New Year's Eve, fireworks for the first 20 minutes of the year
+  // New Year: party hats from 6 pm on New Year's Eve and all New Year's Day, fireworks for the first 20 minutes of the year (or of the replay)
   const td2 = today();
-  const nyeEvening = (td2.getMonth() === 11 && td2.getDate() === 31 && td2.getHours() >= 18) || nyeS != null;
+  const nyeEvening = (td2.getMonth() === 11 && td2.getDate() === 31 && td2.getHours() >= 18) || (td2.getMonth() === 0 && td2.getDate() === 1) || nyeS != null;   // (and party hats all New Year's Day)
   // midnight: a crouch on the last second, then up on their feet jumping for joy (hopping in turn, arms up) for about 11 s,
   // then Nom fetches Greg and snuggles up against Barry to watch the fireworks
   const nyeUp = nyeS == null ? 0 : smooth(Math.min(nyeS / 0.4, (11 - nyeS) / 1.2));
