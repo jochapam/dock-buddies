@@ -1,0 +1,4 @@
+{"skill": "fdf2773c.b71559e1", "harness": "1.1", "name": "Barry and Nom", "prompt": "Can we do a widget for them (Barry and Nom, my bear and pink alien) that shows different chats during the day? For iPhone.",
+"look": {"level": 4, "style": "Bubbles over buddies", "idea": "What Barry and Nom are chatting about now", "hero": "their current chat in speech bubbles over their picture", "archetype": "picture", "palette": "ground follows the hour: peach, sky, lilac, navy; cream bubbles for Barry, pink for Nom", "type": "rounded"},
+"hosts": ["raw.githubusercontent.com"], "location": false, "settings": [], "connector": null,
+"updates": [{"kind": "clock", "origin": "asked", "words": "different chats during the day", "every": 120}]}
