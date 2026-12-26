@@ -351,20 +351,19 @@ async function guest(name, data, material) {
   idx.needsUpdate = w.needsUpdate = true;
   // k: 0 sitting, 1 standing; steps: extra swing of each leg (walking).
   // Returns how far he rises, in his own units.
-  // how far standing lifts Oompha: the lowest point of his skinned body, sitting minus standing (in the model's parent's units)
+  // how far standing lifts Oompha: his feet onto the floor (his actor group's y = 0), from the lowest point of his standing body
+  // (not sitting minus standing: a plush sitting on the floor sinks into it a little, and that sank his feet into it too)
   const _v = new T.Vector3(), _inv = new T.Matrix4();
   const lowest = () => {
-    model.updateMatrixWorld(true); skeleton.update(); _inv.copy(model.parent ? model.parent.matrixWorld : new T.Matrix4()).invert();
+    const frame = model.parent?.parent || model.parent; frame?.updateMatrixWorld(true); skeleton.update(); _inv.copy(frame ? frame.matrixWorld : new T.Matrix4()).invert();
     let low = Infinity;
     for (let i = 0; i < p.count; i += 2) { body.getVertexPosition(i, _v); _v.applyMatrix4(body.matrixWorld).applyMatrix4(_inv); low = Math.min(low, _v.y); }
     return low;
   };
-  let sitLow = null;
   function measuredRise(k) {
     const m = body.morphTargetDictionary.Standing;
-    if (sitLow === null) { body.morphTargetInfluences[m] = 0; turn('ThighL', 0); turn('ThighR', 0); sitLow = lowest(); }
     body.morphTargetInfluences[m] = k; turn('ThighL', k * Math.PI / 2); turn('ThighR', k * Math.PI / 2);
-    return k ? sitLow - lowest() : 0;
+    return k ? -lowest() : 0;
   }
   let lastStand, height;
   function stand(k, stepL = 0, stepR = 0) {
