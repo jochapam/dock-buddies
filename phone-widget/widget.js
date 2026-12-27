@@ -2,6 +2,7 @@
 // through the day. The chats come from scene/src/chats.js, plus a few for the hours that had only a couple.
 // A chat is "B:Barry's line|N:Nom's line|...".
 const PICS = "https://raw.githubusercontent.com/jochapam/dock-buddies/5632cfde32a2ffc95f22fa63353d4299b46e5552/phone-widget/img/";
+const WEB = "https://jochapam.github.io/dock-buddies/";   // a tap on the two of them opens Dock Buddies web (in Safari: iOS opens no Home Screen web app from a link)
 const ANY = [
   "B:Why did the coffee call the police?|N:Why?|B:It got mugged.|N:Hahaha! Mugged!",
   "N:Barry… where do Zzzs go?|B:To the Zzz bank. For later.|N:Smart.",
@@ -128,7 +129,7 @@ const tall = (lines, max, font) => lines.reduce((sum, l) => sum + heightOf(l, ma
 const pagesOf = (chat, { max, font, room, one }) => { let lines = linesOf(chat); if (one) return lines.map(l => [l]);
   if (tall(lines, max, font) > room) { const short = lines.filter((l, i) => i === 0 || !/^(Why|What|How|Hmm|And|Ooh, what|Ooh! How|…but)\?$/.test(l.text)); if (tall(short, max, font) <= room) lines = short; }   // a joke stays whole without its "Why?"
   const pages = [[]]; for (const l of lines) { const last = pages[pages.length - 1]; if (last.length && tall([...last, l], max, font) > room) pages.push([l]); else last.push(l); } return pages; };
-const PLAN = { small: { max: 130, font: 13, room: 72, one: true }, medium: { max: 186, font: 15, room: 130 }, large: { max: 264, font: 17, room: 186 }, extraLarge: { max: 264, font: 17, room: 186 }, extraWide: { max: 290, font: 17, room: 186 } };
+const PLAN = { small: { max: 130, font: 13, room: 72, one: true }, medium: { max: 186, font: 15, room: 130 }, large: { max: 264, font: 15, room: 146 }, extraLarge: { max: 264, font: 15, room: 146 }, extraWide: { max: 290, font: 17, room: 186 } };
 const now = ctx => { const s = ctx.state, live = partAt(ctx), mine = s.key === live, part = mine && s.view ? s.view : live, n = mine && !s.view ? s.n : 0, chat = chatOf(part, n), pages = pagesOf(chat, PLAN[ctx.family]);
   return { live, part, n, chat, pages, page: mine ? Math.min(s.page[ctx.family] || 0, pages.length - 1) : 0 }; };
 
@@ -158,24 +159,26 @@ widget = {
     const talk = VStack({ spacing: 6, maxWidth: "infinity" }, lines.map(bubble));
     const pair = h => Image(PICS + picOf(c.part, c.chat) + ".png", { mode: "fit", media: true, label: night ? "Barry and Nom, asleep" : "Barry and Nom", width: h * 660 / 585, height: h });
     const next = size => Icon(more ? "caret-right" : "chat-circle-dots", { label: more ? "Next line" : "Another chat", font: 17, weight: "semibold", width: size, height: size, color: ground, background: ink, clip: "circle" });
-    const tap = (w, h, ...kids) => Button({ action: "next", style: "plain" }, VStack({ spacing: 0, width: w, height: h }, kids));   // a tap anywhere on the chat goes on: 1 control that never moves
+    const tap = (w, h, ...kids) => Button({ action: "next", style: "plain" }, VStack({ spacing: 0, width: w, height: h }, kids));   // a tap on the chat goes on
+    const visit = h => Link(WEB, pair(h));   // (not in small: they're too little there, so all of it goes on)
     const root = { containerBackground: { linear: [ground, ground] }, tint: ink, color: ink, design: "rounded", ...FULL };
     if (f === "small") { const h = Math.min(88, H - tall(lines, plan.max, plan.font) - 6);
       return VStack(root, tap(W, H, talk, Spacer({ minLength: 0 }), HStack({ align: "bottom", spacing: 0, width: W, height: h }, pair(h), Spacer({ minLength: 0 }), next(32)))); }
-    if (f === "medium") return VStack(root, tap(W, H, HStack({ spacing: 8, height: H }, ZStack({ align: "topLeading", width: W - 194, height: H }, VStack({ width: W - 194, height: H, frameAlign: "bottom" }, pair(Math.min(H - 20, (W - 194) * 585 / 660))), next(32)),
-      VStack({ width: 186, height: H, frameAlign: "center" }, talk))));
+    if (f === "medium") return HStack({ ...root, spacing: 8 }, VStack({ align: "leading", spacing: 0, width: W - 194, height: H }, tap(32, 32, next(32)), Spacer({ minLength: 0 }), visit(Math.min(H - 34, (W - 194) * 585 / 660))),
+      tap(186, H, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })));
     const time = part => formatOf(ctx.locale, { hour: "numeric", hour12: ctx.units.hours === 12, timeZone: "UTC" }).format(new Date(STARTS[part % 9] * 3600000));
-    const stage = (w, h) => HStack({ align: "bottom", width: w, height: h }, pair(Math.min(h, (w - 92) * 585 / 660)), Spacer({ minLength: 0 }),   // beside them: when they next have something new to say
-      VStack({ align: "trailing", spacing: 2, width: 84, padding: { trailing: 4 } }, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40))));
-    const said = tall(lines, plan.max, plan.font), chatBlock = (w, h) => tap(w, h, talk, Spacer({ minLength: 8 }), stage(w, Math.min(h - said - 12, 236)));
+    const stage = (w, h) => HStack({ align: "bottom", width: w, height: h }, visit(Math.min(h, (w - 92) * 585 / 660)), Spacer({ minLength: 0 }),   // beside them: when they next have something new to say
+      Button({ action: "next", style: "plain" }, VStack({ align: "trailing", spacing: 2, width: 84, padding: { trailing: 4 } }, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40)))));
+    const chatBlock = (w, h) =>   // the bubbles keep a fixed room, so a quick second tap never lands on the picture (and opens Safari)
+      VStack({ spacing: 0, width: w, height: h }, tap(w, 146, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })), Spacer({ minLength: 8 }), stage(w, h - 156));
     if (f === "large") return VStack(root, chatBlock(W, H));
     const first = part => linesOf(chatOf(part, 0))[0].text;
     const row = (part, h) => { const on = c.part === part && part !== c.live; return Button({ action: "show", args: { part }, style: "plain" }, HStack({ spacing: 12, height: h, maxWidth: "infinity" },
       Text(time(part), { font: 15, width: 56, frameAlign: "leading", lineLimit: 1, minScale: 0.8, color: { color: ink, opacity: 0.75 } }), Text(first(part), { font: 15, weight: on ? "bold" : "medium", lineLimit: 2, lineGap: 1, label: on ? "Showing: " + first(part) : first(part), maxWidth: "infinity", frameAlign: "leading" }))); };
     const earlier = (n, h) => List({ id: "earlier", spacing: 0 }, Header({ height: 32, padding: { bottom: 4 } }, Text("Earlier", { font: 17, weight: "semibold", lineLimit: 1, maxWidth: "infinity", frameAlign: "leading" })), Array.from({ length: n }, (_, i) => row(c.live - 1 - i, h)));
-    if (f === "extraWide") { const w = (W - 32) / 2; return HStack({ ...root, spacing: 32 }, tap(w, H, HStack({ spacing: 6, width: w, height: 40, padding: { leading: 4 } }, Text("Next chat", { font: 15, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold" }), Spacer({ minLength: 0 }), next(40)),
-        Spacer({ minLength: 0 }), pair(H - 52)),
-      VStack({ spacing: 12, width: w, height: H }, VStack({ height: 186, maxWidth: "infinity", frameAlign: "center" }, talk), VStack({ height: H - 198, maxWidth: "infinity", padding: { horizontal: 4 } }, earlier(2, (H - 230) / 2)))); }
+    if (f === "extraWide") { const w = (W - 32) / 2; return HStack({ ...root, spacing: 32 }, VStack({ spacing: 0, width: w, height: H }, tap(w, 40, HStack({ spacing: 6, width: w, height: 40, padding: { leading: 4 } }, Text("Next chat", { font: 15, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold" }), Spacer({ minLength: 0 }), next(40))),
+        Spacer({ minLength: 0 }), visit(H - 52)),
+      VStack({ spacing: 12, width: w, height: H }, tap(w, 186, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })), VStack({ height: H - 198, maxWidth: "infinity", padding: { horizontal: 4 } }, earlier(2, (H - 230) / 2)))); }
     return VStack({ ...root, spacing: 16 }, chatBlock(W, H - 194), VStack({ height: 178, maxWidth: "infinity", padding: { horizontal: 4 } }, earlier(3, 46)));
   },
   extraWide: ctx => widget.render(ctx),
