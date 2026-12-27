@@ -1,7 +1,7 @@
 // Barry and Nom on the iPhone Home Screen (a widget in the Claude app): their picture and a short chat that changes
 // through the day. The chats come from scene/src/chats.js, plus a few for the hours that had only a couple.
 // A chat is "B:Barry's line|N:Nom's line|...".
-const PICS = "https://raw.githubusercontent.com/jochapam/dock-buddies/5632cfde32a2ffc95f22fa63353d4299b46e5552/phone-widget/img/";
+const PICS = "https://raw.githubusercontent.com/jochapam/dock-buddies/e0f0399b8992a640c85fcbc02c766883b80f0ec2/phone-widget/img/";
 const WEB = "https://jochapam.github.io/dock-buddies/";   // a tap on the two of them opens Dock Buddies web (in Safari: iOS opens no Home Screen web app from a link)
 const ANY = [
   "B:Why did the coffee call the police?|N:Why?|B:It got mugged.|N:Hahaha! Mugged!",
@@ -64,6 +64,11 @@ const FESTIVE = [
 ];
 const BEFORE = ["N:Is it nearly Christmas?|B:Yes, yes, yes. Only a few more sleeps!", "N:What do you want for Christmas?|B:Barry wants quiet year.|N:That's it?|B:And money back from Vegas.",
   "N:Have you ever met Santa?|B:Barry met Santa in 1931.|N:WHAT WAS HE LIKE?!|B:Barry said red suit would suit him."];
+const SKY = {
+  r: ["N:Is the sky… leaking?|B:It's rain. Perfect cocoa weather.", "B:Hear that rain?|N:Cosy.", "N:BARRY! PUDDLES!|B:Barry will watch from here.", "N:Shall we go outside?|B:Yes, yes, yes... no. Wet.", "B:Did you bring umbrella?|N:I brought Greg.|B:Close enough."],
+  h: ["B:Phew. It's a scorcher.|N:Iced coffee?|B:Now you're talking.", "N:Do I look cool in these?|B:Coolest alien in town.", "N:It's SO hot!|B:Barry is wearing bear.", "N:Is Vegas this hot?|B:Barry was mostly indoors.", "B:Barry will not be moving today.|N:Because it's hot?|B:Also because it's hot."],
+  c: ["N:Brrr… it's chilly.|B:Good thing we're fluffy.", "N:Do you like my scarf?|B:Very dashing.", "B:Cold outside. Warm mug.|N:Best combination!", "N:Should bears be asleep in winter?|B:Barry has been saying this.", "N:Can we share a blanket?|B:Yes, yes, yes."],
+};   // rain, hot (30 or more), cold (12 or less): the same rules as in the app
 const DAYS = {
   eve: ["N:Is Santa coming tonight?!|B:Barry left out cookies.|N:For Santa?|B:For Barry. Later."],
   xmas: ["N:Merry Christmas, Barry!|B:Merry Christmas, Nom!", "N:I got you a present!|B:Barry is pleased.|N:It's pancakes!|B:Barry is very pleased."],
@@ -105,10 +110,14 @@ const specialDay = day => { const { year, month, n, weekday } = partsOf(day), pa
 const STARTS = [0, 7, 9, 11, 13, 15, 17, 19, 22];
 const partAt = ctx => { const { day, hour } = clockOf(ctx); return day * 9 + STARTS.filter(h => h <= hour).length - 1; };   // 1 number for the day and its part
 const festive = day => { const { month, n } = partsOf(day); return month === 12 || (month === 1 && n <= 6); };
-const chatOf = (part, n) => { const day = Math.floor(part / 9), slot = part % 9, { month, weekday, n: date } = partsOf(day), turn = list => list[(day + n) % list.length];
+// The forecast is kept by the hour (state.wx: the first hour, and r, h, c or - for each), so 1 check early in the day is good for all of it.
+const skyOf = (part, wx) => { if (!wx) return null; const slot = part % 9, first = Math.floor(part / 9) * 24 - wx.from, hours = wx.sky.slice(Math.max(0, first + STARTS[slot]), Math.max(0, first + (STARTS[slot + 1] ?? 24))); return ["r", "h", "c"].find(k => hours.includes(k)) || null; };
+const chatOf = (part, n, wx) => { const day = Math.floor(part / 9), slot = part % 9, { month, weekday, n: date } = partsOf(day), turn = list => list[(day + n) % list.length];
   if (slot === 0) return HOURS.late[(day + 2 + n) % HOURS.late.length];
   if (slot === 8) return turn(HOURS.late);
   const special = DAYS[specialDay(day)];
+  const sky = skyOf(part, wx);
+  if (sky && (n === 1 || (n === 0 && !(special && slot % 2 === 1) && (slot === 1 || skyOf(part - 1, wx) !== sky)))) return SKY[sky][(part + n) % SKY[sky].length];   // in the morning, and when it turns
   if (n === 0 && slot === 1 && !special) return turn(HOURS.morning);
   if (special && n === 0 && slot % 2 === 1) return special[((slot - 1) / 2) % special.length];
   if (festive(day) && n % 2 === 0 && slot % 2 === 0) { const list = month === 12 && date < 24 ? [...FESTIVE, ...BEFORE] : FESTIVE; return list[(day * 4 + slot / 2 + n) % list.length]; }
@@ -117,10 +126,12 @@ const chatOf = (part, n) => { const day = Math.floor(part / 9), slot = part % 9,
   if (n === 0 && slot === 7) return turn(HOURS.evening);
   return ANY[(part * 7 + n) % ANY.length]; };
 const linesOf = chat => chat.split("|").map(l => ({ who: l[0], text: l.slice(2) }));
-const picOf = (part, chat) => { const day = Math.floor(part / 9), slot = part % 9, special = specialDay(day), party = special === "nye" || special === "newyear", xmas = festive(day) && !party;
+const picOf = (part, chat, wx) => { const day = Math.floor(part / 9), slot = part % 9, special = specialDay(day), party = special === "nye" || special === "newyear", xmas = festive(day) && !party;
   if (slot === 0 || slot === 8) return xmas ? "xmassleep" : "sleep";
   if (party) return "party";
-  const laugh = /Haha|Hehe|Ho ho/.test(chat); return xmas ? (laugh ? "xmaslaugh" : "xmas") : /Greg/.test(chat) ? "greg" : laugh ? "laugh" : "day"; };
+  const laugh = /Haha|Hehe|Ho ho/.test(chat), sky = { r: "rain", h: "hot", c: xmas ? null : "cold" }[skyOf(part, wx)];   // (the reindeer has no neck free for a scarf)
+  if (sky && !/Greg/.test(chat)) return xmas ? "xmas" + sky : sky;
+  return xmas ? (laugh ? "xmaslaugh" : "xmas") : /Greg/.test(chat) ? "greg" : laugh ? "laugh" : "day"; };
 
 // ---- the bubbles, and how many fit ----
 const rowsOf = (text, max, font) => { const room = Math.floor((max - 22) / (font * (font < 15 ? 0.62 : 0.55))); let rows = 1, at = 0; for (const word of text.split(" ")) { if (at && at + 1 + word.length > room) { rows++; at = word.length; } else at += (at ? 1 : 0) + word.length; } return rows; };
@@ -130,7 +141,7 @@ const pagesOf = (chat, { max, font, room, one }) => { let lines = linesOf(chat);
   if (tall(lines, max, font) > room) { const short = lines.filter((l, i) => i === 0 || !/^(Why|What|How|Hmm|And|Ooh, what|Ooh! How|…but)\?$/.test(l.text)); if (tall(short, max, font) <= room) lines = short; }   // a joke stays whole without its "Why?"
   const pages = [[]]; for (const l of lines) { const last = pages[pages.length - 1]; if (last.length && tall([...last, l], max, font) > room) pages.push([l]); else last.push(l); } return pages; };
 const PLAN = { small: { max: 130, font: 13, room: 72, one: true }, medium: { max: 186, font: 15, room: 130 }, large: { max: 264, font: 15, room: 146 }, extraLarge: { max: 264, font: 15, room: 146 }, extraWide: { max: 290, font: 17, room: 186 } };
-const now = ctx => { const s = ctx.state, live = partAt(ctx), mine = s.key === live, part = mine && s.view ? s.view : live, n = mine && !s.view ? s.n : 0, chat = chatOf(part, n), pages = pagesOf(chat, PLAN[ctx.family]);
+const now = ctx => { const s = ctx.state, live = partAt(ctx), mine = s.key === live, part = mine && s.view ? s.view : live, n = mine && !s.view ? s.n : 0, chat = chatOf(part, n, s.wx), pages = pagesOf(chat, PLAN[ctx.family]);
   return { live, part, n, chat, pages, page: mine ? Math.min(s.page[ctx.family] || 0, pages.length - 1) : 0 }; };
 
 const P = (light, dark) => ({ light, dark }), FULL = { maxWidth: "infinity", maxHeight: "infinity" };
@@ -139,9 +150,17 @@ const DARK = { B: ["#5F432E", "#FFF1DC"], N: ["#82314F", "#FFE8EF"] }, LIGHT = {
 
 widget = {
   layout: 2,
-  initialState: { key: 0, n: 0, page: {}, view: 0 },   // key: the part of the day that the taps belong to. A new part starts again with its own chat
-  refreshMinutes: 720,
+  initialState: { key: 0, n: 0, page: {}, view: 0, wx: null },   // key: the part of the day that the taps belong to. A new part starts again with its own chat
+  refreshMinutes: 60,   // the weather. iOS decides when it really comes
   leftOut: { small: ["show"], medium: ["show"], large: ["show"] },
+  async load(ctx) {   // the forecast from Open-Meteo, hour by hour, from yesterday to 3 days ahead
+    let at; try { at = await location.current({ maxAge: 3600 }); } catch (e) { if (!ctx.state.wx) throw e; ctx.state.wx = null; return; }
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + at.latitude.toFixed(2) + "&longitude=" + at.longitude.toFixed(2) + "&hourly=temperature_2m,weather_code&past_days=1&forecast_days=4&timezone=auto");
+    if (!r.ok) throw new Error("HTTP " + r.status + " for the forecast: " + (await r.text()).slice(0, 200));
+    const { time, temperature_2m: temp, weather_code: code } = (await r.json()).hourly, [y, m, d] = time[0].split("T")[0].split("-").map(Number);
+    const wet = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+    ctx.state.wx = { from: dayAt(y, m, d) * 24, sky: time.map((_, i) => (wet(code[i]) ? "r" : temp[i] == null ? "-" : temp[i] >= 30 ? "h" : temp[i] <= 12 ? "c" : "-")).join("") };
+  },
   timeline(ctx) { const d = new Date(ctx.now), out = [];
     for (let n = 0; n <= 2; n++) for (const h of STARTS) out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, h).getTime() + 1000);
     return out.filter(at => at > ctx.now).slice(0, 18).map(at => ({ at, state: {} })); },
@@ -157,7 +176,7 @@ widget = {
     const bubble = l => HStack({ maxWidth: "infinity", frameAlign: l.who === "N" ? "leading" : "trailing" },
       Text(l.text, { font: plan.font, weight: l.who === "N" ? "bold" : "medium", color: paint(l.who)[1], lineGap: 1, lineLimit: 4, textAlign: "leading", padding: { horizontal: 11, vertical: 6 }, background: paint(l.who)[0], cornerRadius: 14 }));
     const talk = VStack({ spacing: 6, maxWidth: "infinity" }, lines.map(bubble));
-    const pair = h => Image(PICS + picOf(c.part, c.chat) + ".png", { mode: "fit", media: true, label: night ? "Barry and Nom, asleep" : "Barry and Nom", width: h * 660 / 585, height: h });
+    const pair = h => Image(PICS + picOf(c.part, c.chat, ctx.state.wx) + ".png", { mode: "fit", media: true, label: night ? "Barry and Nom, asleep" : "Barry and Nom", width: h * 660 / 585, height: h });
     const next = size => Icon(more ? "caret-right" : "chat-circle-dots", { label: more ? "Next line" : "Another chat", font: 17, weight: "semibold", width: size, height: size, color: ground, background: ink, clip: "circle" });
     const tap = (w, h, ...kids) => Button({ action: "next", style: "plain" }, VStack({ spacing: 0, width: w, height: h }, kids));   // a tap on the chat goes on
     const visit = h => Link(WEB, pair(h));   // (not in small: they're too little there, so all of it goes on)
@@ -172,9 +191,10 @@ widget = {
     const chatBlock = (w, h) =>   // the bubbles keep a fixed room, so a quick second tap never lands on the picture (and opens Safari)
       VStack({ spacing: 0, width: w, height: h }, tap(w, 146, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })), Spacer({ minLength: 8 }), stage(w, h - 156));
     if (f === "large") return VStack(root, chatBlock(W, H));
-    const first = part => linesOf(chatOf(part, 0))[0].text;
+    const first = part => linesOf(chatOf(part, 0, ctx.state.wx))[0].text;
     const row = (part, h) => { const on = c.part === part && part !== c.live; return Button({ action: "show", args: { part }, style: "plain" }, HStack({ spacing: 12, height: h, maxWidth: "infinity" },
-      Text(time(part), { font: 15, width: 56, frameAlign: "leading", lineLimit: 1, minScale: 0.8, color: { color: ink, opacity: 0.75 } }), Text(first(part), { font: 15, weight: on ? "bold" : "medium", lineLimit: 2, lineGap: 1, label: on ? "Showing: " + first(part) : first(part), maxWidth: "infinity", frameAlign: "leading" }))); };
+      Text(time(part), { font: 15, width: 56, frameAlign: "leading", lineLimit: 1, minScale: 0.8, color: { color: ink, opacity: 0.75 } }), Text(first(part), { font: 15, weight: on ? "bold" : "medium", lineLimit: 2, lineGap: 1, maxWidth: "infinity", frameAlign: "leading" }),
+      Icon("chat-circle-dots", { font: 17, color: ink, hidden: !on, label: "Showing now" }))); };
     const earlier = (n, h) => List({ id: "earlier", spacing: 0 }, Header({ height: 32, padding: { bottom: 4 } }, Text("Earlier", { font: 17, weight: "semibold", lineLimit: 1, maxWidth: "infinity", frameAlign: "leading" })), Array.from({ length: n }, (_, i) => row(c.live - 1 - i, h)));
     if (f === "extraWide") { const w = (W - 32) / 2; return HStack({ ...root, spacing: 32 }, VStack({ spacing: 0, width: w, height: H }, tap(w, 40, HStack({ spacing: 6, width: w, height: 40, padding: { leading: 4 } }, Text("Next chat", { font: 15, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold" }), Spacer({ minLength: 0 }), next(40))),
         Spacer({ minLength: 0 }), visit(H - 52)),
