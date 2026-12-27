@@ -1,8 +1,8 @@
 {
- "skill": "fdf2773c.5d41e133",
+ "skill": "fdf2773c.1cdaa5a2",
  "harness": "1.1",
  "name": "Barry and Nom",
- "prompt": "Can we do a widget for them (Barry and Nom, my bear and pink alien) that shows different chats during the day? For iPhone. Tapping Barry and Nom themselves opens Dock Buddies web. They react to the weather in the city that I type in Edit Widget (rain, hot, cold), with a check like at 6am. The large one also shows a little sun, cloud or rain.",
+ "prompt": "Can we do a widget for them (Barry and Nom, my bear and pink alien) that shows different chats during the day? For iPhone. Tapping Barry and Nom themselves opens Dock Buddies web. They react to the weather in the city that I type in Edit Widget (rain, hot, cold), with a check like at 6am. The large and extra large ones also show a little sun, cloud or rain.",
  "look": {
   "level": 4,
   "style": "Bubbles over buddies",

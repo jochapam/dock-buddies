@@ -148,7 +148,7 @@ const P = (light, dark) => ({ light, dark }), FULL = { maxWidth: "infinity", max
 const GROUNDS = { night: P("#1B2850", "#121A36"), morning: P("#FFE3CC", "#3A2721"), day: P("#CFE6F2", "#16283A"), evening: P("#DCD5F5", "#292345") };
 const DARK = { B: ["#5F432E", "#FFF1DC"], N: ["#82314F", "#FFE8EF"] }, LIGHT = { B: ["#FFF6E6", "#3B2415"], N: ["#FFB9D1", "#4E0F2A"] };
 
-// ---- the little sun, cloud or rain in the large widget (the drawings are the widget builder's own) ----
+// ---- the little sun, cloud or rain in the large and extra large widgets (the drawings are the widget builder's own) ----
 const draw = (d, w, h, paint) => Path({ d, width: w, height: h, ...paint });
 const line = (color, lineWidth = 2) => ({ stroke: color, lineWidth, lineCap: "round" });
 const onGrid = s => s.match(/[A-Z][^A-Z]*/g).map(c => [c[0], ...(c.slice(1).match(/[\d.]+/g) || []).map((v, i) => (c[0] === "A" && i > 2 ? +v : v / 20))]);   // a line on a grid of 20 x 20
@@ -215,10 +215,10 @@ widget = {
     if (f === "medium") return HStack({ ...root, spacing: 8 }, VStack({ align: "leading", spacing: 0, width: W - 194, height: H }, tap(32, 32, next(32)), Spacer({ minLength: 0 }), visit(Math.min(H - 34, (W - 194) * 585 / 660))),
       tap(186, H, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })));
     const time = part => formatOf(ctx.locale, { hour: "numeric", hour12: ctx.units.hours === 12, timeZone: "UTC" }).format(new Date(STARTS[part % 9] * 3600000));
-    const look = f === "large" ? lookOf(partAt(ctx), ctx.state.wx) : null, tone = (light, dark) => (night ? dark : P(light, dark));
+    const sky = f === "large" || f === "extraLarge", look = sky ? lookOf(partAt(ctx), ctx.state.wx) : null, tone = (light, dark) => (night ? dark : P(light, dark));
     const stage = (w, h) => HStack({ align: "bottom", width: w, height: h }, visit(Math.min(h, (w - 92) * 585 / 660)), Spacer({ minLength: 0 }),   // beside them: when they next have something new to say
       Button({ action: "next", style: "plain" }, VStack({ align: "trailing", spacing: 2, width: 112, padding: { trailing: 4 } }, look ? skyGlyph(look, 28, tone("#5F7C9C", "#C9D3E6"), tone("#B56A00", "#FFC94D"), tone("#2468B0", "#7FB8F0"), night) : null,
-        f === "large" ? Text(ctx.state.wx?.place ? ctx.state.wx.place : ctx.state.lost ? "City not found" : "", { font: 13, lineLimit: 2, minScale: 0.8, textAlign: "trailing", color: { color: ink, opacity: 0.75 }, padding: { bottom: 4 } }) : null, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40)))));
+        sky ? Text(ctx.state.wx?.place ? ctx.state.wx.place : ctx.state.lost ? "City not found" : "", { font: 13, lineLimit: 2, minScale: 0.8, textAlign: "trailing", color: { color: ink, opacity: 0.75 }, padding: { bottom: 4 } }) : null, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40)))));
     const chatBlock = (w, h) =>   // the bubbles keep a fixed room, so a quick second tap never lands on the picture (and opens Safari)
       VStack({ spacing: 0, width: w, height: h }, tap(w, 146, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })), Spacer({ minLength: 8 }), stage(w, h - 156));
     if (f === "large") return VStack(root, chatBlock(W, H));
@@ -234,3 +234,4 @@ widget = {
   },
   extraWide: ctx => widget.render(ctx),
 };
+
