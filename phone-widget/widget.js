@@ -163,23 +163,32 @@ const letterOf = c => (c == null ? "-" : c <= 1 ? "s" : c === 2 ? "p" : c === 3 
 const lookOf = (part, wx) => { if (!wx?.look) return null; const slot = part % 9, first = Math.floor(part / 9) * 24 - wx.from + STARTS[slot], hours = first < 0 ? "" : wx.look.slice(first, first + (STARTS[slot + 1] ?? 24) - STARTS[slot]);
   return KINDS[["t", "r", "d", "n"].find(k => hours.includes(k)) || hours[Math.floor(hours.length / 2)]] || null; };   // wet if any of this part's hours is (as they are), else its middle
 
-const forecast = async at => {
-  const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + at.latitude.toFixed(2) + "&longitude=" + at.longitude.toFixed(2) + "&hourly=temperature_2m,weather_code&past_days=1&forecast_days=4&timezone=auto");
-  if (!r.ok) throw new Error("HTTP " + r.status + " for the forecast: " + (await r.text()).slice(0, 200));
-  const { time, temperature_2m: temp, weather_code: code } = (await r.json()).hourly, [y, m, d] = time[0].split("T")[0].split("-").map(Number);
+// The city is typed in Edit Widget ("Location"), so the widget needs no permission. "Newcastle NSW" is tried as "Newcastle, NSW" too.
+const settingsOf = ctx => ctx.settings ?? Object.fromEntries(Object.entries(widget.settings).map(([key, s]) => [key, s.default]));
+const cityOf = ctx => String(settingsOf(ctx).location ?? "").trim() || widget.settings.location.default;
+const getJson = async (url, what) => { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status + " for " + what + ": " + (await r.text()).slice(0, 200)); return r.json(); };
+const findCity = async typed => { const look = async name => (await getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + encodeURIComponent(name), "the city")).results?.[0];
+  const found = await look(typed), w = typed.split(/\s+/); if (found || typed.includes(",") || w.length < 2) return found;
+  const tries = await Promise.all([1, 2].filter(n => w.length > n).map(n => look(w.slice(0, -n).join(" ") + ", " + w.slice(-n).join(" ")))); return tries.find(Boolean); };
+const STATES = { "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "Western Australia": "WA", "South Australia": "SA", Tasmania: "TAS", "Australian Capital Territory": "ACT", "Northern Territory": "NT" };
+const nameOf = c => c.name + ", " + (c.country_code === "AU" ? STATES[c.admin1] || "Australia" : ["US", "CA"].includes(c.country_code) ? c.admin1 || c.country : c.country || c.country_code || "");
+const forecast = async (at, zone) => {
+  const { hourly } = await getJson("https://api.open-meteo.com/v1/forecast?latitude=" + at.latitude.toFixed(2) + "&longitude=" + at.longitude.toFixed(2) + "&hourly=temperature_2m,weather_code&past_days=1&forecast_days=4&timezone=" + encodeURIComponent(zone), "the forecast");
+  const { time, temperature_2m: temp, weather_code: code } = hourly, [y, m, d] = time[0].split("T")[0].split("-").map(Number);
   const wet = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
-  return { from: dayAt(y, m, d) * 24, sky: time.map((_, i) => (wet(code[i]) ? "r" : temp[i] == null ? "-" : temp[i] >= 30 ? "h" : temp[i] <= 12 ? "c" : "-")).join(""), look: time.map((_, i) => letterOf(code[i])).join("") };
+  return { place: nameOf(at), from: dayAt(y, m, d) * 24, sky: time.map((_, i) => (wet(code[i]) ? "r" : temp[i] == null ? "-" : temp[i] >= 30 ? "h" : temp[i] <= 12 ? "c" : "-")).join(""), look: time.map((_, i) => letterOf(code[i])).join("") };
 };
 
 widget = {
   layout: 2,
   initialState: { key: 0, n: 0, page: {}, view: 0, wx: null, lost: false },   // key: the part of the day that the taps belong to. A new part starts again with its own chat
+  settings: { location: { title: "Location", type: "text", default: "Sydney", reload: true } },
+  perSettings: ["wx", "lost"],
   refreshMinutes: 60,   // the weather. iOS decides when it really comes
   leftOut: { small: ["show"], medium: ["show"], large: ["show"] },
   async load(ctx) {   // the forecast from Open-Meteo, hour by hour, from yesterday to 3 days ahead
-    let at; try { at = await location.current({ maxAge: 3600 }); } catch (e) { ctx.state.wx = null; ctx.state.lost = true; return; }   // no throw: a load() that fails stops the iPhone from installing the widget at all. They chat on without the weather
-    ctx.state.lost = false;
-    try { ctx.state.wx = await forecast(at); } catch (e) { console.log(String(e)); }   // the weather service is down: keep the last forecast
+    try { const at = await findCity(cityOf(ctx)); ctx.state.lost = !at; ctx.state.wx = at ? await forecast(at, ctx.timeZone) : null; }
+    catch (e) { console.log(String(e)); }   // the weather service is down: keep the last forecast. No throw: a load() that fails stops the iPhone from installing the widget at all
   },
   timeline(ctx) { const d = new Date(ctx.now), out = [];
     for (let n = 0; n <= 2; n++) for (const h of STARTS) out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, h).getTime() + 1000);
@@ -208,7 +217,8 @@ widget = {
     const time = part => formatOf(ctx.locale, { hour: "numeric", hour12: ctx.units.hours === 12, timeZone: "UTC" }).format(new Date(STARTS[part % 9] * 3600000));
     const look = f === "large" ? lookOf(partAt(ctx), ctx.state.wx) : null, tone = (light, dark) => (night ? dark : P(light, dark));
     const stage = (w, h) => HStack({ align: "bottom", width: w, height: h }, visit(Math.min(h, (w - 92) * 585 / 660)), Spacer({ minLength: 0 }),   // beside them: when they next have something new to say
-      Button({ action: "next", style: "plain" }, VStack({ align: "trailing", spacing: 2, width: 84, padding: { trailing: 4 } }, look ? VStack({ padding: { bottom: 16 } }, skyGlyph(look, 40, tone("#5F7C9C", "#C9D3E6"), tone("#B56A00", "#FFC94D"), tone("#2468B0", "#7FB8F0"), night)) : f === "large" && ctx.state.lost ? Text("No location", { font: 13, lineLimit: 1, minScale: 0.8, color: { color: ink, opacity: 0.75 }, padding: { bottom: 12 } }) : null, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40)))));
+      Button({ action: "next", style: "plain" }, VStack({ align: "trailing", spacing: 2, width: 112, padding: { trailing: 4 } }, look ? skyGlyph(look, 28, tone("#5F7C9C", "#C9D3E6"), tone("#B56A00", "#FFC94D"), tone("#2468B0", "#7FB8F0"), night) : null,
+        f === "large" ? Text(ctx.state.wx?.place ? ctx.state.wx.place : ctx.state.lost ? "City not found" : "", { font: 13, lineLimit: 2, minScale: 0.8, textAlign: "trailing", color: { color: ink, opacity: 0.75 }, padding: { bottom: 4 } }) : null, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40)))));
     const chatBlock = (w, h) =>   // the bubbles keep a fixed room, so a quick second tap never lands on the picture (and opens Safari)
       VStack({ spacing: 0, width: w, height: h }, tap(w, 146, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })), Spacer({ minLength: 8 }), stage(w, h - 156));
     if (f === "large") return VStack(root, chatBlock(W, H));
