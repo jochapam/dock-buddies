@@ -160,6 +160,7 @@ const skyGlyph = (kind, font, cloud, sun, wet = cloud, night = false) => { const
 const SAY = { clear: "Clear", partly: "Partly cloudy", cloud: "Cloudy", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow", storm: "Storm" };
 const KINDS = { s: "clear", p: "partly", o: "cloud", f: "fog", d: "drizzle", r: "rain", n: "snow", t: "storm" };   // state.wx.look has 1 of these letters for each hour
 const letterOf = c => (c == null ? "-" : c <= 1 ? "s" : c === 2 ? "p" : c === 3 ? "o" : c <= 48 ? "f" : c <= 57 ? "d" : c <= 67 || (c >= 80 && c <= 82) ? "r" : c <= 86 ? "n" : "t");
+const tempOf = ctx => { const { day, hour } = clockOf(ctx), t = ctx.state.wx?.temp?.[day * 24 + hour - ctx.state.wx.from], f = ctx.units.temperature === "fahrenheit"; return t == null ? null : (Math.round(f ? t * 1.8 + 32 : t) || 0) + (f ? "°F" : "°C"); };   // this hour's, in the iPhone's own unit
 const lookOf = (part, wx) => { if (!wx?.look) return null; const slot = part % 9, first = Math.floor(part / 9) * 24 - wx.from + STARTS[slot], hours = first < 0 ? "" : wx.look.slice(first, first + (STARTS[slot + 1] ?? 24) - STARTS[slot]);
   return KINDS[["t", "r", "d", "n"].find(k => hours.includes(k)) || hours[Math.floor(hours.length / 2)]] || null; };   // wet if any of this part's hours is (as they are), else its middle
 
@@ -176,7 +177,7 @@ const forecast = async (at, zone) => {
   const { hourly } = await getJson("https://api.open-meteo.com/v1/forecast?latitude=" + at.latitude.toFixed(2) + "&longitude=" + at.longitude.toFixed(2) + "&hourly=temperature_2m,weather_code&past_days=1&forecast_days=4&timezone=" + encodeURIComponent(zone), "the forecast");
   const { time, temperature_2m: temp, weather_code: code } = hourly, [y, m, d] = time[0].split("T")[0].split("-").map(Number);
   const wet = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
-  return { place: nameOf(at), from: dayAt(y, m, d) * 24, sky: time.map((_, i) => (wet(code[i]) ? "r" : temp[i] == null ? "-" : temp[i] >= 30 ? "h" : temp[i] <= 12 ? "c" : "-")).join(""), look: time.map((_, i) => letterOf(code[i])).join("") };
+  return { place: nameOf(at), from: dayAt(y, m, d) * 24, sky: time.map((_, i) => (wet(code[i]) ? "r" : temp[i] == null ? "-" : temp[i] >= 30 ? "h" : temp[i] <= 12 ? "c" : "-")).join(""), look: time.map((_, i) => letterOf(code[i])).join(""), temp: temp.map(t => (t == null ? null : Math.round(t * 10) / 10)) };
 };
 
 widget = {
@@ -192,7 +193,8 @@ widget = {
   },
   timeline(ctx) { const d = new Date(ctx.now), out = [];
     for (let n = 0; n <= 2; n++) for (const h of STARTS) out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, h).getTime() + 1000);
-    return out.filter(at => at > ctx.now).slice(0, 18).map(at => ({ at, state: {} })); },
+    for (let h = 1; h <= 12; h++) out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + h).getTime() + 1000);   // the temperature moves on by the hour, also if iOS loads late
+    return [...new Set(out)].filter(at => at > ctx.now).sort((a, b) => a - b).slice(0, 28).map(at => ({ at, state: {} })); },
   actions: {
     next(ctx) { const c = now(ctx), s = ctx.state; if (s.key !== c.live) { s.key = c.live; s.n = 0; s.page = {}; s.view = 0; }
       if (c.page < c.pages.length - 1) { s.page = { ...s.page, [ctx.family]: c.page + 1 }; return; }
@@ -215,9 +217,9 @@ widget = {
     if (f === "medium") return HStack({ ...root, spacing: 8 }, VStack({ align: "leading", spacing: 0, width: W - 194, height: H }, tap(32, 32, next(32)), Spacer({ minLength: 0 }), visit(Math.min(H - 34, (W - 194) * 585 / 660))),
       tap(186, H, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })));
     const time = part => formatOf(ctx.locale, { hour: "numeric", hour12: ctx.units.hours === 12, timeZone: "UTC" }).format(new Date(STARTS[part % 9] * 3600000));
-    const sky = f === "large" || f === "extraLarge", look = sky ? lookOf(partAt(ctx), ctx.state.wx) : null, tone = (light, dark) => (night ? dark : P(light, dark));
+    const sky = f === "large" || f === "extraLarge", look = sky ? lookOf(partAt(ctx), ctx.state.wx) : null, temp = sky ? tempOf(ctx) : null, tone = (light, dark) => (night ? dark : P(light, dark));
     const stage = (w, h) => HStack({ align: "bottom", width: w, height: h }, visit(Math.min(h, (w - 92) * 585 / 660)), Spacer({ minLength: 0 }),   // beside them: when they next have something new to say
-      Button({ action: "next", style: "plain" }, VStack({ align: "trailing", spacing: 2, width: 112, padding: { trailing: 4 } }, look ? skyGlyph(look, 28, tone("#5F7C9C", "#C9D3E6"), tone("#B56A00", "#FFC94D"), tone("#2468B0", "#7FB8F0"), night) : null,
+      Button({ action: "next", style: "plain" }, VStack({ align: "trailing", spacing: 2, width: 112, padding: { trailing: 4 } }, look || temp ? HStack({ spacing: 6 }, temp ? Text(temp, { font: 20, weight: "bold", lineLimit: 1, monospacedDigit: true }) : null, look ? skyGlyph(look, 28, tone("#5F7C9C", "#C9D3E6"), tone("#B56A00", "#FFC94D"), tone("#2468B0", "#7FB8F0"), night) : null) : null,
         sky ? Text(ctx.state.wx?.place ? ctx.state.wx.place : ctx.state.lost ? "City not found" : "", { font: 13, lineLimit: 2, minScale: 0.8, textAlign: "trailing", color: { color: ink, opacity: 0.75 }, padding: { bottom: 4 } }) : null, Text("Next chat", { font: 15, lineLimit: 1, color: { color: ink, opacity: 0.75 } }), Text(time(partAt(ctx) + 1), { font: 20, weight: "bold", lineLimit: 1, minScale: 0.75 }), VStack({ padding: { top: 8 }, margin: { trailing: -4 } }, next(40)))));
     const chatBlock = (w, h) =>   // the bubbles keep a fixed room, so a quick second tap never lands on the picture (and opens Safari)
       VStack({ spacing: 0, width: w, height: h }, tap(w, 146, Spacer({ minLength: 0 }), talk, Spacer({ minLength: 0 })), Spacer({ minLength: 8 }), stage(w, h - 156));
@@ -234,4 +236,12 @@ widget = {
   },
   extraWide: ctx => widget.render(ctx),
 };
+
+
+
+
+
+
+
+
 
