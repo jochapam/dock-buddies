@@ -1786,6 +1786,25 @@ const hearts = [0, 1, 2].map(() => { const h = new THREE.Sprite(new THREE.Sprite
 const dayProps = {};
 {
   const t = (color, extra) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: TOON_BANDS.cel }, extra || {}));
+  // New Year: paper bunting, HAPPY and the year above Nom (Barry's head is in the way of the rest: plain flags on his other side)
+  const bunting = new THREE.Group(); scene.add(bunting); bunting.visible = false; dayProps.bunting = bunting; dayProps.flags = [];
+  const flagCols = ['#e8588a', '#e0a11b', '#2fa3b0', '#8467d6', '#ee7434'];
+  const string = (f, x0, x1) => bunting.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => { const x = x0 + (x1 - x0) * i / 12; return new THREE.Vector3(x, f(x), -0.7); })), 40, 0.011, 6), t(0x8a6a4a)));
+  const upper = (x) => 3.0 + 0.03 * (x + 0.4) ** 2, lower = (x) => 2.54 + 0.06 * (x + 1.7) ** 2;
+  string(upper, -8, 8); string(lower, -8, 0);
+  const flag = (f, x, w, h, col) => {   // (it hangs from the string by its top edge; the letter, if any, is painted by drawBunting)
+    const c = document.createElement('canvas'); c.width = 96; c.height = 112; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, transparent: true, side: THREE.DoubleSide, toneMapped: false })); m.geometry.translate(0, -h / 2, 0);
+    m.position.set(x, f(x), -0.69); m.userData = { c, tx, col, tilt: Math.atan(f(x + 0.05) - f(x - 0.05)) * 5 }; bunting.add(m); dayProps.flags.push(m); };
+  for (let i = 0; i < 5; i++) flag(upper, -2.72 + i * 0.41, 0.37, 0.4, flagCols[i]);
+  for (let i = 0; i < 4; i++) flag(lower, -2.52 + i * 0.41, 0.37, 0.4, flagCols[(i + 2) % 5]);
+  for (let i = 0; i < 4; i++) flag(upper, 1.12 + i * 0.32, 0.25, 0.3, flagCols[(i + 1) % 5]);
+  dayProps.drawBunting = (year) => { if (dayProps.buntingYear === year) return; dayProps.buntingYear = year;
+    const letters = 'HAPPY' + year;
+    dayProps.flags.forEach((m, i) => { const { c, tx, col } = m.userData, x = c.getContext('2d'); x.clearRect(0, 0, 96, 112);
+      x.fillStyle = col; x.beginPath(); if (letters[i]) { x.moveTo(2, 0); x.lineTo(94, 0); x.lineTo(94, 110); x.lineTo(48, 90); x.lineTo(2, 110); } else { x.moveTo(2, 0); x.lineTo(94, 0); x.lineTo(48, 110); } x.fill();
+      if (letters[i]) { x.fillStyle = '#ffffff'; x.font = '900 74px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letters[i], 48, 49); }
+      tx.needsUpdate = true; }); };
   // Lunar New Year: two red paper lanterns hanging from above, gold caps and tassels
   dayProps.lanterns = [[-2.1, 2.6, 0.1, 1.25], [1.55, 2.75, 0.6, 1.1]].map(([x, y, z, k]) => {
     const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);   // (pivots at the string's top: they sway)
@@ -1880,6 +1899,15 @@ const dayProps = {};
 }
 
 function showDayProps(t, sp, W, costume) {
+  // the New Year bunting: drops in at midnight and stays until 6 January (not before the countdown of a replayed midnight is over)
+  const td = today(), newYear = td.getMonth() === 0 && td.getDate() <= 6, nyeS = D.nyeS;
+  dayProps.bunting.visible = nyeS != null ? nyeS >= 0 : newYear;
+  if (dayProps.bunting.visible) {
+    dayProps.drawBunting(td.getFullYear() + (td.getMonth() === 11 ? 1 : 0));
+    const k = nyeS == null ? 1 : Math.min(1, nyeS / 1.4), drop = 1 - k;
+    dayProps.bunting.position.y = 1.5 * drop * drop * drop;
+    dayProps.flags.forEach((m, i) => { m.rotation.z = m.userData.tilt + 0.035 * Math.sin(t * 1.1 + i * 0.9); m.rotation.x = 0.12 * Math.sin(t * 0.8 + i * 1.3) + 0.5 * drop; });
+  }
   dayProps.lanterns.forEach((g, i) => { g.visible = sp === 'lunar'; g.rotation.z = 0.05 * Math.sin(t * 0.9 + i * 2); g.rotation.x = 0.03 * Math.sin(t * 0.7 + i); });
   dayProps.card.visible = sp === 'valentine';
   dayProps.hearts.forEach((h, i) => {   // drifting up behind them, each on its own slow loop
