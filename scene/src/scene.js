@@ -1786,6 +1786,25 @@ const hearts = [0, 1, 2].map(() => { const h = new THREE.Sprite(new THREE.Sprite
 const dayProps = {};
 {
   const t = (color, extra) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: TOON_BANDS.cel }, extra || {}));
+  // New Year: paper bunting, HAPPY and the year above Nom (Barry's head is in the way of the rest: plain flags on his other side)
+  const bunting = new THREE.Group(); scene.add(bunting); bunting.visible = false; dayProps.bunting = bunting; dayProps.flags = [];
+  const flagCols = ['#e8588a', '#e0a11b', '#2fa3b0', '#8467d6', '#ee7434'];
+  const string = (f, x0, x1) => bunting.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => { const x = x0 + (x1 - x0) * i / 12; return new THREE.Vector3(x, f(x), -0.7); })), 40, 0.011, 6), t(0x8a6a4a)));
+  const upper = (x) => 3.0 + 0.03 * (x + 0.4) ** 2, lower = (x) => 2.54 + 0.06 * (x + 1.7) ** 2;
+  string(upper, -8, 8); string(lower, -8, 0);
+  const flag = (f, x, w, h, col) => {   // (it hangs from the string by its top edge; the letter, if any, is painted by drawBunting)
+    const c = document.createElement('canvas'); c.width = 96; c.height = 112; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, transparent: true, side: THREE.DoubleSide, toneMapped: false })); m.geometry.translate(0, -h / 2, 0);
+    m.position.set(x, f(x), -0.69); m.userData = { c, tx, col, tilt: Math.atan(f(x + 0.05) - f(x - 0.05)) * 5 }; bunting.add(m); dayProps.flags.push(m); };
+  for (let i = 0; i < 5; i++) flag(upper, -2.72 + i * 0.41, 0.37, 0.4, flagCols[i]);
+  for (let i = 0; i < 4; i++) flag(lower, -2.52 + i * 0.41, 0.37, 0.4, flagCols[(i + 2) % 5]);
+  for (let i = 0; i < 4; i++) flag(upper, 1.12 + i * 0.32, 0.25, 0.3, flagCols[(i + 1) % 5]);
+  dayProps.drawBunting = (year) => { if (dayProps.buntingYear === year) return; dayProps.buntingYear = year;
+    const letters = 'HAPPY' + year;
+    dayProps.flags.forEach((m, i) => { const { c, tx, col } = m.userData, x = c.getContext('2d'); x.clearRect(0, 0, 96, 112);
+      x.fillStyle = col; x.beginPath(); if (letters[i]) { x.moveTo(2, 0); x.lineTo(94, 0); x.lineTo(94, 110); x.lineTo(48, 90); x.lineTo(2, 110); } else { x.moveTo(2, 0); x.lineTo(94, 0); x.lineTo(48, 110); } x.fill();
+      if (letters[i]) { x.fillStyle = '#ffffff'; x.font = '900 74px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letters[i], 48, 49); }
+      tx.needsUpdate = true; }); };
   // Lunar New Year: two red paper lanterns hanging from above, gold caps and tassels
   dayProps.lanterns = [[-2.1, 2.6, 0.1, 1.25], [1.55, 2.75, 0.6, 1.1]].map(([x, y, z, k]) => {
     const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);   // (pivots at the string's top: they sway)
@@ -1880,6 +1899,15 @@ const dayProps = {};
 }
 
 function showDayProps(t, sp, W, costume) {
+  // the New Year bunting: drops in at midnight and stays until 6 January (not before the countdown of a replayed midnight is over)
+  const td = today(), newYear = td.getMonth() === 0 && td.getDate() <= 6, nyeS = D.nyeS;
+  dayProps.bunting.visible = nyeS != null ? nyeS >= 0 : newYear;
+  if (dayProps.bunting.visible) {
+    dayProps.drawBunting(td.getFullYear() + (td.getMonth() === 11 ? 1 : 0));
+    const k = nyeS == null ? 1 : Math.min(1, nyeS / 1.4), drop = 1 - k;
+    dayProps.bunting.position.y = 1.5 * drop * drop * drop;
+    dayProps.flags.forEach((m, i) => { m.rotation.z = m.userData.tilt + 0.035 * Math.sin(t * 1.1 + i * 0.9); m.rotation.x = 0.12 * Math.sin(t * 0.8 + i * 1.3) + 0.5 * drop; });
+  }
   dayProps.lanterns.forEach((g, i) => { g.visible = sp === 'lunar'; g.rotation.z = 0.05 * Math.sin(t * 0.9 + i * 2); g.rotation.x = 0.03 * Math.sin(t * 0.7 + i); });
   dayProps.card.visible = sp === 'valentine';
   dayProps.hearts.forEach((h, i) => {   // drifting up behind them, each on its own slow loop
@@ -2071,7 +2099,7 @@ const pigSanta = santaHat(0.17, 0.34, puedcoBody); pigSanta.position.set(0, 1.73
 const gregSanta = santaHat(0.13, 0.27, croc); gregSanta.position.set(0.37, 0.43, 0.03); gregSanta.rotation.set(0.15, 0, -0.35);   // on top of his head, in front of his horns
 // now and then over the festive season Nom dresses up as Santa: the suit is painted on like the Captain's Day uniform
 // (see patchUniforms), with a gold buckle on the belt; Barry keeps his Santa hat
-const santaDay = (n) => isFestive(n) && !(n.getMonth() === 11 && n.getDate() === 31) && !(n.getMonth() === 0 && n.getDate() === 1)   // (party hats for New Year's Eve and Day)
+const santaDay = (n) => santaSeason(n) && n.getDate() !== 31   // (party hats for New Year's Eve)
   && ((n.getMonth() === 11 && (n.getDate() === 24 || n.getDate() === 25))
   || (n.getFullYear() * 37 + n.getMonth() * 31 + n.getDate() * 7) % 3 === 0);   // about one festive day in three, and always on Christmas Eve and Day
 // Halloween costumes (the pumpkin week): Barry is a vampire (cape with a tall red-lined collar, little fangs),
@@ -3052,7 +3080,8 @@ function markNyeSeen() {   // (once midnight's happened, live or replayed: no re
 }
 /** today's special day (days.js), or null; test ?day=name */
 const special = (n = today()) => specialDay(n, params.get('day'));
-const isFestive = (n) => n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6);
+const isFestive = (n) => n.getMonth() === 11 || (n.getMonth() === 0 && n.getDate() <= 6);   // the tree and Puedco's sweater
+const santaSeason = (n) => n.getMonth() === 11;   // Santa hats and Santa Nom: put away once it's the new year
 window.doActivity = (name) => { if (ACT_LEN[name]) D.pendingAct = name; if (name === 'wave') D.pendingWave = true; if (name === 'nap') D.napUntil = performance.now() + 4 * 60000; if (name === 'presents') { D.giftScarf = D.giftHat = false; } if (name === 'chat') D.chatNow = true; if (name === 'jam') D.demoJam = performance.now() + 40000; if (name === 'visit' && !D.visiting && window.friendReady()) D.pendingVisit = true; };
 let lastActivityMs = performance.now();
 // Talking with you (the web app's chat): lines like the scripted chats' [who, words, Barry's face, Nom's face], played as
@@ -3699,9 +3728,9 @@ function pose(t) {
   const rainy = isRainy(), hot = isHot(), cold = isCold();
   rain.forEach(d => { d.visible = rainy; if (!rainy) return; const u = d.userData, y = 3.4 - ((t * u.speed + u.off) % 3.6); d.position.set(u.x + y * 0.12, y, u.z); });
   bearSunnies.visible = hot && W.sleep < 0.5; nomSunnies.forEach(l => (l.visible = hot && W.sleep < 0.5)); nomBridge.visible = hot && W.sleep < 0.5;
-  // the festive season (1 Dec - 6 Jan): Santa hats, the tree, and presents on Christmas Day
+  // the festive season: Santa hats (December only), the tree (1 Dec - 6 Jan), and presents on Christmas Day
   const festive = isFestive(now);
-  bearSanta.visible = festive && !W.hats && !headwear;
+  bearSanta.visible = santaSeason(now) && !W.hats && !headwear;
   nomSanta.visible = costume === 'santa' || bearSanta.visible;
   pigSanta.visible = false; PIG_SWEATER.value = festive || params.has('sweater') ? 1 : 0;   // (on Santa Nom days Barry's a reindeer instead)
   // Cold weather must not put a second wrap over a collar, sheet or uniform.
@@ -3709,7 +3738,7 @@ function pose(t) {
   bearScarf.visible = winterWrap && !!(cold || (festive && D.giftScarf));
   bearScarf.scale.setScalar(1); if (W.presentsT < 4) bearScarf.scale.setScalar(Math.max(0.01, smooth((W.presentsT - 2.5) / 0.6)));
   nomScarf.visible = cold && winterWrap;
-  gregSanta.visible = !['pirate','witch','traveller'].includes(costume) && !!(festive && (D.giftHat || params.has("gifthat")));
+  gregSanta.visible = !['pirate','witch','traveller'].includes(costume) && !!(santaSeason(now) && (D.giftHat || params.has("gifthat")));
   tree.visible = festive && !tv.visible;
   tree.position.set(...(W.visitT < visitLen() ? [1.72, 0, -0.15] : [1.4, 0, 1.45]));   // (stepped aside for Puedco)
   if (tree.visible) treeLights.forEach((b, i) => b.material.color.copy(b.userData.col).multiplyScalar(0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))));

@@ -229,7 +229,7 @@ const specialDay = day => { const { year, month, n, weekday } = partsOf(day), pa
 // ---- which chat: the day has 9 parts, and each has its own ----
 const STARTS = [0, 7, 9, 11, 13, 15, 17, 19, 22];
 const partAt = ctx => { const { day, hour } = clockOf(ctx); return day * 9 + STARTS.filter(h => h <= hour).length - 1; };   // 1 number for the day and its part
-const festive = day => { const { month, n } = partsOf(day); return month === 12 || (month === 1 && n <= 6); };
+const festive = day => { const { month } = partsOf(day); return month === 12; };   // (Santa and reindeer are put away at New Year)
 // The forecast is kept by the hour (state.wx: the first hour, and r, h, c or - for each), so 1 check early in the day is good for all of it.
 const skyOf = (part, wx) => { if (!wx) return null; const slot = part % 9, first = Math.floor(part / 9) * 24 - wx.from, hours = wx.sky.slice(Math.max(0, first + STARTS[slot]), Math.max(0, first + (STARTS[slot + 1] ?? 24))); return ["r", "h", "c"].find(k => hours.includes(k)) || null; };
 const chatOf = (part, n, wx) => { const day = Math.floor(part / 9), slot = part % 9, { month, weekday, n: date } = partsOf(day), turn = list => list[(day + n) % list.length];
@@ -356,5 +356,6 @@ widget = {
   },
   extraWide: ctx => widget.render(ctx),
 };
+
 
 
