@@ -15,7 +15,9 @@ const evening = (c) => c.hour >= 18 && c.hour < 22;
 const late = (c) => c.hour >= 22 || c.hour < 5;
 const weekday = (c) => c.day >= 1 && c.day <= 5;
 const busy = (c) => c.activeMin >= 50;            // you've been working for a while without a break
-const festive = (c) => (c.month === 11) || (c.month === 0 && c.date <= 6);   // 1 Dec - 6 Jan
+const festive = (c) => c.month === 11;                                       // Santa and Christmas talk: December only
+const beforeXmas = (c) => c.month === 11 && c.date < 25;
+const treeUp = (c) => (c.month === 11) || (c.month === 0 && c.date <= 6);    // 1 Dec - 6 Jan
 const xmasDay = (c) => c.month === 11 && c.date === 25;
 const nye = (c) => c.month === 11 && c.date === 31;
 const newYearsDay = (c) => c.month === 0 && c.date === 1;
@@ -128,7 +130,7 @@ export const CHATS = [
   { when: (c) => c.cold, lines: [['N', 'Brrr… it\'s chilly.', 'normal', 'sleepy'], ['B', 'Good thing we\'re fluffy.', 'happy', 'giggle']] },
 
   // ---------------- the festive season ----------------
-  { when: festive, lines: [['N', 'Is it nearly Christmas?', 'normal', 'giggle'], ['B', 'Yes, yes, yes. Only a few more sleeps!', 'happy', 'giggle']] },
+  { when: beforeXmas, lines: [['N', 'Is it nearly Christmas?', 'normal', 'giggle'], ['B', 'Yes, yes, yes. Only a few more sleeps!', 'happy', 'giggle']] },
   { when: festive, lines: [['B', 'Santa hats in summer.', 'happy', 'normal'], ['N', 'The Aussie way!', 'normal', 'giggle']] },
   { when: festive, lines: [['N', 'What should I get Greg?', 'normal', 'wonder'], ['B', 'A tiny Santa hat?', 'happy', 'happy'],
                            ['N', 'PERFECT.', 'happy', 'giggle']] },
@@ -136,13 +138,13 @@ export const CHATS = [
                            ['B', 'He loves to hoe, hoe, hoe!', 'happy', 'normal'], ['N', 'Hahaha!', 'happy', 'giggle']] },
   { when: festive, lines: [['B', 'What do snowmen eat for breakfast?', 'normal', 'curious'], ['N', 'What?', 'normal', 'curious'],
                            ['B', 'Frosted flakes.', 'happy', 'normal'], ['N', 'Hehehe!', 'happy', 'giggle']] },
-  { when: festive, lines: [['N', 'Look at the tree lights!', 'normal', 'wonder'], ['B', 'Twinkly.', 'happy', 'happy']] },
+  { when: treeUp, lines: [['N', 'Look at the tree lights!', 'normal', 'wonder'], ['B', 'Twinkly.', 'happy', 'happy']] },
   { when: festive, lines: [['N', 'Barry, have you ever met Santa?', 'normal', 'wonder'], ['B', 'Barry met Santa in 1931.', 'normal', 'wonder'],
                            ['N', 'WHAT WAS HE LIKE?!', 'normal', 'wonder'], ['B', 'Barry said red suit would suit him.', 'normal', 'curious'],
                            ['B', 'Before that, it was green.', 'happy', 'o']] },
   { when: festive, lines: [['N', 'What was your best Christmas?', 'normal', 'curious'], ['B', '1968. Astronauts went round moon.', 'normal', 'wonder'],
                            ['N', 'AMAZING!', 'normal', 'giggle'], ['B', 'Barry burned turkey.', 'happy', 'o']] },
-  { when: festive, lines: [['N', 'What do you want for Christmas?', 'normal', 'curious'], ['B', 'Barry wants quiet year.', 'normal', 'curious'],
+  { when: beforeXmas, lines: [['N', 'What do you want for Christmas?', 'normal', 'curious'], ['B', 'Barry wants quiet year.', 'normal', 'curious'],
                            ['N', "That's it?", 'normal', 'curious'], ['B', 'And money back from Vegas.', 'happy', 'giggle']] },
   { when: festive, lines: [['N', 'Should we send Bernard a card?', 'normal', 'curious'], ['B', 'Yes, yes, yes... no.', 'normal', 'o'],
                            ['N', 'Why not?', 'normal', 'curious'], ['B', 'Card has return address.', 'normal', 'curious']] },
@@ -439,8 +441,8 @@ export const PUEDCO = [
   { when: (c) => c.rain, lines: [['P', 'Rainy days are for pizza delivery.', 'happy', 'happy'], ['N', 'And blankets!', 'happy', 'giggle']] },
   { when: (c) => c.cold, lines: [['P', "Brr. My T-shirt isn't warm enough.", 'curious', 'o'], ['B', 'Barry will share scarf.', 'happy', 'happy']] },
   { when: (c) => c.hot, lines: [['P', 'Too hot. Iced bubble tea, please.', 'curious', 'curious'], ['N', 'Coming right up!', 'happy', 'giggle']] },
-  { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['P', 'Is there Christmas pizza?', 'curious', 'curious'], ['N', 'There should be!', 'wonder', 'wonder'], ['B', 'Barry will look into it.', 'normal', 'happy']] },
-  { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['N', 'What do you want for Christmas?', 'curious', 'curious'], ['P', 'Pizza. And a nice hat.', 'happy', 'happy'], ['B', 'Puedco already has nice hat.', 'happy', 'giggle']] },
+  { when: festive, lines: [['P', 'Is there Christmas pizza?', 'curious', 'curious'], ['N', 'There should be!', 'wonder', 'wonder'], ['B', 'Barry will look into it.', 'normal', 'happy']] },
+  { when: beforeXmas, lines: [['N', 'What do you want for Christmas?', 'curious', 'curious'], ['P', 'Pizza. And a nice hat.', 'happy', 'happy'], ['B', 'Puedco already has nice hat.', 'happy', 'giggle']] },
   { when: (c) => (c.month === 11 && c.date >= 20 && c.date <= 26), lines: [['P', "The ham at Christmas. It's soy, right?", 'curious', 'o'], ['B', 'All soy. Barry promises.', 'happy', 'normal'], ['P', 'Merry Christmas!', 'happy', 'giggle']] },
   { when: (c) => (c.month === 11) || (c.month === 0 && c.date <= 6), lines: [['N', 'I love your sweater, Puedco!', 'wonder', 'wonder'], ['P', 'Thank you! It has snowflakes.', 'happy', 'happy'],
             ['B', 'Barry thinks it is very festive.', 'happy', 'giggle']] },
